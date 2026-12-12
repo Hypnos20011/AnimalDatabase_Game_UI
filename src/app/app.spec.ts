@@ -22,6 +22,6 @@ describe('App', () => {
     TestBed.inject(HttpTestingController).expectOne('/api/animals').flush([]);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
   });
 });

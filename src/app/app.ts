@@ -8,7 +8,6 @@ import { GameSaveService } from './data/game-save.service';
 @Component({
   imports: [CurrencyPipe],
   selector: 'app-root',
-  styleUrl: './app-view.css',
   templateUrl: './app-view.html',
 })
 export class App {
