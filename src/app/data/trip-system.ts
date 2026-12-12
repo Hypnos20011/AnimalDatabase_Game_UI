@@ -67,9 +67,10 @@ function randomIndex(seed: number, length: number): { index: number; state: numb
 }
 
 function eventForLeg(destination: Destination, leg: JourneyLeg, seed: number, events: JourneyEvent[]): { id: string; state: number } {
+  const legTransportTypes = new Set(leg.transportType.split('+').map((type) => type.trim()));
   const eligible = events.filter((event) =>
     (!event.destinationIds || event.destinationIds.includes(destination.id))
-    && (!event.transportTypes || event.transportTypes.includes(leg.transportType)),
+    && (!event.transportTypes || event.transportTypes.some((type) => legTransportTypes.has(type))),
   );
   const choices = eligible.length > 0 ? eligible : events;
   const selection = randomIndex(seed, choices.length);
@@ -101,7 +102,7 @@ export function createOutboundJourney(
   seed: number,
   events: JourneyEvent[] = JOURNEY_EVENTS,
 ): JourneyState {
-  const legs = makeLegs(['Vienna', ...destination.transitHubs, destination.name], destination.travelDays, destination.transportTypes);
+  const legs = makeLegs(['Vienna', ...destination.transitHubs, destination.arrivalHub ?? destination.name], destination.travelDays, destination.transportTypes);
   return {
     stage: 'outbound',
     destinationId: destination.id,
@@ -183,7 +184,7 @@ export function createReturnJourney(
   }
   const routeStart = destination.transitHubs[destination.transitHubs.length - 1] ?? destination.name;
   const totalDays = Math.max(2, Math.ceil(destination.travelDays / 3));
-  const legs = makeLegs([destination.name, routeStart, 'Vienna'], totalDays, [...destination.transportTypes].reverse());
+  const legs = makeLegs([destination.arrivalHub ?? destination.name, routeStart, 'Vienna'], totalDays, [...destination.transportTypes].reverse());
   return {
     ...journey,
     stage: 'returning',

@@ -69,11 +69,20 @@ describe('journey system', () => {
       ['flight', 'flight'],
       ['flight', 'flight'],
       ['flight', 'flight', 'boat crossing'],
-      ['flight', 'flight', 'ferry'],
+      ['flight', 'flight', 'flight + ferry'],
       ['flight', 'flight', 'road transfer'],
       ['flight', 'train'],
       ['flight', 'flight', 'road transfer'],
     ]);
+
+    const galapagos = createOutboundJourney(DESTINATIONS[4], [], 5, 2, 772, [calmEvent]);
+    expect(galapagos.legs.map((leg) => [leg.from, leg.to])).toEqual([
+      ['Vienna', 'Madrid'],
+      ['Madrid', 'Quito'],
+      ['Quito', 'Puerto Ayora'],
+    ]);
+    const returnJourney = createReturnJourney({ ...galapagos, stage: 'basecamp' }, DESTINATIONS[4], [calmEvent]);
+    expect(returnJourney.legs[0]).toMatchObject({ from: 'Puerto Ayora', to: 'Quito', transportType: 'flight + ferry' });
   });
 
   it('applies event effects and clamps money, day, reputation and supplies at zero', () => {

@@ -121,6 +121,7 @@ export const DESTINATIONS: Destination[] = [
     isIsland: true,
     returnCost: 270,
     transitHubs: ['Addis Ababa'],
+    arrivalHub: 'Antananarivo',
     transportTypes: ['flight'],
   },
   {
@@ -137,6 +138,7 @@ export const DESTINATIONS: Destination[] = [
     isIsland: false,
     returnCost: 210,
     transitHubs: ['Kuala Lumpur'],
+    arrivalHub: 'Kota Kinabalu',
     transportTypes: ['flight', 'flight'],
   },
   {
@@ -170,7 +172,8 @@ export const DESTINATIONS: Destination[] = [
     permitPrice: 250,
     returnCost: 240,
     transitHubs: ['Madrid', 'Quito'],
-    transportTypes: ['flight', 'flight', 'ferry'],
+    arrivalHub: 'Puerto Ayora',
+    transportTypes: ['flight', 'flight', 'flight + ferry'],
   },
   {
     id: 'australian-outback',

@@ -34,6 +34,7 @@ export interface Destination {
   permitPrice?: number;
   returnCost: number;
   transitHubs: string[];
+  arrivalHub?: string;
   transportTypes: string[];
 }
 
