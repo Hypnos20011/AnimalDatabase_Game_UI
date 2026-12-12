@@ -17,10 +17,34 @@ describe('game data', () => {
       activityPattern: 'Cathemeral',
       skittishness: 'Medium',
       handlingOk: false,
+      iucnStatus: null,
+      lengthMmMax: null,
+      thumbnailUrl: null,
       isEndemic: false,
       endemicTo: null,
     });
     expect(normalizeGameAnimal({ id: 13, endemicTo: 'Madagascar' })?.endemicTo).toBe('Madagascar');
+  });
+
+  it('preserves API conservation status, maximum length and lazy thumbnail metadata', () => {
+    expect(normalizeGameAnimal({
+      id: 28,
+      dangerLevel: 'Venomous',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: false,
+      iucnStatus: 'Endangered',
+      lengthMmMax: 24,
+      thumbnailUrl: 'https://example.test/animal.webp',
+    })).toMatchObject({
+      dangerLevel: 'Venomous',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: false,
+      iucnStatus: 'Endangered',
+      lengthMmMax: 24,
+      thumbnailUrl: 'https://example.test/animal.webp',
+    });
   });
 
   it('matches island land species only when endemic and ocean species only through a matching ocean area', () => {

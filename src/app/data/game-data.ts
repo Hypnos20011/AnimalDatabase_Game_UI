@@ -52,6 +52,9 @@ export function normalizeGameAnimal(value: unknown): GameAnimal | null {
     activityPattern: readEnum(animal['activityPattern'], activityPatterns, GAME_FACT_DEFAULTS.activityPattern),
     skittishness: readEnum(animal['skittishness'], skittishnessLevels, GAME_FACT_DEFAULTS.skittishness),
     handlingOk: typeof animal['handlingOk'] === 'boolean' ? animal['handlingOk'] : GAME_FACT_DEFAULTS.handlingOk,
+    iucnStatus: readString(animal['iucnStatus']),
+    lengthMmMax: typeof animal['lengthMmMax'] === 'number' && Number.isFinite(animal['lengthMmMax']) ? animal['lengthMmMax'] : null,
+    thumbnailUrl: readString(animal['thumbnailUrl']),
     isEndemic: typeof animal['isEndemic'] === 'boolean' ? animal['isEndemic'] : GAME_FACT_DEFAULTS.isEndemic,
     endemicTo: readString(animal['endemicTo']) ?? GAME_FACT_DEFAULTS.endemicTo,
   };

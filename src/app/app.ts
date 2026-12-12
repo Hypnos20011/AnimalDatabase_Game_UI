@@ -2,7 +2,29 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AnimalApiService } from './data/animal-api.service';
 import { animalsForDestination, DESTINATIONS } from './data/game-data';
-import { Destination } from './data/game.models';
+import {
+  addFieldNote,
+  currentDayPart,
+  createFieldDay,
+  enterTrailNode,
+  getAnimalHint,
+  getEncounterChoices,
+  getWeatherChoices,
+  nextTrailNodes,
+  ResearchAward,
+  resolveFieldEncounter,
+  resolveWeatherChoice,
+} from './data/expedition-system';
+import { EXPEDITION_CONFIG } from './data/expedition-data';
+import {
+  Destination,
+  EventEffect,
+  FieldExpedition,
+  FieldNote,
+  GameAnimal,
+  JourneyState,
+  TrailNode,
+} from './data/game.models';
 import { GameSaveService } from './data/game-save.service';
 import { GEAR, JOURNEY_EVENTS, SUPPLIES } from './data/trip-data';
 import {
@@ -25,10 +47,11 @@ import {
 export class App {
   private readonly animalApi = inject(AnimalApiService);
   private readonly gameSave = inject(GameSaveService);
-  protected readonly activeView = signal<'hub' | 'map' | 'catalogue' | 'plan' | 'journey' | 'basecamp'>('hub');
+  protected readonly activeView = signal<'hub' | 'map' | 'catalogue' | 'plan' | 'journey' | 'basecamp' | 'expedition' | 'field-summary'>('hub');
   protected readonly destinations = DESTINATIONS;
   protected readonly gear = GEAR;
   protected readonly supplies = SUPPLIES;
+  protected readonly fieldDayFoodCost = EXPEDITION_CONFIG.fieldDay.foodCost;
   protected readonly journeyEvents = JOURNEY_EVENTS;
   protected readonly backpackSlots = [0, 1, 2, 3];
   protected readonly selectedDestinationId = signal('amazon');
@@ -53,6 +76,35 @@ export class App {
   });
   protected readonly selectedDestinationHabitats = computed(() => this.selectedDestination()?.habitatTypes ?? []);
   protected readonly currentTrip = computed(() => this.save().journey);
+  protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
+  protected readonly fieldNoteCount = computed(() => Object.keys(this.save().fieldNotes).length);
+  protected readonly availableTrailNodes = computed(() => {
+    const expedition = this.currentFieldDay();
+    return expedition?.status === 'active' ? nextTrailNodes(expedition) : [];
+  });
+  protected readonly currentFieldDayPart = computed(() => {
+    const expedition = this.currentFieldDay();
+    return expedition ? currentDayPart(expedition.hoursRemaining) : 'morning';
+  });
+  protected readonly encounterChoices = computed(() => {
+    const expedition = this.currentFieldDay();
+    const animal = expedition?.pendingEncounter;
+    return expedition && animal
+      ? getEncounterChoices(animal, {
+        dayPart: currentDayPart(expedition.hoursRemaining),
+        hoursRemaining: expedition.hoursRemaining,
+        energy: expedition.energy,
+        batteries: expedition.batteries,
+        reputation: this.save().reputation,
+        gearIds: this.currentTrip()?.gearIds ?? [],
+      })
+      : [];
+  });
+  protected readonly weatherChoices = computed(() => {
+    const expedition = this.currentFieldDay();
+    const hasHeadlamp = this.currentTrip()?.gearIds.includes('headlamp') ?? false;
+    return expedition?.pendingWeather ? getWeatherChoices(expedition.pendingWeather, expedition.hoursRemaining, hasHeadlamp) : [];
+  });
   protected readonly tripDestination = computed(() => {
     const journey = this.currentTrip();
     return journey ? this.destinations.find((destination) => destination.id === journey.destinationId) ?? null : null;
@@ -94,12 +146,116 @@ export class App {
     void this.animalApi.loadAnimalsOnce();
     const journey = this.save().journey;
     if (journey) {
-      this.activeView.set(journey.stage === 'basecamp' ? 'basecamp' : journey.stage === 'complete' ? 'hub' : 'journey');
+      this.activeView.set(journey.stage === 'basecamp'
+        ? journey.expedition?.status === 'active' ? 'expedition' : journey.expedition?.status === 'summary' ? 'field-summary' : 'basecamp'
+        : journey.stage === 'complete' ? 'hub' : 'journey');
     }
   }
 
   protected showView(view: 'hub' | 'map' | 'catalogue'): void {
     this.activeView.set(view);
+  }
+
+  protected showCurrentField(): void {
+    const status = this.currentFieldDay()?.status;
+    this.activeView.set(status === 'active' ? 'expedition' : status === 'summary' ? 'field-summary' : 'basecamp');
+  }
+
+  protected returnToBasecamp(): void {
+    this.activeView.set('basecamp');
+  }
+
+  protected startFieldDay(): void {
+    const journey = this.currentTrip();
+    if (!journey || journey.stage !== 'basecamp' || journey.food < this.fieldDayFoodCost) {
+      return;
+    }
+    const seed = seedFromString(`${journey.randomState}:${this.save().day}:${journey.destinationId}`);
+    const fieldDay = createFieldDay(journey, this.save().day, seed);
+    this.gameSave.update((save) => ({ ...save, journey: fieldDay }));
+    this.activeView.set('expedition');
+  }
+
+  protected chooseTrailNode(nodeId: string): void {
+    const journey = this.currentTrip();
+    const destination = this.tripDestination();
+    if (!journey || !destination) {
+      return;
+    }
+    const pool = animalsForDestination(this.animals(), destination);
+    this.applyFieldTransition(enterTrailNode(journey, nodeId, pool, this.save().day));
+  }
+
+  protected chooseEncounterAction(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): void {
+    const journey = this.currentTrip();
+    const expedition = this.currentFieldDay();
+    const animal = expedition?.pendingEncounter;
+    if (!journey || !expedition || !animal) {
+      return;
+    }
+    const result = resolveFieldEncounter(journey, animal, choiceId, this.save().day, this.save().reputation);
+    this.applyFieldTransition(result.transition, result.outcome.effects.reputation ?? 0);
+  }
+
+  protected chooseWeatherAction(choiceId: string): void {
+    const journey = this.currentTrip();
+    if (!journey) {
+      return;
+    }
+    const result = resolveWeatherChoice(journey, choiceId, this.save().day);
+    this.applyFieldTransition({ ...result, award: null });
+  }
+
+  protected isTrailNodeAvailable(nodeId: string): boolean {
+    return this.availableTrailNodes().some((node) => node.id === nodeId);
+  }
+
+  protected connectedNodeLabels(node: TrailNode): string {
+    const expedition = this.currentFieldDay();
+    if (!expedition) {
+      return '';
+    }
+    const allNodes = [...expedition.trail.rows.flat(), expedition.trail.backToCamp];
+    return node.connectsTo
+      .map((id) => allNodes.find((item) => item.id === id)?.label ?? id)
+      .join(' or ');
+  }
+
+  protected trailNodeDescription(node: TrailNode): string {
+    return node.type === 'return' || node.type === 'trailhead' ? '' : EXPEDITION_CONFIG.nodes[node.type].description;
+  }
+
+  protected currentTrailPositionLabel(expedition: FieldExpedition): string {
+    if (expedition.currentNodeId === expedition.trail.startNode.id) {
+      return expedition.trail.startNode.label;
+    }
+    return [...expedition.trail.rows.flat(), expedition.trail.backToCamp]
+      .find((node) => node.id === expedition.currentNodeId)?.label ?? 'Trail';
+  }
+
+  protected animalName(animalId: number): string {
+    return this.animals().find((animal) => animal.id === animalId)?.commonName ?? `Animal #${animalId}`;
+  }
+
+  protected fieldPhaseLabel(): string {
+    const phase = this.currentFieldDayPart();
+    return phase[0].toUpperCase() + phase.slice(1);
+  }
+
+  protected phaseLabel(phase: string): string {
+    return phase[0].toUpperCase() + phase.slice(1);
+  }
+
+  protected weatherLabel(weather: string): string {
+    return this.phaseLabel(weather);
+  }
+
+  protected animalHint(animal: GameAnimal): string {
+    return getAnimalHint(animal);
+  }
+
+  protected fieldEffectLabel(effect: EventEffect): string {
+    return effectSummary(effect);
   }
 
   protected selectDestination(destinationId: string): void {
@@ -220,6 +376,32 @@ export class App {
         journey: createReturnJourney(journey, destination),
       }));
       this.activeView.set('journey');
+    }
+  }
+
+  private applyFieldTransition(transition: { journey: JourneyState; day: number; award: ResearchAward | null }, reputationChange = 0): void {
+    this.gameSave.update((save) => {
+      let fieldNotes = save.fieldNotes;
+      if (transition.award) {
+        const animalId = String(transition.award.animal.id);
+        const note: FieldNote = addFieldNote(
+          save.fieldNotes[animalId],
+          transition.award,
+          save.day,
+          transition.journey.destinationId,
+        );
+        fieldNotes = { ...save.fieldNotes, [animalId]: note };
+      }
+      return {
+        ...save,
+        day: transition.day,
+        reputation: Math.max(0, Math.min(EXPEDITION_CONFIG.reputation.maximum, save.reputation + reputationChange)),
+        fieldNotes,
+        journey: transition.journey,
+      };
+    });
+    if (transition.journey.expedition?.status === 'summary') {
+      this.activeView.set('field-summary');
     }
   }
 

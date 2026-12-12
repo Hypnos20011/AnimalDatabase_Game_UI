@@ -1,4 +1,5 @@
 import { Destination, EventEffect, JourneyEvent, JourneyLeg, JourneyState } from './game.models';
+import { formatEffectSummary } from './effect-format';
 import { GEAR, JOURNEY_EVENTS, SUPPLIES } from './trip-data';
 
 export interface TripPlan {
@@ -139,6 +140,7 @@ export function createOutboundJourney(
     batteries: Math.max(0, batteries),
     gearIds: [...gearIds],
     selectedEventEffect: null,
+    expedition: null,
   };
 }
 
@@ -219,11 +221,5 @@ export function createReturnJourney(
 }
 
 export function effectSummary(effect: EventEffect): string {
-  const labels: [keyof EventEffect, string][] = [
-    ['money', 'funds'], ['days', 'days'], ['food', 'food'], ['energy', 'energy'], ['batteries', 'batteries'], ['reputation', 'reputation'],
-  ];
-  const changes = labels
-    .filter(([key]) => (effect[key] ?? 0) !== 0)
-    .map(([key, label]) => `${(effect[key] ?? 0) > 0 ? '+' : ''}${effect[key]} ${label}`);
-  return changes.length > 0 ? changes.join(' · ') : 'No resource change';
+  return formatEffectSummary(effect);
 }
