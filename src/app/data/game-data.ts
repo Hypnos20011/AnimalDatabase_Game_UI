@@ -57,19 +57,41 @@ export function normalizeGameAnimal(value: unknown): GameAnimal | null {
   };
 }
 
-const normalized = (value: string): string => value.trim().toLocaleLowerCase('en');
+const normalized = (value: string): string => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('en');
+
+const oceanHabitats = new Set(['ocean', 'deep sea']);
+const oceanAreas = new Set(['Atlantic Ocean', 'Pacific Ocean', 'Indian Ocean', 'Arctic Ocean', 'Southern Ocean'].map(normalized));
+export const isOceanArea = (area: string): boolean => oceanAreas.has(normalized(area));
 
 export function animalsForDestination(animals: GameAnimal[], destination: Destination): GameAnimal[] {
   const areas = new Set(destination.areas.map(normalized));
   const habitats = new Set(destination.habitatTypes.map(normalized));
+  const destinationHasOceanArea = destination.areas.some(isOceanArea);
+  const destinationHasOceanHabitat = destination.habitatTypes.some((habitat) => oceanHabitats.has(normalized(habitat)));
+  const endemicNames = [destination.name, ...(destination.endemicAliases ?? [])].map(normalized);
 
   return animals.filter((animal) => {
-    const areaMatches = animal.rangeAreas.some((candidate) => {
-      const normalizedArea = normalized(candidate);
-      return areas.has(normalizedArea) || normalizedArea === 'worldwide';
+    const endemicMatch = animal.isEndemic && animal.endemicTo !== null && endemicNames.includes(normalized(animal.endemicTo));
+    return animal.habitatTypes.some((habitat) => {
+      const habitatName = normalized(habitat);
+      const oceanHabitat = oceanHabitats.has(habitatName);
+      if (destination.isIsland && !oceanHabitat && !endemicMatch) {
+        return false;
+      }
+      const habitatSupported = oceanHabitat
+        ? destinationHasOceanArea && destinationHasOceanHabitat
+        : habitats.has(habitatName);
+      if (!habitatSupported) {
+        return false;
+      }
+      return animal.rangeAreas.some((candidate) => {
+        const areaName = normalized(candidate);
+        if (areaName === 'worldwide') {
+          return !oceanHabitat;
+        }
+        return areas.has(areaName) && isOceanArea(candidate) === oceanHabitat;
+      });
     });
-    const habitatMatches = animal.habitatTypes.some((habitat) => habitats.has(normalized(habitat)));
-    return areaMatches && habitatMatches;
   });
 }
 
@@ -83,7 +105,10 @@ export const DESTINATIONS: Destination[] = [
     mapY: 261,
     habitatTypes: ['tropical rainforest', 'forest', 'freshwater'],
     travelCost: 640,
-    travelDays: 17,
+    isIsland: false,
+    returnCost: 220,
+    transitHubs: ['Quito', 'Manaus'],
+    transportTypes: ['flight', 'flight', 'river crossing'],
   },
   {
     id: 'madagascar',
@@ -92,22 +117,30 @@ export const DESTINATIONS: Destination[] = [
     areaType: 'continent',
     mapX: 630,
     mapY: 303,
-    habitatTypes: ['forest', 'tropical rainforest', 'grassland'],
+    habitatTypes: ['forest', 'tropical rainforest', 'grassland', 'ocean'],
     travelCost: 780,
-    travelDays: 20,
     endemicAliases: ['Madagascar'],
+    isIsland: true,
+    returnCost: 270,
+    transitHubs: ['Addis Ababa'],
+    arrivalHub: 'Antananarivo',
+    transportTypes: ['flight'],
   },
   {
     id: 'borneo',
     name: 'Borneo',
-    areas: ['Asia', 'Pacific Ocean'],
+    areas: ['Asia'],
     areaType: 'continent',
     mapX: 817,
     mapY: 247,
     habitatTypes: ['tropical rainforest', 'forest', 'wetland', 'freshwater'],
     travelCost: 590,
-    travelDays: 15,
     endemicAliases: ['Borneo'],
+    isIsland: false,
+    returnCost: 210,
+    transitHubs: ['Kuala Lumpur'],
+    arrivalHub: 'Kota Kinabalu',
+    transportTypes: ['flight', 'flight'],
   },
   {
     id: 'great-barrier-reef',
@@ -118,7 +151,11 @@ export const DESTINATIONS: Destination[] = [
     mapY: 300,
     habitatTypes: ['ocean'],
     travelCost: 520,
-    travelDays: 14,
+    permitPrice: 180,
+    isIsland: false,
+    returnCost: 190,
+    transitHubs: ['Singapore', 'Cairns'],
+    transportTypes: ['flight', 'flight', 'boat crossing'],
   },
   {
     id: 'galapagos',
@@ -129,8 +166,13 @@ export const DESTINATIONS: Destination[] = [
     mapY: 253,
     habitatTypes: ['ocean', 'forest', 'grassland', 'desert'],
     travelCost: 700,
-    travelDays: 19,
     endemicAliases: ['Galápagos', 'Galapagos'],
+    isIsland: true,
+    permitPrice: 250,
+    returnCost: 240,
+    transitHubs: ['Madrid', 'Quito'],
+    arrivalHub: 'Puerto Ayora',
+    transportTypes: ['flight', 'flight', 'flight + ferry'],
   },
   {
     id: 'australian-outback',
@@ -141,7 +183,10 @@ export const DESTINATIONS: Destination[] = [
     mapY: 317,
     habitatTypes: ['desert', 'grassland'],
     travelCost: 620,
-    travelDays: 16,
+    isIsland: false,
+    returnCost: 215,
+    transitHubs: ['Singapore', 'Alice Springs'],
+    transportTypes: ['flight', 'flight', 'road transfer'],
   },
   {
     id: 'scottish-highlands',
@@ -152,7 +197,10 @@ export const DESTINATIONS: Destination[] = [
     mapY: 92,
     habitatTypes: ['mountains', 'forest', 'freshwater'],
     travelCost: 210,
-    travelDays: 3,
+    isIsland: false,
+    returnCost: 75,
+    transitHubs: ['London'],
+    transportTypes: ['flight', 'train'],
   },
   {
     id: 'east-african-savanna',
@@ -163,6 +211,9 @@ export const DESTINATIONS: Destination[] = [
     mapY: 258,
     habitatTypes: ['savanna', 'grassland', 'freshwater'],
     travelCost: 540,
-    travelDays: 14,
+    isIsland: false,
+    returnCost: 185,
+    transitHubs: ['Doha', 'Arusha'],
+    transportTypes: ['flight', 'flight', 'road transfer'],
   },
 ];

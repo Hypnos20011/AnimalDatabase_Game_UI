@@ -529,7 +529,405 @@
   padding: var(--space-4);
 }
 
+.trip-summary-card,
+.trip-card,
+.trip-cost-card,
+.route-card,
+.journey-event-card,
+.event-result-card,
+.basecamp-card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+}
+
+.trip-summary-card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+}
+
+.trip-summary-card > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.trip-summary-card h2,
+.trip-summary-card strong {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.trip-summary-card strong {
+  overflow-wrap: anywhere;
+}
+
+.trip-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(17rem, 0.75fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.trip-options {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.trip-card,
+.trip-cost-card,
+.basecamp-card {
+  padding: var(--space-4);
+}
+
+.trip-card h2,
+.trip-cost-card h2,
+.journey-event-card h2,
+.event-result-card h2,
+.basecamp-card h2 {
+  margin: var(--space-2) 0;
+  color: var(--color-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.trip-card p,
+.basecamp-card p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+}
+
+.trip-card-heading,
+.permit-card,
+.permit-toggle,
+.supply-counter,
+.trip-cost-card .cost-line,
+.cost-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.permit-toggle {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.permit-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-accent);
+}
+
+.gear-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.gear-option {
+  display: flex;
+  min-width: 0;
+  min-height: 9rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gear-option:hover,
+.gear-option.selected {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.gear-option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.gear-option-title {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.gear-option-title small,
+.gear-tags {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.gear-option strong {
+  margin-top: auto;
+  color: var(--color-accent);
+  font-size: 0.8rem;
+}
+
+.backpack-slots {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.backpack-slot {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  padding: var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.supply-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.supply-counter {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.supply-counter span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.supply-counter strong {
+  color: var(--color-text);
+}
+
+.supply-counter small {
+  color: var(--color-muted);
+}
+
+.supply-counter input {
+  width: 4.5rem;
+  min-height: var(--control-h);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: center;
+}
+
+.trip-cost-card {
+  position: sticky;
+  top: var(--space-4);
+}
+
+.trip-cost-card .cost-line,
+.cost-total {
+  min-height: 2.5rem;
+  color: var(--color-muted);
+}
+
+.trip-cost-card .cost-line strong,
+.cost-total strong {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-total {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cost-total strong {
+  color: var(--color-accent);
+  font-size: 1.25rem;
+}
+
+.remaining-line {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.trip-errors {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+  font-size: 0.85rem;
+}
+
+.trip-errors li + li {
+  margin-top: var(--space-1);
+}
+
+.trip-ready {
+  margin: var(--space-3) 0;
+  color: var(--color-status-ok);
+  font-size: 0.85rem;
+}
+
+.depart-button,
+.continue-button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.route-card {
+  padding: var(--space-5);
+}
+
+.route-card h2 {
+  margin: var(--space-2) 0;
+  color: var(--color-text);
+  font-size: clamp(1.35rem, 4vw, 2rem);
+}
+
+.route-card p {
+  color: var(--color-muted);
+}
+
+.journey-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.journey-resources span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+}
+
+.journey-resources strong {
+  color: var(--color-text);
+}
+
+.journey-event-card,
+.event-result-card {
+  margin-top: var(--space-4);
+  padding: var(--space-5);
+}
+
+.journey-event-card > p,
+.event-result-card > p {
+  color: var(--color-muted);
+}
+
+.event-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.journey-route-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.journey-route-list .kicker {
+  flex-basis: 100%;
+}
+
+.journey-route-list > span:not(.kicker) {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.journey-route-list > span.is-current {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.basecamp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.packed-gear-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.basecamp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.basecamp-actions small {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 @media (max-width: 900px) {
+  .trip-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trip-cost-card {
+    position: static;
+  }
   .hub-grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(14rem, 1fr);
   }
@@ -541,6 +939,13 @@
 }
 
 @media (max-width: 760px) {
+  .trip-summary-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .basecamp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -575,6 +980,50 @@
 }
 
 @media (max-width: 480px) {
+  .trip-summary-card,
+  .supply-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trip-summary-card,
+  .trip-card,
+  .trip-cost-card,
+  .route-card,
+  .journey-event-card,
+  .event-result-card,
+  .basecamp-card {
+    padding: var(--space-3);
+  }
+
+  .permit-card,
+  .trip-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .gear-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gear-option {
+    min-height: 7rem;
+  }
+
+  .slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .basecamp-actions,
+  .event-choices {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .basecamp-actions .btn,
+  .event-choices .btn {
+    width: 100%;
+    white-space: normal;
+  }
   .section-head {
     align-items: flex-start;
   }
