@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { animalsForDestination, DESTINATIONS, normalizeGameAnimal } from './game-data';
+import { animalsForDestination, DESTINATIONS, isOceanArea, normalizeGameAnimal } from './game-data';
 
 describe('game data', () => {
   it('uses safe defaults for missing game facts and maps the API class to kind', () => {
@@ -40,16 +40,45 @@ describe('game data', () => {
     expect(animalsForDestination(animals, DESTINATIONS[4]).map((animal) => animal.id)).toEqual([2, 7, 8, 10]);
   });
 
+  it('classifies only the five explicit ocean names as ocean areas', () => {
+    expect(['Atlantic Ocean', 'Pacific Ocean', 'Indian Ocean', 'Arctic Ocean', 'Southern Ocean'].every(isOceanArea)).toBe(true);
+    expect(['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'South America', 'Oceania', 'worldwide'].some(isOceanArea)).toBe(false);
+  });
+
+  it('treats Oceania as a land area in the Australian Outback', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 1, commonName: 'Ocean animal', rangeAreas: ['Oceania'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 2, commonName: 'Desert animal', rangeAreas: ['Oceania'], habitatTypes: ['desert'] }),
+      normalizeGameAnimal({ id: 3, commonName: 'Worldwide land animal', rangeAreas: ['worldwide'], habitatTypes: ['desert'] }),
+    ].filter((animal) => animal !== null);
+
+    expect(animalsForDestination(animals, DESTINATIONS[5]).map((animal) => animal.id)).toEqual([2, 3]);
+  });
+
+  it('matches a Pacific Ocean whale only at destinations with ocean habitats', () => {
+    const whale = normalizeGameAnimal({ id: 1, commonName: 'Pacific whale', rangeAreas: ['Pacific Ocean'], habitatTypes: ['ocean'] });
+    expect(whale).not.toBeNull();
+    if (!whale) {
+      return;
+    }
+
+    expect(animalsForDestination([whale], DESTINATIONS[2])).toEqual([]);
+    expect(animalsForDestination([whale], DESTINATIONS[3])).toEqual([whale]);
+    expect(animalsForDestination([whale], DESTINATIONS[4])).toEqual([whale]);
+  });
+
   it('matches Madagascar endemic names and pairs continents with land habitats', () => {
     const animals = [
       normalizeGameAnimal({ id: 1, rangeAreas: ['Africa'], habitatTypes: ['grassland'], isEndemic: true, endemicTo: 'MADAGASCAR' }),
       normalizeGameAnimal({ id: 2, rangeAreas: ['Africa'], habitatTypes: ['forest'], endemicTo: 'Madagascar' }),
-      normalizeGameAnimal({ id: 3, rangeAreas: ['Africa'], habitatTypes: ['ocean'] }),
-      normalizeGameAnimal({ id: 4, rangeAreas: ['Indian Ocean'], habitatTypes: ['deep sea'] }),
-      normalizeGameAnimal({ id: 5, rangeAreas: ['Europe'], habitatTypes: ['forest'], isEndemic: true, endemicTo: 'Madagascar' }),
+      normalizeGameAnimal({ id: 3, rangeAreas: ['Africa'], habitatTypes: ['forest'], isEndemic: true }),
+      normalizeGameAnimal({ id: 4, rangeAreas: ['Africa'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 5, rangeAreas: ['Indian Ocean'], habitatTypes: ['deep sea'] }),
+      normalizeGameAnimal({ id: 6, rangeAreas: ['Indian Ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 7, rangeAreas: ['Europe'], habitatTypes: ['forest'], isEndemic: true, endemicTo: 'Madagascar' }),
     ].filter((animal) => animal !== null);
 
-    expect(animalsForDestination(animals, DESTINATIONS[1]).map((animal) => animal.id)).toEqual([1, 4]);
+    expect(animalsForDestination(animals, DESTINATIONS[1]).map((animal) => animal.id)).toEqual([1, 5, 6]);
     expect(animalsForDestination(animals, DESTINATIONS[0]).map((animal) => animal.id)).toEqual([]);
   });
 
@@ -57,14 +86,23 @@ describe('game data', () => {
     expect(DESTINATIONS.map((destination) => [destination.id, destination.areas])).toEqual([
       ['amazon', ['South America']],
       ['madagascar', ['Africa', 'Indian Ocean']],
-      ['borneo', ['Asia', 'Pacific Ocean']],
+      ['borneo', ['Asia']],
       ['great-barrier-reef', ['Oceania', 'Pacific Ocean']],
       ['galapagos', ['South America', 'Pacific Ocean']],
       ['australian-outback', ['Oceania']],
       ['scottish-highlands', ['Europe']],
       ['east-african-savanna', ['Africa']],
     ]);
-    expect(DESTINATIONS[4].habitatTypes).toEqual(['ocean', 'forest', 'grassland', 'desert']);
+    expect(DESTINATIONS.map((destination) => [destination.id, destination.habitatTypes])).toEqual([
+      ['amazon', ['tropical rainforest', 'forest', 'freshwater']],
+      ['madagascar', ['forest', 'tropical rainforest', 'grassland', 'ocean']],
+      ['borneo', ['tropical rainforest', 'forest', 'wetland', 'freshwater']],
+      ['great-barrier-reef', ['ocean']],
+      ['galapagos', ['ocean', 'forest', 'grassland', 'desert']],
+      ['australian-outback', ['desert', 'grassland']],
+      ['scottish-highlands', ['mountains', 'forest', 'freshwater']],
+      ['east-african-savanna', ['savanna', 'grassland', 'freshwater']],
+    ]);
     expect(DESTINATIONS.filter((destination) => destination.isIsland).map((destination) => destination.id)).toEqual(['madagascar', 'galapagos']);
     expect(DESTINATIONS.every((destination) => destination.transitHubs.length === 1 || destination.transitHubs.length === 2)).toBe(true);
     expect(DESTINATIONS).toHaveLength(8);
