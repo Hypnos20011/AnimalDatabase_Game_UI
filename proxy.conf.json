@@ -1,7 +1,7 @@
 {
   "/api": {
-    "target": "https://localhost:7106",
-    "secure": false,
+    "target": "https://unusualanimals.duckdns.org",
+    "secure": true,
     "changeOrigin": true,
     "logLevel": "warn"
   }

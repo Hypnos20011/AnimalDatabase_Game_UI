@@ -86,7 +86,10 @@ describe('destination animal selection', () => {
   it('weights rarer IUCN statuses lower than common statuses', () => {
     const common = animal(1, { iucnStatus: 'Least Concern' });
     const rare = animal(2, { iucnStatus: 'Critically Endangered' });
+    const lowercaseRare = animal(3, { iucnStatus: 'critically endangered' });
     expect(getAnimalSelectionWeight(common!, false)).toBeGreaterThan(getAnimalSelectionWeight(rare!, false));
+    expect(getAnimalSelectionWeight(rare!, false)).toBe(10);
+    expect(getAnimalSelectionWeight(lowercaseRare!, false)).toBe(10);
 
     const counts = new Map<number, number>();
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -99,12 +102,15 @@ describe('destination animal selection', () => {
   it('matches activity time, snorkel requirements, and avoids repeats when alternatives remain', () => {
     const diurnal = animal(1, { activityPattern: 'Diurnal' })!;
     const nocturnal = animal(2, { activityPattern: 'Nocturnal' })!;
-    const waterOnly = animal(3, { habitatTypes: ['freshwater'] })!;
+    const waterOnly = animal(3, { habitatTypes: ['ocean'] })!;
+    const oceanOnly = animal(5, { habitatTypes: ['Ocean'] })!;
+    const landAnimal = animal(6, { habitatTypes: ['forest'] })!;
 
     expect(selectEncounterAnimal([diurnal], 'night', ['headlamp'], [], false, 1).fallback).toBe('field-sign');
     expect(selectEncounterAnimal([nocturnal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
-    expect(selectEncounterAnimal([waterOnly], 'morning', [], [], false, 1).fallback).toBe('field-sign');
-    const snorkelEncounter = selectEncounterAnimal([waterOnly, animal(5, { habitatTypes: ['ocean'] })!], 'morning', ['snorkel'], [], false, 1).animal;
+    expect(selectEncounterAnimal([waterOnly, landAnimal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([oceanOnly, landAnimal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    const snorkelEncounter = selectEncounterAnimal([waterOnly, oceanOnly], 'morning', ['snorkel'], [], false, 1).animal;
     expect([3, 5]).toContain(snorkelEncounter?.id);
 
     const secondDiurnal = animal(4, { activityPattern: 'Diurnal' })!;
