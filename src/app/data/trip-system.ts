@@ -20,6 +20,15 @@ export interface JourneyTotals {
   reputation: number;
 }
 
+const travelDaysByMode: Record<string, number> = {
+  flight: 1,
+  train: 1,
+  'road transfer': 1,
+  'boat crossing': 1,
+  'flight + ferry': 1,
+  'river crossing': 2,
+};
+
 export function calculateTripTotal(destination: Destination, plan: TripPlan): number {
   const gearCost = [...new Set(plan.gearIds)]
     .filter((id) => !plan.ownedGearIds.includes(id))
@@ -77,16 +86,32 @@ function eventForLeg(destination: Destination, leg: JourneyLeg, seed: number, ev
   return { id: choices[selection.index].id, state: selection.state };
 }
 
-function makeLegs(nodes: string[], days: number, transportTypes: string[]): JourneyLeg[] {
+function makeLegs(nodes: string[], transportTypes: string[]): JourneyLeg[] {
   const count = nodes.length - 1;
-  const baseDays = Math.floor(days / count);
-  const extraDays = days % count;
   return Array.from({ length: count }, (_, index) => ({
     from: nodes[index],
     to: nodes[index + 1],
-    days: baseDays + (index < extraDays ? 1 : 0),
     transportType: transportTypes[Math.min(index, transportTypes.length - 1)] ?? 'flight',
+    days: travelDaysByMode[transportTypes[Math.min(index, transportTypes.length - 1)] ?? 'flight'] ?? 1,
   }));
+}
+
+function destinationLegs(destination: Destination, returning = false): JourneyLeg[] {
+  if (returning) {
+    const routeStart = destination.transitHubs[destination.transitHubs.length - 1] ?? destination.name;
+    return makeLegs(
+      [destination.arrivalHub ?? destination.name, routeStart, 'Vienna'],
+      [...destination.transportTypes].reverse(),
+    );
+  }
+  return makeLegs(
+    ['Vienna', ...destination.transitHubs, destination.arrivalHub ?? destination.name],
+    destination.transportTypes,
+  );
+}
+
+export function travelDaysForDestination(destination: Destination, returning = false): number {
+  return destinationLegs(destination, returning).reduce((total, leg) => total + leg.days, 0);
 }
 
 function withFirstEvent(destination: Destination, legs: JourneyLeg[], seed: number, events: JourneyEvent[]): Pick<JourneyState, 'pendingEventId' | 'randomState'> {
@@ -102,7 +127,7 @@ export function createOutboundJourney(
   seed: number,
   events: JourneyEvent[] = JOURNEY_EVENTS,
 ): JourneyState {
-  const legs = makeLegs(['Vienna', ...destination.transitHubs, destination.arrivalHub ?? destination.name], destination.travelDays, destination.transportTypes);
+  const legs = destinationLegs(destination);
   return {
     stage: 'outbound',
     destinationId: destination.id,
@@ -182,9 +207,7 @@ export function createReturnJourney(
   if (journey.stage !== 'basecamp') {
     throw new RangeError('Return travel can only begin from base camp.');
   }
-  const routeStart = destination.transitHubs[destination.transitHubs.length - 1] ?? destination.name;
-  const totalDays = Math.max(2, Math.ceil(destination.travelDays / 3));
-  const legs = makeLegs([destination.arrivalHub ?? destination.name, routeStart, 'Vienna'], totalDays, [...destination.transportTypes].reverse());
+  const legs = destinationLegs(destination, true);
   return {
     ...journey,
     stage: 'returning',

@@ -73,6 +73,40 @@ describe('game save persistence', () => {
     expect(readGameSave(storage)).toEqual(saved);
   });
 
+  it('keeps in-progress schema version 2 journey legs from the previous build unchanged', () => {
+    const storage = new MemorySaveStorage();
+    const journey = {
+      stage: 'outbound' as const,
+      destinationId: 'amazon',
+      legs: [
+        { from: 'Vienna', to: 'Quito', days: 6, transportType: 'flight' },
+        { from: 'Quito', to: 'Manaus', days: 6, transportType: 'flight' },
+        { from: 'Manaus', to: 'Amazon Rainforest', days: 5, transportType: 'river crossing' },
+      ],
+      currentLegIndex: 1,
+      pendingEventId: 'flight-delay',
+      randomState: 357,
+      food: 4,
+      energy: 82,
+      batteries: 2,
+      gearIds: ['headlamp'],
+      selectedEventEffect: null,
+    };
+    const saved = {
+      ...createInitialSave(),
+      budget: 1730,
+      day: 9,
+      reputation: 31,
+      documentedAnimalIds: [17],
+      ownedGearIds: ['headlamp'],
+      journey,
+    };
+    writeGameSave(storage, saved);
+
+    expect(readGameSave(storage)).toEqual(saved);
+    expect(JSON.parse(storage.value ?? 'null').journey.legs.map((leg: { days: number }) => leg.days)).toEqual([6, 6, 5]);
+  });
+
   it('writes a clean initial save when the player resets', () => {
     const storage = new MemorySaveStorage();
     writeGameSave(storage, { ...createInitialSave(), budget: 0, day: 8 });

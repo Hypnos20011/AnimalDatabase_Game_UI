@@ -13,6 +13,7 @@ import {
   effectSummary,
   seedFromString,
   TripPlan,
+  travelDaysForDestination,
   validateTripPlan,
 } from './data/trip-system';
 
@@ -107,6 +108,10 @@ export class App {
 
   protected animalCountFor(destination: Destination): number {
     return animalsForDestination(this.animals(), destination).length;
+  }
+
+  protected travelDaysFor(destination: Destination): number {
+    return travelDaysForDestination(destination);
   }
 
   protected gearNameForSlot(index: number): string | null {

@@ -97,7 +97,7 @@
               <div class="detail-label kicker">Habitats</div>
               <div class="habitat-list">@for (habitat of selectedDestinationHabitats(); track habitat) { <span class="pill pill-sm">{{ habitat }}</span> }</div>
               <div class="panel-rule"></div>
-              <div class="destination-metrics"><div><span class="kicker">Travel cost</span><strong>{{ destination.travelCost | currency:'EUR':'symbol':'1.0-0' }}</strong></div><div><span class="kicker">From Vienna</span><strong>{{ destination.travelDays }} <small>days</small></strong></div></div>
+              <div class="destination-metrics"><div><span class="kicker">Travel cost</span><strong>{{ destination.travelCost | currency:'EUR':'symbol':'1.0-0' }}</strong></div><div><span class="kicker">From Vienna</span><strong>{{ travelDaysFor(destination) }} <small>days</small></strong></div></div>
               <div class="wildlife-count"><strong>{{ selectedAnimalCount() }}</strong><span>matching animals in the database</span></div>
               @if (isLoadingAnimals()) { <p class="api-status">Syncing the animal database…</p> }
               @else if (animalsUnavailable()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
@@ -122,7 +122,7 @@
           <div class="trip-summary-card">
             <div><span class="kicker">Destination</span><h2>{{ destination.name }}</h2></div>
             <div><span class="kicker">Travel cost</span><strong>{{ destination.travelCost | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
-            <div><span class="kicker">Travel time</span><strong>{{ destination.travelDays }} days</strong></div>
+            <div><span class="kicker">Travel time</span><strong>{{ travelDaysFor(destination) }} days</strong></div>
             <div><span class="kicker">Route</span><strong>Vienna → {{ destination.transitHubs.join(' → ') }} → {{ destination.arrivalHub ?? destination.name }}</strong></div>
           </div>
 

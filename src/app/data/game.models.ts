@@ -28,7 +28,6 @@ export interface Destination {
   mapY: number;
   habitatTypes: string[];
   travelCost: number;
-  travelDays: number;
   endemicAliases?: string[];
   isIsland: boolean;
   permitPrice?: number;

@@ -8,6 +8,7 @@ import {
   continueJourney,
   createOutboundJourney,
   createReturnJourney,
+  travelDaysForDestination,
   validateTripPlan,
 } from './trip-system';
 
@@ -63,7 +64,6 @@ describe('journey system', () => {
     expect(first.pendingEventId).toBe(second.pendingEventId);
     expect(first.randomState).toBe(second.randomState);
     expect(first.legs).toHaveLength(3);
-    expect(first.legs.map((leg) => leg.days).reduce((total, days) => total + days, 0)).toBe(DESTINATIONS[0].travelDays);
     expect(DESTINATIONS.map((destination) => createOutboundJourney(destination, [], 5, 2, 772, [calmEvent]).legs.map((leg) => leg.transportType))).toEqual([
       ['flight', 'flight', 'river crossing'],
       ['flight', 'flight'],
@@ -75,6 +75,40 @@ describe('journey system', () => {
       ['flight', 'flight', 'road transfer'],
     ]);
 
+    expect(DESTINATIONS.map((destination) => createOutboundJourney(destination, [], 5, 2, 772, [calmEvent]).legs.map((leg) => leg.days))).toEqual([
+      [1, 1, 2],
+      [1, 1],
+      [1, 1],
+      [1, 1, 1],
+      [1, 1, 1],
+      [1, 1, 1],
+      [1, 1],
+      [1, 1, 1],
+    ]);
+
+    const outboundDays = [4, 2, 2, 3, 3, 3, 2, 3];
+    const returnDays = [3, 2, 2, 2, 2, 2, 2, 2];
+    expect(DESTINATIONS.map((destination) => travelDaysForDestination(destination))).toEqual(outboundDays);
+    expect(DESTINATIONS.map((destination) => travelDaysForDestination(destination, true))).toEqual(returnDays);
+    expect(DESTINATIONS.map((destination) => [destination.travelCost, destination.returnCost])).toEqual([
+      [640, 220], [780, 270], [590, 210], [520, 190], [700, 240], [620, 215], [210, 75], [540, 185],
+    ]);
+    expect(DESTINATIONS.map((destination) => createReturnJourney({
+      ...createOutboundJourney(destination, [], 5, 2, 772, [calmEvent]),
+      stage: 'basecamp',
+    }, destination, [calmEvent]).legs.map((leg) => [leg.transportType, leg.days]))).toEqual([
+      [['river crossing', 2], ['flight', 1]],
+      [['flight', 1], ['flight', 1]],
+      [['flight', 1], ['flight', 1]],
+      [['boat crossing', 1], ['flight', 1]],
+      [['flight + ferry', 1], ['flight', 1]],
+      [['road transfer', 1], ['flight', 1]],
+      [['train', 1], ['flight', 1]],
+      [['road transfer', 1], ['flight', 1]],
+    ]);
+    expect(travelDaysForDestination(DESTINATIONS[4])).toBe(3);
+    expect(travelDaysForDestination(DESTINATIONS[0])).toBe(4);
+
     const galapagos = createOutboundJourney(DESTINATIONS[4], [], 5, 2, 772, [calmEvent]);
     expect(galapagos.legs.map((leg) => [leg.from, leg.to])).toEqual([
       ['Vienna', 'Madrid'],
@@ -82,7 +116,10 @@ describe('journey system', () => {
       ['Quito', 'Puerto Ayora'],
     ]);
     const returnJourney = createReturnJourney({ ...galapagos, stage: 'basecamp' }, DESTINATIONS[4], [calmEvent]);
-    expect(returnJourney.legs[0]).toMatchObject({ from: 'Puerto Ayora', to: 'Quito', transportType: 'flight + ferry' });
+    expect(returnJourney.legs).toEqual([
+      { from: 'Puerto Ayora', to: 'Quito', transportType: 'flight + ferry', days: 1 },
+      { from: 'Quito', to: 'Vienna', transportType: 'flight', days: 1 },
+    ]);
   });
 
   it('applies event effects and clamps money, day, reputation and supplies at zero', () => {
@@ -100,7 +137,7 @@ describe('journey system', () => {
     expect(result.totals).toEqual({ budget: 0, day: 1, reputation: 0 });
   });
 
-  it('advances to base camp, then takes a shorter event-driven return journey to Vienna', () => {
+  it('advances to base camp, then returns using the same mode-based leg durations', () => {
     const destination = DESTINATIONS[0];
     let journey = createOutboundJourney(destination, ['field-guide'], 5, 2, 124, [calmEvent]);
     let outboundDays = 0;
@@ -112,7 +149,7 @@ describe('journey system', () => {
     }
 
     expect(journey.stage).toBe('basecamp');
-    expect(outboundDays).toBe(destination.travelDays);
+    expect(outboundDays).toBe(travelDaysForDestination(destination));
     expect(journey.food).toBe(2);
 
     journey = createReturnJourney(journey, destination, [calmEvent]);
@@ -127,7 +164,7 @@ describe('journey system', () => {
     }
 
     expect(journey.stage).toBe('complete');
-    expect(returnDays).toBeLessThan(outboundDays);
+    expect(returnDays).toBe(travelDaysForDestination(destination, true));
     expect(journey.food).toBe(0);
   });
 
