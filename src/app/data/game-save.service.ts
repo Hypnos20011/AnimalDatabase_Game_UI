@@ -1,11 +1,11 @@
 import { Injectable, signal } from '@angular/core';
-import { JourneyState } from './game.models';
+import { FieldExpedition, FieldNote, JourneyState, TrailNode } from './game.models';
 
 export const SAVE_KEY = 'rexp.save.v1';
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 
 export interface GameSave {
-  schemaVersion: 2;
+  schemaVersion: 3;
   instituteName: string;
   budget: number;
   reputation: number;
@@ -13,6 +13,7 @@ export interface GameSave {
   documentedAnimalIds: number[];
   ownedGearIds: string[];
   journey: JourneyState | null;
+  fieldNotes: Record<string, FieldNote>;
 }
 
 export interface SaveStorage {
@@ -30,13 +31,14 @@ export function createInitialSave(): GameSave {
     documentedAnimalIds: [],
     ownedGearIds: [],
     journey: null,
+    fieldNotes: {},
   };
 }
 
 const isValidResource = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
-const isJourneyState = (value: unknown): value is JourneyState => {
+const isLegacyJourneyState = (value: unknown): value is Omit<JourneyState, 'expedition'> & { expedition?: FieldExpedition | null } => {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -64,6 +66,73 @@ const isJourneyState = (value: unknown): value is JourneyState => {
     && (journey['selectedEventEffect'] === null || typeof journey['selectedEventEffect'] === 'object');
 };
 
+const isTrailNode = (value: unknown): value is TrailNode => {
+  if (typeof value !== 'object' || value === null) return false;
+  const node = value as Record<string, unknown>;
+  return typeof node['id'] === 'string'
+    && typeof node['type'] === 'string'
+    && typeof node['label'] === 'string'
+    && typeof node['row'] === 'number'
+    && Number.isSafeInteger(node['row'])
+    && ['morning', 'midday', 'dusk', 'night'].includes(String(node['phase']))
+    && Array.isArray(node['connectsTo'])
+    && node['connectsTo'].every((id) => typeof id === 'string');
+};
+
+const isFieldExpedition = (value: unknown): value is FieldExpedition => {
+  if (typeof value !== 'object' || value === null) return false;
+  const expedition = value as Record<string, unknown>;
+  const trail = expedition['trail'];
+  const resourcesUsed = expedition['resourcesUsed'];
+  return ['active', 'summary'].includes(String(expedition['status']))
+    && typeof expedition['seed'] === 'number' && Number.isSafeInteger(expedition['seed'])
+    && typeof expedition['randomState'] === 'number' && Number.isSafeInteger(expedition['randomState'])
+    && typeof expedition['dayStarted'] === 'number' && Number.isSafeInteger(expedition['dayStarted']) && expedition['dayStarted'] >= 1
+    && typeof trail === 'object' && trail !== null
+    && isTrailNode((trail as Record<string, unknown>)['startNode'])
+    && Array.isArray((trail as Record<string, unknown>)['rows'])
+    && ((trail as Record<string, unknown>)['rows'] as unknown[]).every((row) => Array.isArray(row) && row.every(isTrailNode))
+    && isTrailNode((trail as Record<string, unknown>)['backToCamp'])
+    && typeof expedition['currentNodeId'] === 'string'
+    && typeof expedition['currentRow'] === 'number' && Number.isSafeInteger(expedition['currentRow'])
+    && isValidResource(expedition['hoursRemaining'])
+    && isValidResource(expedition['energy'])
+    && isValidResource(expedition['batteries'])
+    && (expedition['pendingEncounter'] === null || (typeof expedition['pendingEncounter'] === 'object'
+      && expedition['pendingEncounter'] !== null
+      && typeof (expedition['pendingEncounter'] as Record<string, unknown>)['id'] === 'number'))
+    && Array.isArray(expedition['seenAnimalIds'])
+    && expedition['seenAnimalIds'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+    && typeof expedition['quietSpotBonus'] === 'boolean'
+    && (expedition['pendingWeather'] === null || typeof expedition['pendingWeather'] === 'string')
+    && Array.isArray(expedition['choicesMade']) && expedition['choicesMade'].every((item) => typeof item === 'string')
+    && Array.isArray(expedition['animalsMet']) && expedition['animalsMet'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+    && isValidResource(expedition['researchPointsGained'])
+    && typeof resourcesUsed === 'object' && resourcesUsed !== null
+    && isValidResource((resourcesUsed as Record<string, unknown>)['food'])
+    && isValidResource((resourcesUsed as Record<string, unknown>)['energy'])
+    && isValidResource((resourcesUsed as Record<string, unknown>)['batteries'])
+    && (expedition['lastOutcome'] === null || typeof expedition['lastOutcome'] === 'object')
+    && (expedition['summary'] === null || typeof expedition['summary'] === 'object');
+};
+
+const isJourneyState = (value: unknown): value is JourneyState => isLegacyJourneyState(value)
+  && (value.expedition === null || isFieldExpedition(value.expedition));
+
+const isFieldNote = (value: unknown, key: string): value is FieldNote => {
+  if (typeof value !== 'object' || value === null) return false;
+  const note = value as Record<string, unknown>;
+  return Number.isSafeInteger(Number(key))
+    && Number(key) > 0
+    && note['animalId'] === Number(key)
+    && isValidResource(note['points'])
+    && ['sighted', 'studied', 'fully documented'].includes(String(note['level']))
+    && typeof note['firstDayMet'] === 'number' && Number.isSafeInteger(note['firstDayMet']) && note['firstDayMet'] >= 1
+    && typeof note['destinationId'] === 'string'
+    && Array.isArray(note['methods']) && note['methods'].every((method) => typeof method === 'string')
+    && note['status'] === 'unpublished';
+};
+
 const isGameSave = (value: unknown): value is GameSave => {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -86,7 +155,10 @@ const isGameSave = (value: unknown): value is GameSave => {
     && save['documentedAnimalIds'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
     && Array.isArray(save['ownedGearIds'])
     && save['ownedGearIds'].every((id) => typeof id === 'string')
-    && (save['journey'] === null || isJourneyState(save['journey']));
+    && (save['journey'] === null || isJourneyState(save['journey']))
+    && typeof save['fieldNotes'] === 'object'
+    && save['fieldNotes'] !== null
+    && Object.entries(save['fieldNotes'] as Record<string, unknown>).every(([key, note]) => isFieldNote(note, key));
 };
 
 const migrateLegacySave = (value: unknown): GameSave | null => {
@@ -94,7 +166,7 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     return null;
   }
   const save = value as Record<string, unknown>;
-  if (save['schemaVersion'] !== 1
+  if (![1, 2].includes(Number(save['schemaVersion']))
     || typeof save['instituteName'] !== 'string'
     || !isValidResource(save['budget'])
     || typeof save['reputation'] !== 'number'
@@ -105,9 +177,15 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     || !Number.isSafeInteger(save['day'])
     || save['day'] < 1
     || !Array.isArray(save['documentedAnimalIds'])
-    || !save['documentedAnimalIds'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)) {
+    || !save['documentedAnimalIds'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+    || (save['schemaVersion'] === 2 && (!Array.isArray(save['ownedGearIds'])
+      || !save['ownedGearIds'].every((id) => typeof id === 'string')
+      || (save['journey'] !== null && !isLegacyJourneyState(save['journey']))))) {
     return null;
   }
+  const journey = save['schemaVersion'] === 2 && save['journey'] !== null
+    ? { ...save['journey'] as JourneyState, expedition: null }
+    : null;
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     instituteName: save['instituteName'],
@@ -115,8 +193,9 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     reputation: save['reputation'],
     day: save['day'],
     documentedAnimalIds: save['documentedAnimalIds'],
-    ownedGearIds: [],
-    journey: null,
+    ownedGearIds: save['schemaVersion'] === 2 ? save['ownedGearIds'] as string[] : [],
+    journey,
+    fieldNotes: {},
   };
 };
 

@@ -7,8 +7,9 @@ import {
   SaveStorage,
   writeGameSave,
 } from './game-save.service';
-import { DESTINATIONS } from './game-data';
+import { DESTINATIONS, normalizeGameAnimal } from './game-data';
 import { createOutboundJourney } from './trip-system';
+import { createFieldDay } from './expedition-system';
 
 class MemorySaveStorage implements SaveStorage {
   value: string | null = null;
@@ -41,6 +42,28 @@ describe('game save persistence', () => {
     expect(readGameSave(storage)).toEqual(saved);
   });
 
+  it('round-trips an active field day and its pending encounter snapshot', () => {
+    const storage = new MemorySaveStorage();
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const animal = normalizeGameAnimal({ id: 33, commonName: 'Saved encounter', habitatTypes: ['forest'] });
+    const journey = createFieldDay(baseCamp, 12, 731);
+    const saved = {
+      ...createInitialSave(),
+      day: 12,
+      journey: {
+        ...journey,
+        expedition: { ...journey.expedition!, pendingEncounter: animal },
+      },
+    };
+    writeGameSave(storage, saved);
+
+    expect(readGameSave(storage)).toEqual(saved);
+  });
+
   it('migrates a version 1 save without changing its funds, day or reputation', () => {
     const storage = new MemorySaveStorage();
     storage.value = JSON.stringify({
@@ -53,15 +76,42 @@ describe('game save persistence', () => {
     });
 
     expect(readGameSave(storage)).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       budget: 1730,
       reputation: 68,
       day: 9,
       documentedAnimalIds: [17],
       ownedGearIds: [],
       journey: null,
+      fieldNotes: {},
     });
-    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(2);
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(3);
+  });
+
+  it('migrates a version 2 journey without losing resources or its pending event', () => {
+    const storage = new MemorySaveStorage();
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    storage.value = JSON.stringify({
+      schemaVersion: 2,
+      instituteName: 'Vienna Field Institute',
+      budget: 1730,
+      reputation: 31,
+      day: 9,
+      documentedAnimalIds: [17],
+      ownedGearIds: ['headlamp'],
+      journey,
+    });
+
+    expect(readGameSave(storage)).toMatchObject({
+      schemaVersion: 3,
+      budget: 1730,
+      reputation: 31,
+      day: 9,
+      documentedAnimalIds: [17],
+      ownedGearIds: ['headlamp'],
+      journey: { ...journey, expedition: null },
+      fieldNotes: {},
+    });
   });
 
   it('persists a pending event and random state so an in-progress trip resumes unchanged', () => {
@@ -91,6 +141,7 @@ describe('game save persistence', () => {
       batteries: 2,
       gearIds: ['headlamp'],
       selectedEventEffect: null,
+      expedition: null,
     };
     const saved = {
       ...createInitialSave(),

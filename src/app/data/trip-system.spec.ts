@@ -8,6 +8,7 @@ import {
   continueJourney,
   createOutboundJourney,
   createReturnJourney,
+  effectSummary,
   travelDaysForDestination,
   validateTripPlan,
 } from './trip-system';
@@ -53,6 +54,14 @@ describe('trip planning', () => {
       'Pack at least one food ration before departure.',
       'Your available funds do not cover this trip.',
     ]);
+  });
+});
+
+describe('shared effect formatting', () => {
+  it('uses singular and plural resource names', () => {
+    expect(effectSummary({ batteries: 1, days: 1 })).toBe('+1 day · +1 battery');
+    expect(effectSummary({ batteries: 2, days: 2 })).toBe('+2 days · +2 batteries');
+    expect(effectSummary({ food: 1, energy: -2, reputation: 1 })).toBe('+1 ration · -2 energy points · +1 reputation point');
   });
 });
 

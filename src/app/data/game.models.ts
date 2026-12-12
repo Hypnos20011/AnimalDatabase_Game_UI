@@ -1,6 +1,8 @@
 export type DangerLevel = 'Harmless' | 'Mild' | 'Venomous' | 'Dangerous';
 export type ActivityPattern = 'Diurnal' | 'Nocturnal' | 'Crepuscular' | 'Cathemeral';
 export type Skittishness = 'Low' | 'Medium' | 'High';
+export type DayPart = 'morning' | 'midday' | 'dusk' | 'night';
+export type FieldNodeType = 'encounter' | 'quiet-spot' | 'rest' | 'weather' | 'field-sign' | 'mishap' | 'return';
 
 export interface GameAnimal {
   id: number;
@@ -15,6 +17,9 @@ export interface GameAnimal {
   activityPattern: ActivityPattern;
   skittishness: Skittishness;
   handlingOk: boolean;
+  iucnStatus: string | null;
+  lengthMmMax: number | null;
+  thumbnailUrl: string | null;
   isEndemic: boolean;
   endemicTo: string | null;
 }
@@ -58,6 +63,8 @@ export interface EventEffect {
   energy?: number;
   batteries?: number;
   reputation?: number;
+  hours?: number;
+  research?: number;
 }
 
 export interface JourneyChoice {
@@ -93,4 +100,74 @@ export interface JourneyState {
   batteries: number;
   gearIds: string[];
   selectedEventEffect: EventEffect | null;
+  expedition: FieldExpedition | null;
+}
+
+export interface TrailNode {
+  id: string;
+  type: FieldNodeType | 'trailhead';
+  label: string;
+  row: number;
+  phase: DayPart;
+  connectsTo: string[];
+}
+
+export interface ExpeditionTrail {
+  startNode: TrailNode;
+  rows: TrailNode[][];
+  backToCamp: TrailNode;
+}
+
+export interface DayResourcesUsed {
+  food: number;
+  energy: number;
+  batteries: number;
+}
+
+export interface FieldDaySummary {
+  dayStarted: number;
+  animalsMet: number[];
+  choicesMade: string[];
+  researchPointsGained: number;
+  resourcesUsed: DayResourcesUsed;
+  lastOutcome: FieldOutcome | null;
+  returnMessage: string;
+}
+
+export interface FieldOutcome {
+  text: string;
+  effects: EventEffect;
+}
+
+export interface FieldExpedition {
+  status: 'active' | 'summary';
+  seed: number;
+  randomState: number;
+  dayStarted: number;
+  trail: ExpeditionTrail;
+  currentNodeId: string;
+  currentRow: number;
+  hoursRemaining: number;
+  energy: number;
+  batteries: number;
+  pendingEncounter: GameAnimal | null;
+  seenAnimalIds: number[];
+  quietSpotBonus: boolean;
+  pendingWeather: string | null;
+  choicesMade: string[];
+  animalsMet: number[];
+  researchPointsGained: number;
+  resourcesUsed: DayResourcesUsed;
+  lastOutcome: FieldOutcome | null;
+  summary: FieldDaySummary | null;
+}
+
+export interface FieldNote {
+  animalId: number;
+  points: number;
+  level: 'sighted' | 'studied' | 'fully documented';
+  firstDayMet: number;
+  destinationId: string;
+  methods: string[];
+  status: 'unpublished';
 }

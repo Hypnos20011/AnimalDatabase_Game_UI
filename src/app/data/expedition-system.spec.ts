@@ -1,0 +1,294 @@
+import { describe, expect, it } from 'vitest';
+import { DESTINATIONS, normalizeGameAnimal } from './game-data';
+import { EXPEDITION_CONFIG } from './expedition-data';
+import { JourneyState } from './game.models';
+import {
+  createFieldDay,
+  finishFieldDay,
+  generateTrail,
+  getAnimalSelectionWeight,
+  getEncounterChoices,
+  getEncounterSuccessChance,
+  getWeatherChoices,
+  addFieldNote,
+  enterTrailNode,
+  researchLevel,
+  resolveEncounterChoice,
+  resolveWeatherChoice,
+  selectEncounterAnimal,
+} from './expedition-system';
+import { createOutboundJourney } from './trip-system';
+
+const animal = (id: number, overrides: Record<string, unknown> = {}) => normalizeGameAnimal({
+  id,
+  commonName: `Field animal ${id}`,
+  scientificName: `Animalia testus ${id}`,
+  habitatTypes: ['forest'],
+  rangeAreas: ['South America'],
+  ...overrides,
+});
+
+const context = {
+  dayPart: 'morning' as const,
+  hoursRemaining: 12,
+  energy: 100,
+  batteries: 2,
+  reputation: 0,
+  gearIds: [] as string[],
+};
+
+describe('expedition configuration', () => {
+  it('keeps every node weight, description, hours and direct effect with its typed definition', () => {
+    expect(Object.values(EXPEDITION_CONFIG.nodes).map((node) => node.weight)).toEqual([42, 12, 12, 12, 12, 10]);
+    expect(EXPEDITION_CONFIG.nodes.rest).toMatchObject({ hours: 1, effects: { energy: 35 } });
+    expect(EXPEDITION_CONFIG.nodes['field-sign']).toMatchObject({ hours: 1, effects: { research: 1 } });
+    expect(EXPEDITION_CONFIG.nodes['quiet-spot'].effects.quietSpotBonus).toBe(true);
+    expect(EXPEDITION_CONFIG.nodes.mishap.effects.energy).toBe(-18);
+    expect(Object.values(EXPEDITION_CONFIG.nodes).every((node) => node.description.length > 0)).toBe(true);
+  });
+});
+
+describe('expedition trail generation', () => {
+  it('is deterministic, connected from the trailhead to camp, and limits each node to one or two links', () => {
+    const first = generateTrail(8321, ['headlamp']);
+    const second = generateTrail(8321, ['headlamp']);
+    expect(first).toEqual(second);
+    expect(first.rows).toHaveLength(6);
+    expect(first.rows.every((row) => row.length >= 2 && row.length <= 3)).toBe(true);
+
+    const nodes = [...first.rows.flat(), first.startNode, first.backToCamp];
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const reachable = new Set<string>();
+    const visit = (id: string): void => {
+      if (reachable.has(id)) return;
+      reachable.add(id);
+      byId.get(id)?.connectsTo.forEach(visit);
+    };
+    visit(first.startNode.id);
+
+    expect([...first.rows.flat(), first.backToCamp].every((node) => reachable.has(node.id))).toBe(true);
+    expect(first.rows.flat().every((node) => node.connectsTo.length >= 1 && node.connectsTo.length <= 2)).toBe(true);
+    expect(first.rows.flat().every((node) => byId.get(node.connectsTo[0]!) !== undefined)).toBe(true);
+    expect(first.rows.at(-1)?.every((node) => node.connectsTo.includes(first.backToCamp.id))).toBe(true);
+  });
+
+  it('does not generate night nodes without a headlamp', () => {
+    const unlit = generateTrail(15, []);
+    const lit = generateTrail(15, ['headlamp']);
+
+    expect([...unlit.rows.flat(), unlit.startNode].some((node) => node.phase === 'night')).toBe(false);
+    expect([...lit.rows.flat(), lit.startNode].some((node) => node.phase === 'night')).toBe(true);
+    expect(unlit.backToCamp.label).toBe('Back to camp');
+  });
+});
+
+describe('destination animal selection', () => {
+  it('weights rarer IUCN statuses lower than common statuses', () => {
+    const common = animal(1, { iucnStatus: 'Least Concern' });
+    const rare = animal(2, { iucnStatus: 'Critically Endangered' });
+    const lowercaseRare = animal(3, { iucnStatus: 'critically endangered' });
+    expect(getAnimalSelectionWeight(common!, false)).toBeGreaterThan(getAnimalSelectionWeight(rare!, false));
+    expect(getAnimalSelectionWeight(rare!, false)).toBe(10);
+    expect(getAnimalSelectionWeight(lowercaseRare!, false)).toBe(10);
+
+    const counts = new Map<number, number>();
+    for (let seed = 1; seed <= 400; seed += 1) {
+      const selected = selectEncounterAnimal([common!, rare!], 'morning', [], [], false, seed).animal;
+      if (selected) counts.set(selected.id, (counts.get(selected.id) ?? 0) + 1);
+    }
+    expect(counts.get(1)).toBeGreaterThan(counts.get(2) ?? 0);
+  });
+
+  it('matches activity time, snorkel requirements, and avoids repeats when alternatives remain', () => {
+    const diurnal = animal(1, { activityPattern: 'Diurnal' })!;
+    const nocturnal = animal(2, { activityPattern: 'Nocturnal' })!;
+    const waterOnly = animal(3, { habitatTypes: ['ocean'] })!;
+    const oceanOnly = animal(5, { habitatTypes: ['Ocean'] })!;
+    const landAnimal = animal(6, { habitatTypes: ['forest'] })!;
+
+    expect(selectEncounterAnimal([diurnal], 'night', ['headlamp'], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([nocturnal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([waterOnly, landAnimal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([oceanOnly, landAnimal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    const snorkelEncounter = selectEncounterAnimal([waterOnly, oceanOnly], 'morning', ['snorkel'], [], false, 1).animal;
+    expect([3, 5]).toContain(snorkelEncounter?.id);
+
+    const secondDiurnal = animal(4, { activityPattern: 'Diurnal' })!;
+    const first = selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [], false, 1).animal;
+    const next = selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [first!.id], false, 1).animal;
+    expect(next?.id).not.toBe(first?.id);
+  });
+
+  it('falls back safely when the pool is empty and favors shy or rare animals at quiet spots', () => {
+    expect(selectEncounterAnimal([], 'morning', [], [], false, 3).fallback).toBe('quiet-spot');
+    const shyRare = animal(1, { skittishness: 'High', iucnStatus: 'Endangered' })!;
+    const calmCommon = animal(2, { skittishness: 'Low', iucnStatus: 'Least Concern' })!;
+    expect(getAnimalSelectionWeight(shyRare, true)).toBeGreaterThan(getAnimalSelectionWeight(shyRare, false));
+    expect(getAnimalSelectionWeight(calmCommon, true)).toBe(getAnimalSelectionWeight(calmCommon, false));
+  });
+});
+
+describe('encounter choice rules', () => {
+  it('shows trait, battery, time, and gear reasons for unavailable choices', () => {
+    const dangerous = animal(1, { dangerLevel: 'Dangerous', handlingOk: true })!;
+    const choices = getEncounterChoices(dangerous, { ...context, batteries: 0, hoursRemaining: 1 });
+    expect(choices.find((choice) => choice.id === 'approach')).toMatchObject({ enabled: false, reason: 'Too risky to get close' });
+    expect(choices.find((choice) => choice.id === 'photo')).toMatchObject({ enabled: false, reason: 'No camera batteries left' });
+    expect(choices.find((choice) => choice.id === 'wait')).toMatchObject({ enabled: false, reason: 'Not enough daylight remains' });
+    expect(choices.find((choice) => choice.id === 'handle')).toMatchObject({ enabled: false, reason: 'This animal should not be handled' });
+    expect(choices.find((choice) => choice.id === 'leave')?.enabled).toBe(true);
+
+    const nightChoices = getEncounterChoices(animal(2)!, { ...context, dayPart: 'night', gearIds: [] });
+    expect(nightChoices.find((choice) => choice.id === 'wait')).toMatchObject({ enabled: false, reason: 'A headlamp is needed after dark' });
+    expect(getEncounterChoices(animal(3)!, { ...context, gearIds: ['headlamp', 'first-aid-kit'] }).find((choice) => choice.id === 'wait')?.enabled).toBe(true);
+    expect(getEncounterChoices(animal(4, { dangerLevel: 'Venomous' })!, context).find((choice) => choice.id === 'approach')?.enabled).toBe(true);
+
+    const lateDuskChoices = getEncounterChoices(animal(5)!, { ...context, dayPart: 'dusk', hoursRemaining: 3 });
+    expect(lateDuskChoices.find((choice) => choice.id === 'approach')).toMatchObject({ enabled: false, reason: 'Not enough daylight remains' });
+    expect(lateDuskChoices.find((choice) => choice.id === 'wait')?.enabled).toBe(false);
+  });
+
+  it('covers safe and unsafe handling for every danger category', () => {
+    const expectations = [
+      { dangerLevel: 'Harmless', handlingOk: true, approach: true, handle: true },
+      { dangerLevel: 'Harmless', handlingOk: false, approach: true, handle: false },
+      { dangerLevel: 'Mild', handlingOk: true, approach: true, handle: true },
+      { dangerLevel: 'Mild', handlingOk: false, approach: true, handle: false },
+      { dangerLevel: 'Venomous', handlingOk: true, approach: true, handle: false },
+      { dangerLevel: 'Dangerous', handlingOk: true, approach: false, handle: false },
+    ];
+    expectations.forEach((traits, index) => {
+      const choices = getEncounterChoices(animal(index + 10, traits)!, context);
+      expect(choices.find((choice) => choice.id === 'approach')?.enabled).toBe(traits.approach);
+      expect(choices.find((choice) => choice.id === 'handle')?.enabled).toBe(traits.handle);
+    });
+  });
+
+  it('applies choice chances, resource costs, gear bonuses, and a field-guide data bonus', () => {
+    const tiny = animal(1, { lengthMmMax: 20, skittishness: 'Low' })!;
+    expect(getEncounterSuccessChance(tiny, 'approach', ['macro-lens'])).toBeGreaterThan(getEncounterSuccessChance(tiny, 'approach', []));
+    expect(getEncounterSuccessChance(tiny, 'photo', ['binoculars'])).toBeGreaterThan(getEncounterSuccessChance(tiny, 'photo', []));
+    expect(getEncounterSuccessChance(tiny, 'photo', ['macro-lens'])).toBeGreaterThan(getEncounterSuccessChance(tiny, 'photo', []));
+
+    const result = resolveEncounterChoice(tiny, 'approach', { ...context, gearIds: ['macro-lens', 'field-guide'] }, 1);
+    expect(result.effects.hours).toBe(-1);
+    expect(result.effects.energy).toBeLessThan(0);
+    expect(result.points).toBeGreaterThanOrEqual(4);
+    expect(resolveEncounterChoice(tiny, 'approach', { ...context, gearIds: ['macro-lens', 'field-guide'] }, 1)).toEqual(result);
+
+    const photo = resolveEncounterChoice(animal(2)!, 'photo', { ...context, batteries: 1 }, 1);
+    expect(photo.effects.batteries).toBe(-1);
+    const patient = resolveEncounterChoice(animal(6, { skittishness: 'High' })!, 'wait', context, 1);
+    expect(patient.points).toBe(5);
+    const leave = resolveEncounterChoice(animal(3)!, 'leave', context, 1);
+    expect(leave).toMatchObject({ success: false, points: 0, effects: { reputation: 1 } });
+    expect(Object.keys(leave.effects)).toEqual(['reputation']);
+  });
+
+  it('applies first aid to venomous failures and enforces safe resource floors', () => {
+    const venomous = animal(1, { dangerLevel: 'Venomous', skittishness: 'High' })!;
+    const withoutKit = resolveEncounterChoice(venomous, 'approach', context, 4294967295);
+    const withKit = resolveEncounterChoice(venomous, 'approach', { ...context, gearIds: ['first-aid-kit'] }, 4294967295);
+    expect(withoutKit.success).toBe(false);
+    expect(withKit.effects.energy ?? 0).toBeGreaterThan(withoutKit.effects.energy ?? 0);
+    expect(withKit.energyRemaining).toBeGreaterThanOrEqual(0);
+    const exhausted = resolveEncounterChoice(venomous, 'approach', { ...context, energy: 2 }, 4294967295);
+    expect(exhausted.energyRemaining).toBe(0);
+
+    expect(researchLevel(1)).toBe('sighted');
+    expect(researchLevel(4)).toBe('studied');
+    expect(researchLevel(8)).toBe('fully documented');
+  });
+});
+
+describe('field-day resources', () => {
+  it('consumes food on start, persists its trail and state, and restores energy while advancing the day at camp', () => {
+    const journey = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(journey, 8, 999);
+    expect(fieldDay.food).toBe(1);
+    expect(fieldDay.expedition?.status).toBe('active');
+    expect(fieldDay.expedition?.seed).toBe(999);
+
+    const result = finishFieldDay(fieldDay, 8);
+    expect(result.journey.expedition?.status).toBe('summary');
+    expect(result.journey.energy).toBe(100);
+    expect(result.day).toBe(9);
+    expect(result.journey.food).toBe(1);
+    expect(result.journey.expedition?.summary?.returnMessage).toContain('return to camp');
+  });
+
+  it('returns to camp at zero energy and refuses a field day without food', () => {
+    const noFood = { ...createOutboundJourney(DESTINATIONS[0], [], 0, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    expect(() => createFieldDay(noFood, 8, 999)).toThrow('Pack food');
+
+    const baseCamp = { ...noFood, food: 1, energy: 4 };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    const exhausted = {
+      ...fieldDay,
+      energy: 4,
+      expedition: { ...fieldDay.expedition!, energy: 4 },
+    };
+    const result = enterTrailNode(exhausted, firstNode.id, [], 8);
+    expect(result.journey.expedition?.status).toBe('summary');
+    expect(result.journey.energy).toBe(60);
+    expect(result.day).toBe(9);
+  });
+
+  it('only enters connected nodes and converts an empty-pool encounter into a quiet spot', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const expedition = fieldDay.expedition!;
+    const firstNode = expedition.trail.rows[0][0];
+    const disconnectedNode = expedition.trail.rows[1][0];
+    expect(() => enterTrailNode(fieldDay, disconnectedNode.id, [], 8)).toThrow(RangeError);
+
+    const forcedEncounter = {
+      ...fieldDay,
+      expedition: {
+        ...expedition,
+        trail: {
+          ...expedition.trail,
+          rows: expedition.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'encounter' as const } : node)),
+        },
+      },
+    };
+    const entered = enterTrailNode(forcedEncounter, firstNode.id, [], 8);
+    expect(entered.journey.expedition).toMatchObject({
+      currentNodeId: firstNode.id,
+      currentRow: 0,
+      hoursRemaining: 11,
+      energy: 96,
+      quietSpotBonus: true,
+    });
+    expect(entered.journey.expedition?.trail.rows[0][0].type).toBe('quiet-spot');
+  });
+
+  it('protects remaining dusk without a headlamp and softens rain damage with rain gear', () => {
+    expect(getWeatherChoices('rain', 3, false).find((choice) => choice.id === 'shelter')).toMatchObject({
+      enabled: false,
+      reason: 'Not enough daylight remains',
+    });
+    expect(getWeatherChoices('rain', 3, true).find((choice) => choice.id === 'shelter')?.enabled).toBe(true);
+
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['rain-gear'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const withRain = {
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingWeather: 'rain' },
+    };
+    const result = resolveWeatherChoice(withRain, 'press-on', 8);
+    expect(result.journey.energy).toBe(95);
+    expect(result.journey.expedition?.lastOutcome?.effects.energy).toBe(-5);
+  });
+
+  it('adds research into persistent field notes and upgrades the documentation level', () => {
+    const subject = animal(43)!;
+    const award = { animal: subject, points: 3, method: 'Wait and observe' };
+    const firstNote = addFieldNote(undefined, award, 8, 'amazon');
+    const nextNote = addFieldNote(firstNote, { ...award, points: 5, method: 'Field sign' }, 9, 'andes');
+    expect(firstNote).toMatchObject({ points: 3, level: 'sighted', firstDayMet: 8, destinationId: 'amazon' });
+    expect(nextNote).toMatchObject({ points: 8, level: 'fully documented', firstDayMet: 8, destinationId: 'amazon', status: 'unpublished' });
+    expect(nextNote.methods).toEqual(['Wait and observe', 'Field sign']);
+  });
+});
