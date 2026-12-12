@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "https://unusualanimals.duckdns.org",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  }
+}
