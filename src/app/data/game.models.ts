@@ -16,13 +16,13 @@ export interface GameAnimal {
   skittishness: Skittishness;
   handlingOk: boolean;
   isEndemic: boolean;
-  endemicTo: string[];
+  endemicTo: string | null;
 }
 
 export interface Destination {
   id: string;
   name: string;
-  area: string;
+  areas: string[];
   areaType: 'continent' | 'ocean';
   mapX: number;
   mapY: number;

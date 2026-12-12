@@ -85,7 +85,7 @@
             @if (selectedDestination(); as destination) {
               <div class="destination-topline"><span class="eyebrow">FIELD SITE · {{ destination.areaType === 'ocean' ? 'OCEAN' : 'CONTINENT' }}</span><span class="site-index">0{{ destinations.indexOf(destination) + 1 }} / 08</span></div>
               <h2>{{ destination.name }}</h2>
-              <div class="destination-area"><span class="area-glyph">⌖</span> {{ destination.area }}</div>
+              <div class="destination-area"><span class="area-glyph">⌖</span> {{ destination.areas.join(', ') }}</div>
               <div class="panel-rule"></div>
               <div class="detail-label">HABITATS</div>
               <div class="habitat-list">@for (habitat of selectedDestinationHabitats(); track habitat) { <span>{{ habitat }}</span> }</div>

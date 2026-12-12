@@ -7,7 +7,7 @@ export const GAME_FACT_DEFAULTS = {
   skittishness: 'Medium' as Skittishness,
   handlingOk: false,
   isEndemic: false,
-  endemicTo: [] as string[],
+  endemicTo: null as string | null,
 };
 
 const dangerLevels: DangerLevel[] = ['Harmless', 'Mild', 'Venomous', 'Dangerous'];
@@ -53,20 +53,20 @@ export function normalizeGameAnimal(value: unknown): GameAnimal | null {
     skittishness: readEnum(animal['skittishness'], skittishnessLevels, GAME_FACT_DEFAULTS.skittishness),
     handlingOk: typeof animal['handlingOk'] === 'boolean' ? animal['handlingOk'] : GAME_FACT_DEFAULTS.handlingOk,
     isEndemic: typeof animal['isEndemic'] === 'boolean' ? animal['isEndemic'] : GAME_FACT_DEFAULTS.isEndemic,
-    endemicTo: readStringList(animal['endemicTo']) ?? [...GAME_FACT_DEFAULTS.endemicTo],
+    endemicTo: readString(animal['endemicTo']) ?? GAME_FACT_DEFAULTS.endemicTo,
   };
 }
 
 const normalized = (value: string): string => value.trim().toLocaleLowerCase('en');
 
 export function animalsForDestination(animals: GameAnimal[], destination: Destination): GameAnimal[] {
-  const area = normalized(destination.area);
+  const areas = new Set(destination.areas.map(normalized));
   const habitats = new Set(destination.habitatTypes.map(normalized));
 
   return animals.filter((animal) => {
     const areaMatches = animal.rangeAreas.some((candidate) => {
       const normalizedArea = normalized(candidate);
-      return normalizedArea === area || normalizedArea === 'worldwide';
+      return areas.has(normalizedArea) || normalizedArea === 'worldwide';
     });
     const habitatMatches = animal.habitatTypes.some((habitat) => habitats.has(normalized(habitat)));
     return areaMatches && habitatMatches;
@@ -77,7 +77,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'amazon',
     name: 'Amazon Rainforest',
-    area: 'south america',
+    areas: ['South America'],
     areaType: 'continent',
     mapX: 328,
     mapY: 261,
@@ -88,7 +88,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'madagascar',
     name: 'Madagascar',
-    area: 'africa',
+    areas: ['Africa', 'Indian Ocean'],
     areaType: 'continent',
     mapX: 630,
     mapY: 303,
@@ -100,7 +100,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'borneo',
     name: 'Borneo',
-    area: 'asia',
+    areas: ['Asia', 'Pacific Ocean'],
     areaType: 'continent',
     mapX: 817,
     mapY: 247,
@@ -112,7 +112,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'great-barrier-reef',
     name: 'Great Barrier Reef',
-    area: 'oceania',
+    areas: ['Oceania', 'Pacific Ocean'],
     areaType: 'continent',
     mapX: 906,
     mapY: 300,
@@ -123,11 +123,11 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'galapagos',
     name: 'Galápagos Islands',
-    area: 'south america',
+    areas: ['South America', 'Pacific Ocean'],
     areaType: 'continent',
     mapX: 250,
     mapY: 253,
-    habitatTypes: ['ocean'],
+    habitatTypes: ['ocean', 'forest', 'grassland', 'desert'],
     travelCost: 700,
     travelDays: 19,
     endemicAliases: ['Galápagos', 'Galapagos'],
@@ -135,7 +135,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'australian-outback',
     name: 'Australian Outback',
-    area: 'oceania',
+    areas: ['Oceania'],
     areaType: 'continent',
     mapX: 869,
     mapY: 317,
@@ -146,7 +146,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'scottish-highlands',
     name: 'Scottish Highlands',
-    area: 'europe',
+    areas: ['Europe'],
     areaType: 'continent',
     mapX: 489,
     mapY: 92,
@@ -157,7 +157,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'east-african-savanna',
     name: 'East African Savanna',
-    area: 'africa',
+    areas: ['Africa'],
     areaType: 'continent',
     mapX: 597,
     mapY: 258,
