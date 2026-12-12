@@ -288,7 +288,7 @@ describe('field-day resources', () => {
     const firstNote = addFieldNote(undefined, award, 8, 'amazon');
     const nextNote = addFieldNote(firstNote, { ...award, points: 5, method: 'Field sign' }, 9, 'andes');
     expect(firstNote).toMatchObject({ points: 3, level: 'sighted', firstDayMet: 8, destinationId: 'amazon' });
-    expect(nextNote).toMatchObject({ points: 8, level: 'fully documented', firstDayMet: 8, destinationId: 'amazon', status: 'unpublished' });
+    expect(nextNote).toMatchObject({ points: 8, level: 'fully documented', firstDayMet: 8, lastResearchedDay: 9, destinationId: 'amazon', publishedLevel: null });
     expect(nextNote.methods).toEqual(['Wait and observe', 'Field sign']);
   });
 });

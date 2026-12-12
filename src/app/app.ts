@@ -23,9 +23,20 @@ import {
   FieldNote,
   GameAnimal,
   JourneyState,
+  ResearchLevel,
+  ResearchPaper,
   TrailNode,
 } from './data/game.models';
 import { GameSaveService } from './data/game-save.service';
+import { PUBLISHING_CONFIG } from './data/publishing-data';
+import {
+  calculatePaperRewards,
+  canPublishAtInstitute,
+  createPaperResultText,
+  hasNewFindings,
+  PaperRewardPreview,
+  PaperSelection,
+} from './data/publishing-system';
 import { GEAR, JOURNEY_EVENTS, SUPPLIES } from './data/trip-data';
 import {
   applyJourneyChoice,
@@ -39,6 +50,12 @@ import {
   validateTripPlan,
 } from './data/trip-system';
 
+interface CatalogueEntry {
+  note: FieldNote;
+  animal: GameAnimal | null;
+  destination: Destination | null;
+}
+
 @Component({
   imports: [CurrencyPipe],
   selector: 'app-root',
@@ -51,6 +68,7 @@ export class App {
   protected readonly destinations = DESTINATIONS;
   protected readonly gear = GEAR;
   protected readonly supplies = SUPPLIES;
+  protected readonly publishingConfig = PUBLISHING_CONFIG;
   protected readonly fieldDayFoodCost = EXPEDITION_CONFIG.fieldDay.foodCost;
   protected readonly journeyEvents = JOURNEY_EVENTS;
   protected readonly backpackSlots = [0, 1, 2, 3];
@@ -77,7 +95,70 @@ export class App {
   protected readonly selectedDestinationHabitats = computed(() => this.selectedDestination()?.habitatTypes ?? []);
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
-  protected readonly fieldNoteCount = computed(() => Object.keys(this.save().fieldNotes).length);
+  protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
+  protected readonly paperCandidates = computed(() => Object.values(this.save().fieldNotes)
+    .map((note) => ({
+      note,
+      animal: this.animals().find((item) => item.id === note.animalId) ?? null,
+      destination: this.destinations.find((item) => item.id === note.destinationId) ?? null,
+      hasNewFindings: hasNewFindings(note),
+    }))
+    .sort((left, right) => (left.animal?.commonName ?? `Animal ${left.note.animalId}`)
+      .localeCompare(right.animal?.commonName ?? `Animal ${right.note.animalId}`, 'en')));
+  protected readonly canWritePaper = computed(() => this.activeView() === 'hub' && canPublishAtInstitute(this.currentTrip()));
+  protected readonly selectedPaperAnimalIds = signal<number[]>([]);
+  protected readonly selectedPaperAnimals = computed<PaperSelection[]>(() => this.selectedPaperAnimalIds()
+    .map((animalId) => {
+      const note = this.save().fieldNotes[String(animalId)];
+      return note ? { note, animal: this.animals().find((item) => item.id === animalId) ?? null } : null;
+    })
+    .filter((selection): selection is PaperSelection => selection !== null));
+  protected readonly paperRewardPreview = computed<PaperRewardPreview | null>(() => {
+    const selection = this.selectedPaperAnimals();
+    if (selection.length === 0) return null;
+    try {
+      return calculatePaperRewards(selection, this.save().reputation);
+    } catch {
+      return null;
+    }
+  });
+  protected readonly paperResult = signal<{ text: string; paper: ResearchPaper } | null>(null);
+  protected readonly catalogueSearch = signal('');
+  protected readonly catalogueLevelFilter = signal<'all' | ResearchLevel>('all');
+  protected readonly cataloguePublicationFilter = signal<'all' | 'published' | 'unpublished'>('all');
+  protected readonly catalogueDestinationFilter = signal('all');
+  protected readonly catalogueSort = signal<'name' | 'recent'>('name');
+  protected readonly catalogueEntries = computed(() => Object.values(this.save().fieldNotes)
+    .map((note) => ({
+      note,
+      animal: this.animals().find((item) => item.id === note.animalId) ?? null,
+      destination: this.destinations.find((item) => item.id === note.destinationId) ?? null,
+    })));
+  protected readonly filteredCatalogueEntries = computed(() => {
+    const search = this.catalogueSearch().trim().toLocaleLowerCase('en');
+    const level = this.catalogueLevelFilter();
+    const publication = this.cataloguePublicationFilter();
+    const destination = this.catalogueDestinationFilter();
+    const filtered = this.catalogueEntries().filter(({ note, animal }) => {
+      const matchesSearch = !search || `${animal?.commonName ?? ''} ${animal?.scientificName ?? ''}`.toLocaleLowerCase('en').includes(search);
+      const matchesLevel = level === 'all' || note.level === level;
+      const isPublished = !hasNewFindings(note) && note.publishedLevel !== null;
+      const matchesPublication = publication === 'all' || (publication === 'published' ? isPublished : !isPublished);
+      const matchesDestination = destination === 'all' || note.destinationId === destination;
+      return matchesSearch && matchesLevel && matchesPublication && matchesDestination;
+    });
+    return filtered.sort((left, right) => this.catalogueSort() === 'recent'
+      ? right.note.lastResearchedDay - left.note.lastResearchedDay || this.catalogueAnimalName(left).localeCompare(this.catalogueAnimalName(right), 'en')
+      : this.catalogueAnimalName(left).localeCompare(this.catalogueAnimalName(right), 'en'));
+  });
+  protected readonly catalogueLevelCounts = computed(() => {
+    const notes = Object.values(this.save().fieldNotes);
+    return {
+      sighted: notes.filter((note) => note.level === 'sighted').length,
+      studied: notes.filter((note) => note.level === 'studied').length,
+      documented: notes.filter((note) => note.level === 'fully documented').length,
+    };
+  });
   protected readonly availableTrailNodes = computed(() => {
     const expedition = this.currentFieldDay();
     return expedition?.status === 'active' ? nextTrailNodes(expedition) : [];
@@ -219,6 +300,80 @@ export class App {
     return node.connectsTo
       .map((id) => allNodes.find((item) => item.id === id)?.label ?? id)
       .join(' or ');
+  }
+
+  protected catalogueAnimalName(entry: CatalogueEntry): string {
+    return entry.animal?.commonName ?? `Animal #${entry.note.animalId}`;
+  }
+
+  protected isNotePublished(note: FieldNote): boolean {
+    return note.publishedLevel !== null && !hasNewFindings(note);
+  }
+
+  protected isPaperAnimalSelected(animalId: number): boolean {
+    return this.selectedPaperAnimalIds().includes(animalId);
+  }
+
+  protected togglePaperAnimal(animalId: number, selected: boolean): void {
+    const note = this.save().fieldNotes[String(animalId)];
+    if (!this.canWritePaper() || !note || !hasNewFindings(note)) return;
+    this.paperResult.set(null);
+    this.selectedPaperAnimalIds.update((ids) => {
+      if (!selected) return ids.filter((id) => id !== animalId);
+      if (ids.includes(animalId) || ids.length >= PUBLISHING_CONFIG.paperSize.maximum) return ids;
+      return [...ids, animalId];
+    });
+  }
+
+  protected publishPaper(): void {
+    const selection = this.selectedPaperAnimals();
+    const save = this.save();
+    if (!this.canWritePaper() || selection.length < PUBLISHING_CONFIG.paperSize.minimum
+      || selection.length > PUBLISHING_CONFIG.paperSize.maximum) return;
+    const reward = calculatePaperRewards(selection, save.reputation);
+    const paper: ResearchPaper = {
+      id: `paper-${save.papers.length + 1}`,
+      day: save.day,
+      animals: selection.map(({ note }) => ({ animalId: note.animalId, level: note.level })),
+      grant: reward.grant,
+      reputation: reward.reputation,
+    };
+    const text = createPaperResultText(selection.map(({ note, animal }) => animal?.commonName ?? `Animal #${note.animalId}`), save.papers.length);
+    this.gameSave.update((current) => ({
+      ...current,
+      budget: current.budget + paper.grant,
+      reputation: Math.min(PUBLISHING_CONFIG.reputationMaximum, current.reputation + paper.reputation),
+      fieldNotes: Object.fromEntries(Object.entries(current.fieldNotes).map(([id, note]) => [
+        id,
+        selection.some((item) => item.note.animalId === note.animalId)
+          ? { ...note, publishedLevel: note.level }
+          : note,
+      ])),
+      papers: [...current.papers, paper],
+      grantsEarned: current.grantsEarned + paper.grant,
+    }));
+    this.paperResult.set({ text, paper });
+    this.selectedPaperAnimalIds.set([]);
+  }
+
+  protected setCatalogueSearch(value: string): void {
+    this.catalogueSearch.set(value);
+  }
+
+  protected setCatalogueLevelFilter(value: string): void {
+    this.catalogueLevelFilter.set(value === 'sighted' || value === 'studied' || value === 'fully documented' ? value : 'all');
+  }
+
+  protected setCataloguePublicationFilter(value: string): void {
+    this.cataloguePublicationFilter.set(value === 'published' || value === 'unpublished' ? value : 'all');
+  }
+
+  protected setCatalogueDestinationFilter(value: string): void {
+    this.catalogueDestinationFilter.set(value);
+  }
+
+  protected setCatalogueSort(value: string): void {
+    this.catalogueSort.set(value === 'recent' ? 'recent' : 'name');
   }
 
   protected trailNodeDescription(node: TrailNode): string {
@@ -400,9 +555,17 @@ export class App {
         journey: transition.journey,
       };
     });
+    if (transition.journey.expedition?.pendingEncounter || transition.journey.expedition?.pendingWeather) {
+      this.scrollToFieldEventOnMobile();
+    }
     if (transition.journey.expedition?.status === 'summary') {
       this.activeView.set('field-summary');
     }
+  }
+
+  private scrollToFieldEventOnMobile(): void {
+    if (typeof window === 'undefined' || window.innerWidth > 600) return;
+    window.setTimeout(() => document.getElementById('field-event-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   }
 
 

@@ -458,9 +458,10 @@ export function addFieldNote(
     points,
     level: researchLevel(points),
     firstDayMet: current?.firstDayMet ?? day,
+    lastResearchedDay: day,
     destinationId: current?.destinationId ?? destinationId,
     methods: [...new Set([...(current?.methods ?? []), award.method])],
-    status: 'unpublished',
+    publishedLevel: current?.publishedLevel ?? null,
   };
 }
 

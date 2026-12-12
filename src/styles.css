@@ -447,15 +447,13 @@ app-root .site-main {
 
   app-root .site-nav {
     order: 3;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     flex-basis: 100%;
     min-width: 0;
     margin-left: 0;
     gap: 0.25rem;
     padding: 3px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
+    overflow: visible;
   }
 
   app-root .brand h1 {
@@ -465,6 +463,10 @@ app-root .site-main {
   app-root .nav-link {
     flex: 0 0 auto;
     font-size: 0.8rem;
+  }
+
+  app-root .back-link {
+    flex-basis: 100%;
   }
 
   app-root .site-main {

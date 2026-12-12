@@ -3,6 +3,7 @@ export type ActivityPattern = 'Diurnal' | 'Nocturnal' | 'Crepuscular' | 'Catheme
 export type Skittishness = 'Low' | 'Medium' | 'High';
 export type DayPart = 'morning' | 'midday' | 'dusk' | 'night';
 export type FieldNodeType = 'encounter' | 'quiet-spot' | 'rest' | 'weather' | 'field-sign' | 'mishap' | 'return';
+export type ResearchLevel = 'sighted' | 'studied' | 'fully documented';
 
 export interface GameAnimal {
   id: number;
@@ -165,9 +166,23 @@ export interface FieldExpedition {
 export interface FieldNote {
   animalId: number;
   points: number;
-  level: 'sighted' | 'studied' | 'fully documented';
+  level: ResearchLevel;
   firstDayMet: number;
+  lastResearchedDay: number;
   destinationId: string;
   methods: string[];
-  status: 'unpublished';
+  publishedLevel: ResearchLevel | null;
+}
+
+export interface PublishedAnimal {
+  animalId: number;
+  level: ResearchLevel;
+}
+
+export interface ResearchPaper {
+  id: string;
+  day: number;
+  animals: PublishedAnimal[];
+  grant: number;
+  reputation: number;
 }

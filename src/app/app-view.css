@@ -1220,15 +1220,9 @@
   gap: var(--space-1);
 }
 
-.trail-node-copy small,
-.trail-connectors {
+.trail-node-copy small {
   color: var(--color-muted);
   font-size: 0.75rem;
-}
-
-.trail-connectors {
-  display: block;
-  padding: 0 var(--space-3) var(--space-3);
 }
 
 .trail-return-wrap {
@@ -1345,9 +1339,8 @@
 }
 
 .field-summary-section ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
   margin: var(--space-2) 0 0;
   padding-left: 1.2rem;
   color: var(--color-muted);
@@ -1394,7 +1387,422 @@
   gap: var(--space-1);
 }
 
+.travel-notes-status {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.expedition-layout {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-areas: 'side' 'trail';
+}
+
+.trail-map {
+  grid-area: trail;
+}
+
+.expedition-side-panel {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-3);
+  grid-area: side;
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.expedition-side-panel:empty {
+  display: none;
+}
+
+.trail-node-card:not(.is-current):not(.is-available) {
+  opacity: 0.48;
+}
+
+.paper-section,
+.paper-locked-card,
+.paper-result-card,
+.paper-empty-state,
+.paper-preview-card,
+.catalogue-summary-card,
+.catalogue-animal-card,
+.catalogue-no-results {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+}
+
+.paper-section,
+.paper-locked-card {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+}
+
+.paper-section {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.paper-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.paper-section-heading h2,
+.paper-locked-card h2 {
+  margin: var(--space-1) 0;
+  color: var(--color-text);
+  font-size: 1.4rem;
+}
+
+.paper-section-heading p,
+.paper-locked-card p,
+.paper-empty-state p,
+.paper-preview-card p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.paper-section-heading > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.paper-workspace {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.paper-animal-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.paper-animal-option {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-muted);
+  cursor: pointer;
+}
+
+.paper-animal-option.is-unavailable {
+  opacity: 0.62;
+}
+
+.paper-animal-option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin-top: var(--space-1);
+  accent-color: var(--color-accent);
+}
+
+.paper-animal-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.paper-animal-copy > strong {
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.paper-animal-copy > i {
+  font-size: 0.8rem;
+}
+
+.paper-availability {
+  color: var(--color-accent);
+}
+
+.research-level-badge {
+  text-transform: capitalize;
+}
+
+.paper-preview-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface-muted);
+}
+
+.paper-preview-card h3,
+.paper-result-card h3,
+.paper-empty-state h3 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.paper-preview-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-muted);
+}
+
+.paper-preview-total strong {
+  color: var(--color-text);
+}
+
+.paper-preview-card > small {
+  color: var(--color-muted);
+}
+
+.paper-preview-card .btn {
+  width: 100%;
+}
+
+.paper-result-card {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.paper-result-card p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.paper-result-card p strong {
+  color: var(--color-text);
+}
+
+.paper-empty-state {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.catalogue-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.catalogue-summary-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.catalogue-summary-card strong {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: 1.2rem;
+}
+
+.catalogue-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.catalogue-filters label {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.catalogue-filters .catalogue-search {
+  grid-column: span 2;
+}
+
+.catalogue-filters input,
+.catalogue-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.catalogue-animal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.catalogue-animal-card {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.catalogue-animal-heading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.catalogue-thumbnail {
+  width: 5rem;
+  height: 5rem;
+  flex: 0 0 auto;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  object-fit: cover;
+}
+
+.catalogue-animal-title {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.catalogue-animal-title h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.1rem;
+}
+
+.catalogue-animal-title .scientific-name {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.catalogue-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.catalogue-animal-details {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.catalogue-animal-details > div {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.55fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.catalogue-animal-details dt {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.catalogue-animal-details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.catalogue-animal-link {
+  justify-self: start;
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.catalogue-animal-link:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+.catalogue-no-results {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-muted);
+}
+
+@media (min-width: 1024px) {
+  .expedition-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.8fr);
+    grid-template-areas: 'trail side';
+  }
+
+  .expedition-side-panel {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    max-height: calc(100vh - var(--header-height) - var(--space-6));
+    overflow-y: auto;
+  }
+
+  .paper-workspace {
+    grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.75fr);
+  }
+
+  .catalogue-animal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .catalogue-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalogue-filters .catalogue-search {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 480px) {
+  .paper-section,
+  .expedition-side-panel {
+    scroll-margin-top: 10rem;
+  }
+
+  .paper-section,
+  .paper-locked-card,
+  .paper-preview-card,
+  .paper-result-card,
+  .catalogue-animal-card {
+    padding: var(--space-3);
+  }
+
+  .paper-section-heading {
+    flex-direction: column;
+  }
+
+  .catalogue-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalogue-filters,
+  .catalogue-animal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalogue-filters .catalogue-search {
+    grid-column: auto;
+  }
+
   .trail-map,
   .field-event-card,
   .field-outcome-card,
