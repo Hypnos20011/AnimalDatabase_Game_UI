@@ -64,6 +64,16 @@ describe('journey system', () => {
     expect(first.randomState).toBe(second.randomState);
     expect(first.legs).toHaveLength(3);
     expect(first.legs.map((leg) => leg.days).reduce((total, days) => total + days, 0)).toBe(DESTINATIONS[0].travelDays);
+    expect(DESTINATIONS.map((destination) => createOutboundJourney(destination, [], 5, 2, 772, [calmEvent]).legs.map((leg) => leg.transportType))).toEqual([
+      ['flight', 'flight', 'river crossing'],
+      ['flight', 'flight'],
+      ['flight', 'flight'],
+      ['flight', 'flight', 'boat crossing'],
+      ['flight', 'flight', 'ferry'],
+      ['flight', 'flight', 'road transfer'],
+      ['flight', 'train'],
+      ['flight', 'flight', 'road transfer'],
+    ]);
   });
 
   it('applies event effects and clamps money, day, reputation and supplies at zero', () => {

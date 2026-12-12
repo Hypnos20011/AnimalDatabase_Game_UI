@@ -105,7 +105,7 @@ export const DESTINATIONS: Destination[] = [
     isIsland: false,
     returnCost: 220,
     transitHubs: ['Quito', 'Manaus'],
-    transportTypes: ['flight', 'river crossing'],
+    transportTypes: ['flight', 'flight', 'river crossing'],
   },
   {
     id: 'madagascar',
@@ -153,7 +153,7 @@ export const DESTINATIONS: Destination[] = [
     isIsland: false,
     returnCost: 190,
     transitHubs: ['Singapore', 'Cairns'],
-    transportTypes: ['flight', 'boat crossing'],
+    transportTypes: ['flight', 'flight', 'boat crossing'],
   },
   {
     id: 'galapagos',
@@ -170,7 +170,7 @@ export const DESTINATIONS: Destination[] = [
     permitPrice: 250,
     returnCost: 240,
     transitHubs: ['Madrid', 'Quito'],
-    transportTypes: ['flight', 'ferry'],
+    transportTypes: ['flight', 'flight', 'ferry'],
   },
   {
     id: 'australian-outback',
@@ -185,7 +185,7 @@ export const DESTINATIONS: Destination[] = [
     isIsland: false,
     returnCost: 215,
     transitHubs: ['Singapore', 'Alice Springs'],
-    transportTypes: ['flight'],
+    transportTypes: ['flight', 'flight', 'road transfer'],
   },
   {
     id: 'scottish-highlands',
@@ -215,6 +215,6 @@ export const DESTINATIONS: Destination[] = [
     isIsland: false,
     returnCost: 185,
     transitHubs: ['Doha', 'Arusha'],
-    transportTypes: ['flight', 'road transfer'],
+    transportTypes: ['flight', 'flight', 'road transfer'],
   },
 ];
