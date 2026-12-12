@@ -1,0 +1,134 @@
+<div class="game-shell">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#home" (click)="$event.preventDefault(); showView('hub')">
+        <h1>Research Expeditions</h1>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <button class="nav-link" [class.is-active]="activeView() === 'hub'" (click)="showView('hub')">Institute</button>
+        <button class="nav-link" [class.is-active]="activeView() === 'map'" (click)="showView('map')">World map</button>
+        <button class="nav-link" [class.is-active]="activeView() === 'catalogue'" (click)="showView('catalogue')">Catalogue</button>
+        <span class="pill pill-sm day-pill">{{ dayLabel() }}</span>
+        <a class="nav-link back-link" href="https://unusualanimals.duckdns.org" target="_blank" rel="noopener noreferrer">Back to Unusual Animals</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container site-main">
+    @if (activeView() === 'hub') {
+      <section class="page-section hub-page">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <span class="kicker">Research Institute</span>
+            <h1>The institute</h1>
+            <p class="page-subtitle">A world of remarkable wildlife is waiting to be understood.</p>
+          </div>
+          <span class="pill pill-sm">Field season 01</span>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat-card"><span class="stat-icon" aria-hidden="true">€</span><span class="stat-label kicker">Available funds</span><strong>{{ budgetLabel() }}</strong><small>Research budget</small></article>
+          <article class="stat-card"><span class="stat-icon" aria-hidden="true">✳</span><span class="stat-label kicker">Reputation</span><strong>{{ save().reputation }}<em> / 100</em></strong><div class="reputation-track"><span [style.width.%]="save().reputation"></span></div></article>
+          <article class="stat-card"><span class="stat-icon" aria-hidden="true">◷</span><span class="stat-label kicker">Current day</span><strong>{{ save().day }}<em> days</em></strong><small>Since the institute opened</small></article>
+        </div>
+
+        <div class="hub-grid">
+          <article class="map-feature">
+            <div class="map-feature-art"><img src="/assets/maps/world.svg" alt="World map showing research destinations" /></div>
+            <div class="feature-copy">
+              <div>
+                <span class="kicker">Out there, life is different</span>
+                <h2>Every great discovery begins with a journey.</h2>
+                <p>Choose a place on the map and see which animals call it home. Your first expedition is just over the horizon.</p>
+              </div>
+              <button class="btn btn-primary" (click)="showView('map')">Explore the world <span aria-hidden="true">→</span></button>
+            </div>
+          </article>
+
+          <aside class="hub-side-column">
+            <article class="briefing-card">
+              <span class="kicker">Institute briefing</span>
+              <h2>Welcome to Vienna.</h2>
+              <p>Your institute is ready. The field is wide open, and every record begins with a curious mind.</p>
+              <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
+            </article>
+            <article class="catalogue-teaser">
+              <div class="teaser-copy">
+                <span class="kicker">Your records</span>
+                <h3>Animal catalogue</h3>
+                <p>{{ save().documentedAnimalIds.length }} documented species</p>
+              </div>
+              <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')">→</button>
+            </article>
+          </aside>
+        </div>
+
+        <div class="hub-footer"><span class="kicker">The field is calling</span><button class="btn btn-secondary btn-sm" (click)="resetGame()">New game / Reset <span aria-hidden="true">↗</span></button></div>
+      </section>
+    } @else if (activeView() === 'map') {
+      <section class="page-section map-page">
+        <div class="section-head map-heading">
+          <div class="section-head-copy">
+            <span class="kicker">Explore the world</span>
+            <h1>World map</h1>
+            <p class="page-subtitle">Select a destination to discover the wildlife in its habitats.</p>
+          </div>
+          <div class="map-legend"><span><i class="legend-home"></i> Vienna</span><span><i class="legend-pin"></i> Destinations</span></div>
+        </div>
+        <div class="map-layout">
+          <section class="map-panel" aria-label="World map and destinations">
+            <div class="map-toolbar"><span class="kicker">8 field sites</span></div>
+            <div class="map-canvas">
+              <img src="/assets/maps/world.svg" alt="Map of the world" />
+              <div class="home-marker" style="left: 52.15%; top: 21.9%"><span class="home-marker-dot"></span><span>Vienna</span></div>
+              @for (destination of destinations; track destination.id) {
+                <button class="destination-pin" [class.selected]="selectedDestinationId() === destination.id" [style.left.%]="destination.mapX / 10.24" [style.top.%]="destination.mapY / 5.12" [attr.aria-label]="'Select ' + destination.name" [attr.aria-pressed]="selectedDestinationId() === destination.id" (click)="selectDestination(destination.id)"><span class="pin-core"></span></button>
+              }
+            </div>
+            <div class="map-scale"><span>0°</span><span class="scale-line"></span><span>180°</span><span class="map-source">Natural Earth · Public domain</span></div>
+          </section>
+
+          <aside class="destination-panel">
+            @if (selectedDestination(); as destination) {
+              <div class="destination-topline"><span class="kicker">Field site · {{ destination.areaType === 'ocean' ? 'Ocean' : 'Continent' }}</span><span class="site-index">0{{ destinations.indexOf(destination) + 1 }} / 08</span></div>
+              <h2>{{ destination.name }}</h2>
+              <div class="destination-area">{{ destination.areas.join(', ') }}</div>
+              <div class="panel-rule"></div>
+              <div class="detail-label kicker">Habitats</div>
+              <div class="habitat-list">@for (habitat of selectedDestinationHabitats(); track habitat) { <span class="pill pill-sm">{{ habitat }}</span> }</div>
+              <div class="panel-rule"></div>
+              <div class="destination-metrics"><div><span class="kicker">Travel cost</span><strong>{{ destination.travelCost | currency:'EUR':'symbol':'1.0-0' }}</strong></div><div><span class="kicker">From Vienna</span><strong>{{ destination.travelDays }} <small>days</small></strong></div></div>
+              <div class="wildlife-count"><strong>{{ selectedAnimalCount() }}</strong><span>matching animals in the database</span></div>
+              @if (isLoadingAnimals()) { <p class="api-status">Syncing the animal database…</p> }
+              @else if (animalsUnavailable()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
+              <button class="btn btn-primary plan-button" disabled title="Coming soon">Plan trip <span aria-hidden="true">→</span><small>Coming soon</small></button>
+              <p class="destination-footnote">Field expeditions are being prepared.</p>
+            }
+          </aside>
+        </div>
+        <div class="destination-strip"><span class="kicker">Field sites</span><div class="destination-chips">@for (destination of destinations; track destination.id) { <button class="pill pill-sm" [class.is-active]="selectedDestinationId() === destination.id" [attr.aria-pressed]="selectedDestinationId() === destination.id" (click)="selectDestination(destination.id)">{{ destination.name }}<span>{{ animalCountFor(destination) }}</span></button> }</div></div>
+      </section>
+    } @else {
+      <section class="page-section catalogue-page">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <span class="kicker">Your institute archive</span>
+            <h1>Animal catalogue</h1>
+            <p class="page-subtitle">A growing record of the species your institute has documented.</p>
+          </div>
+          <span class="pill pill-sm archive-count">{{ save().documentedAnimalIds.length }} records</span>
+        </div>
+        @if (save().documentedAnimalIds.length === 0) {
+          <div class="empty-catalogue">
+            <span class="kicker">A fresh page</span>
+            <h2>Your catalogue is waiting.</h2>
+            <p>Documented animals will be gathered here as your research grows. For now, explore the map and discover what lives around the world.</p>
+            <button class="btn btn-primary" (click)="showView('map')">Explore destinations <span aria-hidden="true">→</span></button>
+          </div>
+        } @else {
+          <div class="catalogue-records"><p>Your institute has recorded {{ save().documentedAnimalIds.length }} species.</p></div>
+        }
+      </section>
+    }
+  </main>
+</div>
