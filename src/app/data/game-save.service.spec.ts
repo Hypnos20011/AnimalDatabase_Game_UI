@@ -7,6 +7,8 @@ import {
   SaveStorage,
   writeGameSave,
 } from './game-save.service';
+import { DESTINATIONS } from './game-data';
+import { createOutboundJourney } from './trip-system';
 
 class MemorySaveStorage implements SaveStorage {
   value: string | null = null;
@@ -27,12 +29,45 @@ describe('game save persistence', () => {
     const storage = new MemorySaveStorage();
 
     expect(readGameSave(storage)).toEqual(createInitialSave());
+    expect(createInitialSave().reputation).toBe(0);
     expect(JSON.parse(storage.value ?? 'null')).toEqual(createInitialSave());
   });
 
   it('loads a valid save from the versioned key', () => {
     const storage = new MemorySaveStorage();
     const saved = { ...createInitialSave(), budget: 1875, day: 4, documentedAnimalIds: [17, 24] };
+    writeGameSave(storage, saved);
+
+    expect(readGameSave(storage)).toEqual(saved);
+  });
+
+  it('migrates a version 1 save without changing its funds, day or reputation', () => {
+    const storage = new MemorySaveStorage();
+    storage.value = JSON.stringify({
+      schemaVersion: 1,
+      instituteName: 'Vienna Field Institute',
+      budget: 1730,
+      reputation: 68,
+      day: 9,
+      documentedAnimalIds: [17],
+    });
+
+    expect(readGameSave(storage)).toMatchObject({
+      schemaVersion: 2,
+      budget: 1730,
+      reputation: 68,
+      day: 9,
+      documentedAnimalIds: [17],
+      ownedGearIds: [],
+      journey: null,
+    });
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(2);
+  });
+
+  it('persists a pending event and random state so an in-progress trip resumes unchanged', () => {
+    const storage = new MemorySaveStorage();
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 5, 2, 357);
+    const saved = { ...createInitialSave(), journey };
     writeGameSave(storage, saved);
 
     expect(readGameSave(storage)).toEqual(saved);
@@ -56,7 +91,7 @@ describe('game save persistence', () => {
 
   it('resets saves with an unsupported schema version', () => {
     const storage = new MemorySaveStorage();
-    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 2 });
+    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 3 });
 
     expect(readGameSave(storage)).toEqual(createInitialSave());
   });

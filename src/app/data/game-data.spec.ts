@@ -23,22 +23,37 @@ describe('game data', () => {
     expect(normalizeGameAnimal({ id: 13, endemicTo: 'Madagascar' })?.endemicTo).toBe('Madagascar');
   });
 
-  it('matches any destination area and at least one habitat case-insensitively', () => {
-    const destination = DESTINATIONS[4];
+  it('matches island land species only when endemic and ocean species only through a matching ocean area', () => {
     const animals = [
       normalizeGameAnimal({ id: 1, rangeAreas: ['South America'], habitatTypes: ['OCEAN'] }),
       normalizeGameAnimal({ id: 2, rangeAreas: ['PACIFIC OCEAN'], habitatTypes: ['ocean'] }),
       normalizeGameAnimal({ id: 3, rangeAreas: ['worldwide'], habitatTypes: ['OCEAN'] }),
       normalizeGameAnimal({ id: 4, rangeAreas: ['Africa'], habitatTypes: ['ocean'] }),
       normalizeGameAnimal({ id: 5, rangeAreas: ['Pacific Ocean'], habitatTypes: ['savanna'] }),
-      normalizeGameAnimal({ id: 6, rangeAreas: ['South America'], habitatTypes: [] }),
+      normalizeGameAnimal({ id: 6, rangeAreas: ['South America'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 7, rangeAreas: ['South America'], habitatTypes: ['forest'], isEndemic: true, endemicTo: 'Galapagos' }),
+      normalizeGameAnimal({ id: 8, rangeAreas: ['South America'], habitatTypes: ['grassland'], isEndemic: true, endemicTo: 'gALÁPAGOS' }),
+      normalizeGameAnimal({ id: 9, rangeAreas: ['South America'], habitatTypes: ['deep sea'] }),
+      normalizeGameAnimal({ id: 10, rangeAreas: ['Pacific Ocean'], habitatTypes: ['deep sea'] }),
     ].filter((animal) => animal !== null);
 
-    expect(animalsForDestination(animals, destination).map((animal) => animal.id)).toEqual([1, 2, 3]);
-    expect(DESTINATIONS).toHaveLength(8);
+    expect(animalsForDestination(animals, DESTINATIONS[4]).map((animal) => animal.id)).toEqual([2, 7, 8, 10]);
   });
 
-  it('uses the real area names and gives the Galápagos island habitats', () => {
+  it('matches Madagascar endemic names and pairs continents with land habitats', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 1, rangeAreas: ['Africa'], habitatTypes: ['grassland'], isEndemic: true, endemicTo: 'MADAGASCAR' }),
+      normalizeGameAnimal({ id: 2, rangeAreas: ['Africa'], habitatTypes: ['forest'], endemicTo: 'Madagascar' }),
+      normalizeGameAnimal({ id: 3, rangeAreas: ['Africa'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 4, rangeAreas: ['Indian Ocean'], habitatTypes: ['deep sea'] }),
+      normalizeGameAnimal({ id: 5, rangeAreas: ['Europe'], habitatTypes: ['forest'], isEndemic: true, endemicTo: 'Madagascar' }),
+    ].filter((animal) => animal !== null);
+
+    expect(animalsForDestination(animals, DESTINATIONS[1]).map((animal) => animal.id)).toEqual([1, 4]);
+    expect(animalsForDestination(animals, DESTINATIONS[0]).map((animal) => animal.id)).toEqual([]);
+  });
+
+  it('uses the real area names, island flags, transport hubs and Galápagos habitats', () => {
     expect(DESTINATIONS.map((destination) => [destination.id, destination.areas])).toEqual([
       ['amazon', ['South America']],
       ['madagascar', ['Africa', 'Indian Ocean']],
@@ -50,6 +65,9 @@ describe('game data', () => {
       ['east-african-savanna', ['Africa']],
     ]);
     expect(DESTINATIONS[4].habitatTypes).toEqual(['ocean', 'forest', 'grassland', 'desert']);
+    expect(DESTINATIONS.filter((destination) => destination.isIsland).map((destination) => destination.id)).toEqual(['madagascar', 'galapagos']);
+    expect(DESTINATIONS.every((destination) => destination.transitHubs.length === 1 || destination.transitHubs.length === 2)).toBe(true);
+    expect(DESTINATIONS).toHaveLength(8);
   });
 
   it('rejects records without a valid numeric ID', () => {

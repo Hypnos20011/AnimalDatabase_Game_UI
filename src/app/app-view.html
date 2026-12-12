@@ -80,12 +80,12 @@
             <div class="map-toolbar"><span class="kicker">8 field sites</span></div>
             <div class="map-canvas">
               <img src="/assets/maps/world.svg" alt="Map of the world" />
-              <div class="home-marker" style="left: 52.15%; top: 21.9%"><span class="home-marker-dot"></span><span>Vienna</span></div>
+              <div class="home-marker" style="left: 54.55%; top: 23.22%"><span class="home-marker-dot"></span><span>Vienna</span></div>
               @for (destination of destinations; track destination.id) {
                 <button class="destination-pin" [class.selected]="selectedDestinationId() === destination.id" [style.left.%]="destination.mapX / 10.24" [style.top.%]="destination.mapY / 5.12" [attr.aria-label]="'Select ' + destination.name" [attr.aria-pressed]="selectedDestinationId() === destination.id" (click)="selectDestination(destination.id)"><span class="pin-core"></span></button>
               }
             </div>
-            <div class="map-scale"><span>0°</span><span class="scale-line"></span><span>180°</span><span class="map-source">Natural Earth · Public domain</span></div>
+            <div class="map-scale"><span>0°</span><span class="scale-line"></span><span>180°</span><span class="map-source">Natural Earth 1:50m · Public domain</span></div>
           </section>
 
           <aside class="destination-panel">
@@ -101,13 +101,136 @@
               <div class="wildlife-count"><strong>{{ selectedAnimalCount() }}</strong><span>matching animals in the database</span></div>
               @if (isLoadingAnimals()) { <p class="api-status">Syncing the animal database…</p> }
               @else if (animalsUnavailable()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
-              <button class="btn btn-primary plan-button" disabled title="Coming soon">Plan trip <span aria-hidden="true">→</span><small>Coming soon</small></button>
-              <p class="destination-footnote">Field expeditions are being prepared.</p>
+              <button class="btn btn-primary plan-button" [disabled]="!!currentTrip()" (click)="openTripPlan()">Plan trip <span aria-hidden="true">→</span></button>
+              @if (currentTrip()) { <p class="destination-footnote">Finish your current journey before planning another trip.</p> }
             }
           </aside>
         </div>
         <div class="destination-strip"><span class="kicker">Field sites</span><div class="destination-chips">@for (destination of destinations; track destination.id) { <button class="pill pill-sm" [class.is-active]="selectedDestinationId() === destination.id" [attr.aria-pressed]="selectedDestinationId() === destination.id" (click)="selectDestination(destination.id)">{{ destination.name }}<span>{{ animalCountFor(destination) }}</span></button> }</div></div>
       </section>
+    } @else if (activeView() === 'plan') {
+      <section class="page-section trip-page">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <span class="kicker">Expedition preparation</span>
+            <h1>Plan your trip</h1>
+            <p class="page-subtitle">Pack carefully. The journey from Vienna takes time, funds and supplies.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" (click)="showView('map')">← Back to map</button>
+        </div>
+        @if (selectedDestination(); as destination) {
+          <div class="trip-summary-card">
+            <div><span class="kicker">Destination</span><h2>{{ destination.name }}</h2></div>
+            <div><span class="kicker">Travel cost</span><strong>{{ destination.travelCost | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+            <div><span class="kicker">Travel time</span><strong>{{ destination.travelDays }} days</strong></div>
+            <div><span class="kicker">Route</span><strong>Vienna → {{ destination.transitHubs.join(' → ') }} → {{ destination.name }}</strong></div>
+          </div>
+
+          <div class="trip-layout">
+            <div class="trip-options">
+              @if (destination.permitPrice) {
+                <article class="trip-card permit-card">
+                  <div><span class="kicker">Required permit</span><h2>Protected area access</h2><p>This destination requires a permit before departure.</p></div>
+                  <label class="permit-toggle"><input type="checkbox" [checked]="permitSelected()" (change)="setPermitSelected($any($event.target).checked)" /><span>Purchase permit · {{ destination.permitPrice | currency:'EUR':'symbol':'1.0-0' }}</span></label>
+                </article>
+              }
+
+              <article class="trip-card">
+                <div class="trip-card-heading"><div><span class="kicker">Institute collection</span><h2>Gear shop</h2><p>Purchase gear once, then keep it at the institute.</p></div><span class="pill pill-sm">{{ save().ownedGearIds.length }} owned</span></div>
+                <div class="gear-grid">
+                  @for (item of gear; track item.id) {
+                    <button class="gear-option" [class.selected]="selectedGearIds().includes(item.id)" [attr.aria-pressed]="selectedGearIds().includes(item.id)" (click)="toggleGear(item.id)">
+                      <span class="gear-option-title">{{ item.name }} <small>{{ save().ownedGearIds.includes(item.id) ? 'Owned' : (item.price | currency:'EUR':'symbol':'1.0-0') }}</small></span>
+                      <span>{{ item.description }}</span>
+                      <span class="gear-tags">{{ item.effects.join(' · ') }}</span>
+                      <strong>{{ selectedGearIds().includes(item.id) ? 'In backpack · Remove' : save().ownedGearIds.includes(item.id) ? 'Add to backpack' : 'Buy & pack' }}</strong>
+                    </button>
+                  }
+                </div>
+                <div class="backpack-slots" aria-label="Four backpack slots">
+                  <span class="kicker">Backpack · {{ selectedGearIds().length }} / 4 slots</span>
+                  <div class="slot-grid">
+                    @for (slot of backpackSlots; track slot) {
+                      <div class="backpack-slot">{{ gearNameForSlot(slot) ?? 'Empty slot' }}</div>
+                    }
+                  </div>
+                </div>
+              </article>
+
+              <article class="trip-card">
+                <div class="trip-card-heading"><div><span class="kicker">Trip supplies</span><h2>Pack provisions</h2><p>Supplies are counted separately from backpack gear.</p></div></div>
+                <div class="supply-grid">
+                  <label class="supply-counter"><span><strong>Food rations</strong><small> {{ supplies[0]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="foodCount()" (input)="setFood($any($event.target).value)" aria-label="Food rations" /></label>
+                  <label class="supply-counter"><span><strong>Camera batteries</strong><small> {{ supplies[1]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="batteryCount()" (input)="setBatteries($any($event.target).value)" aria-label="Camera batteries" /></label>
+                </div>
+              </article>
+            </div>
+
+            <aside class="trip-cost-card">
+              <span class="kicker">Trip estimate</span>
+              <h2>Running total</h2>
+              <div class="cost-line"><span>Travel</span><strong>{{ destination.travelCost | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+              @if (destination.permitPrice && permitSelected()) { <div class="cost-line"><span>Permit</span><strong>{{ destination.permitPrice | currency:'EUR':'symbol':'1.0-0' }}</strong></div> }
+              <div class="cost-line"><span>New gear</span><strong>{{ tripValidation().total - destination.travelCost - (destination.permitPrice && permitSelected() ? destination.permitPrice : 0) - foodCount() * (supplies[0]?.unitPrice ?? 0) - batteryCount() * (supplies[1]?.unitPrice ?? 0) | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+              <div class="cost-line"><span>Supplies</span><strong>{{ (foodCount() * (supplies[0]?.unitPrice ?? 0) + batteryCount() * (supplies[1]?.unitPrice ?? 0)) | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+              <div class="cost-total"><span>Total</span><strong>{{ tripValidation().total | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+              <div class="cost-line remaining-line"><span>Funds after departure</span><strong>{{ remainingAfterPlan() | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+              @if (tripValidation().errors.length > 0) {
+                <ul class="trip-errors">@for (error of tripValidation().errors; track error) { <li>{{ error }}</li> }</ul>
+              } @else {
+                <p class="trip-ready">Ready to travel. Your journey will be saved as you go.</p>
+              }
+              <button class="btn btn-primary depart-button" [disabled]="tripValidation().errors.length > 0" (click)="depart()">Depart for {{ destination.name }} <span aria-hidden="true">→</span></button>
+            </aside>
+          </div>
+        }
+      </section>
+    } @else if (activeView() === 'journey') {
+      @if (currentTrip(); as trip) {
+        <section class="page-section journey-page">
+          <div class="section-head">
+            <div class="section-head-copy">
+              <span class="kicker">{{ trip.stage === 'returning' ? 'Return journey' : 'On the way' }} · Leg {{ trip.currentLegIndex + 1 }} of {{ trip.legs.length }}</span>
+              <h1>{{ trip.stage === 'returning' ? 'Homeward bound' : 'The journey' }}</h1>
+              <p class="page-subtitle">{{ tripDestination()?.name }} · Day {{ save().day }}</p>
+            </div>
+            <span class="pill pill-sm">{{ budgetLabel() }} remaining</span>
+          </div>
+          @if (currentLeg(); as leg) {
+            <div class="route-card">
+              <span class="kicker">Current leg · {{ leg.transportType }}</span>
+              <h2>{{ leg.from }} <span aria-hidden="true">→</span> {{ leg.to }}</h2>
+              <p>{{ leg.days }} travel days on this leg</p>
+              <div class="journey-resources"><span>Food <strong>{{ trip.food }}</strong></span><span>Energy <strong>{{ trip.energy }}</strong></span><span>Batteries <strong>{{ trip.batteries }}</strong></span></div>
+            </div>
+          }
+          @if (currentJourneyEvent(); as event) {
+            <article class="journey-event-card">
+              <span class="kicker">A moment on the way</span>
+              <h2>{{ event.title }}</h2>
+              <p>{{ event.description }}</p>
+              <div class="event-choices">@for (choice of event.choices; track choice.label; let index = $index) { <button class="btn btn-secondary" (click)="chooseJourneyEvent(index)">{{ choice.label }}</button> }</div>
+            </article>
+          } @else if (trip.selectedEventEffect) {
+            <article class="event-result-card"><span class="kicker">Decision made</span><h2>Effects</h2><p>{{ eventEffectLabel() }}</p></article>
+          }
+          @if (!trip.pendingEventId) {
+            <button class="btn btn-primary continue-button" (click)="continueTrip()">{{ trip.stage === 'returning' && trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive in Vienna' : trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive at base camp' : 'Continue journey' }} <span aria-hidden="true">→</span></button>
+          }
+          <div class="journey-route-list"><span class="kicker">Journey route</span>@for (leg of trip.legs; track $index; let index = $index) { <span [class.is-current]="index === trip.currentLegIndex">{{ leg.from }} → {{ leg.to }}</span> }</div>
+        </section>
+      }
+    } @else if (activeView() === 'basecamp') {
+      @if (currentTrip(); as trip) {
+        <section class="page-section basecamp-page">
+          <div class="section-head"><div class="section-head-copy"><span class="kicker">Arrival · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">You have arrived in {{ tripDestination()?.name }}.</p></div><span class="pill pill-sm">Field site</span></div>
+          <div class="basecamp-grid">
+            <article class="basecamp-card"><span class="kicker">Field briefing</span><h2>{{ tripDestination()?.name }}</h2><p>{{ tripAnimalCount() }} matching animals live in this destination’s records.</p><div class="journey-resources"><span>Food <strong>{{ trip.food }}</strong></span><span>Energy <strong>{{ trip.energy }}</strong></span><span>Batteries <strong>{{ trip.batteries }}</strong></span></div></article>
+            <article class="basecamp-card"><span class="kicker">Your backpack</span><h2>Field gear</h2><div class="packed-gear-list">@for (name of packedGearNames(); track name) { <span class="pill pill-sm">{{ name }}</span> } @empty { <p>No gear packed.</p> }</div><p>Institute gear remains yours when you return.</p></article>
+          </div>
+          <div class="basecamp-actions"><button class="btn btn-secondary" disabled title="Coming soon">Start expedition <small>Coming soon</small></button><button class="btn btn-primary" (click)="returnToVienna()">Return to Vienna · {{ tripDestination()?.returnCost | currency:'EUR':'symbol':'1.0-0' }} <span aria-hidden="true">→</span></button></div>
+        </section>
+      }
     } @else {
       <section class="page-section catalogue-page">
         <div class="section-head">

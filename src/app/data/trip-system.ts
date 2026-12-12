@@ -1,0 +1,205 @@
+import { Destination, EventEffect, JourneyEvent, JourneyLeg, JourneyState } from './game.models';
+import { GEAR, JOURNEY_EVENTS, SUPPLIES } from './trip-data';
+
+export interface TripPlan {
+  gearIds: string[];
+  ownedGearIds: string[];
+  food: number;
+  batteries: number;
+  permitSelected: boolean;
+}
+
+export interface TripPlanValidation {
+  total: number;
+  errors: string[];
+}
+
+export interface JourneyTotals {
+  budget: number;
+  day: number;
+  reputation: number;
+}
+
+export function calculateTripTotal(destination: Destination, plan: TripPlan): number {
+  const gearCost = [...new Set(plan.gearIds)]
+    .filter((id) => !plan.ownedGearIds.includes(id))
+    .reduce((total, id) => total + (GEAR.find((item) => item.id === id)?.price ?? 0), 0);
+  const permitCost = destination.permitPrice && plan.permitSelected ? destination.permitPrice : 0;
+  const foodCost = Math.max(0, Math.floor(plan.food)) * (SUPPLIES.find((item) => item.id === 'food')?.unitPrice ?? 0);
+  const batteryCost = Math.max(0, Math.floor(plan.batteries)) * (SUPPLIES.find((item) => item.id === 'batteries')?.unitPrice ?? 0);
+  return destination.travelCost + gearCost + permitCost + foodCost + batteryCost;
+}
+
+export function validateTripPlan(destination: Destination, plan: TripPlan, budget: number): TripPlanValidation {
+  const errors: string[] = [];
+  const gearIds = [...new Set(plan.gearIds)];
+  const total = calculateTripTotal(destination, { ...plan, gearIds });
+  if (gearIds.length > 4) {
+    errors.push('Choose no more than four gear items for your backpack.');
+  }
+  if (destination.permitPrice && !plan.permitSelected) {
+    errors.push('This destination requires a permit before departure.');
+  }
+  if (plan.food < 1) {
+    errors.push('Pack at least one food ration before departure.');
+  }
+  if (total > budget) {
+    errors.push('Your available funds do not cover this trip.');
+  }
+  return { total, errors };
+}
+
+export function seedFromString(value: string): number {
+  let seed = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    seed = Math.imul(seed ^ value.charCodeAt(index), 16777619);
+  }
+  return seed >>> 0;
+}
+
+function randomIndex(seed: number, length: number): { index: number; state: number } {
+  const state = (seed + 0x6d2b79f5) >>> 0;
+  let value = state;
+  value = Math.imul(value ^ (value >>> 15), value | 1);
+  value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+  const random = ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  return { index: Math.floor(random * length), state };
+}
+
+function eventForLeg(destination: Destination, leg: JourneyLeg, seed: number, events: JourneyEvent[]): { id: string; state: number } {
+  const eligible = events.filter((event) =>
+    (!event.destinationIds || event.destinationIds.includes(destination.id))
+    && (!event.transportTypes || event.transportTypes.includes(leg.transportType)),
+  );
+  const choices = eligible.length > 0 ? eligible : events;
+  const selection = randomIndex(seed, choices.length);
+  return { id: choices[selection.index].id, state: selection.state };
+}
+
+function makeLegs(nodes: string[], days: number, transportTypes: string[]): JourneyLeg[] {
+  const count = nodes.length - 1;
+  const baseDays = Math.floor(days / count);
+  const extraDays = days % count;
+  return Array.from({ length: count }, (_, index) => ({
+    from: nodes[index],
+    to: nodes[index + 1],
+    days: baseDays + (index < extraDays ? 1 : 0),
+    transportType: transportTypes[Math.min(index, transportTypes.length - 1)] ?? 'flight',
+  }));
+}
+
+function withFirstEvent(destination: Destination, legs: JourneyLeg[], seed: number, events: JourneyEvent[]): Pick<JourneyState, 'pendingEventId' | 'randomState'> {
+  const event = eventForLeg(destination, legs[0], seed, events);
+  return { pendingEventId: event.id, randomState: event.state };
+}
+
+export function createOutboundJourney(
+  destination: Destination,
+  gearIds: string[],
+  food: number,
+  batteries: number,
+  seed: number,
+  events: JourneyEvent[] = JOURNEY_EVENTS,
+): JourneyState {
+  const legs = makeLegs(['Vienna', ...destination.transitHubs, destination.name], destination.travelDays, destination.transportTypes);
+  return {
+    stage: 'outbound',
+    destinationId: destination.id,
+    legs,
+    currentLegIndex: 0,
+    ...withFirstEvent(destination, legs, seed, events),
+    food: Math.max(0, food),
+    energy: 100,
+    batteries: Math.max(0, batteries),
+    gearIds: [...gearIds],
+    selectedEventEffect: null,
+  };
+}
+
+export function applyJourneyChoice(
+  journey: JourneyState,
+  event: JourneyEvent,
+  choiceIndex: number,
+  totals: JourneyTotals,
+): { journey: JourneyState; totals: JourneyTotals } {
+  const choice = event.choices[choiceIndex];
+  if (!choice || journey.pendingEventId !== event.id) {
+    throw new RangeError('The selected journey event or choice is not available.');
+  }
+  const effect = choice.effect;
+  return {
+    journey: {
+      ...journey,
+      pendingEventId: null,
+      food: Math.max(0, journey.food + (effect.food ?? 0)),
+      energy: Math.max(0, journey.energy + (effect.energy ?? 0)),
+      batteries: Math.max(0, journey.batteries + (effect.batteries ?? 0)),
+      selectedEventEffect: effect,
+    },
+    totals: {
+      budget: Math.max(0, totals.budget + (effect.money ?? 0)),
+      day: Math.max(1, totals.day + (effect.days ?? 0)),
+      reputation: Math.max(0, Math.min(100, totals.reputation + (effect.reputation ?? 0))),
+    },
+  };
+}
+
+export function continueJourney(
+  journey: JourneyState,
+  destination: Destination,
+  events: JourneyEvent[] = JOURNEY_EVENTS,
+): { journey: JourneyState; daysAdvanced: number } {
+  if (journey.pendingEventId !== null || journey.stage === 'basecamp' || journey.stage === 'complete') {
+    throw new RangeError('Resolve the current event before continuing the journey.');
+  }
+  const daysAdvanced = journey.legs[journey.currentLegIndex]?.days ?? 0;
+  const nextIndex = journey.currentLegIndex + 1;
+  if (nextIndex >= journey.legs.length) {
+    const stage = journey.stage === 'outbound' ? 'basecamp' : 'complete';
+    return { journey: { ...journey, stage, food: Math.max(0, journey.food - 1), selectedEventEffect: null }, daysAdvanced };
+  }
+  const nextLeg = journey.legs[nextIndex];
+  const event = eventForLeg(destination, nextLeg, journey.randomState, events);
+  return {
+    journey: {
+      ...journey,
+      currentLegIndex: nextIndex,
+      pendingEventId: event.id,
+      randomState: event.state,
+      food: Math.max(0, journey.food - 1),
+      selectedEventEffect: null,
+    },
+    daysAdvanced,
+  };
+}
+
+export function createReturnJourney(
+  journey: JourneyState,
+  destination: Destination,
+  events: JourneyEvent[] = JOURNEY_EVENTS,
+): JourneyState {
+  if (journey.stage !== 'basecamp') {
+    throw new RangeError('Return travel can only begin from base camp.');
+  }
+  const routeStart = destination.transitHubs[destination.transitHubs.length - 1] ?? destination.name;
+  const totalDays = Math.max(2, Math.ceil(destination.travelDays / 3));
+  const legs = makeLegs([destination.name, routeStart, 'Vienna'], totalDays, [...destination.transportTypes].reverse());
+  return {
+    ...journey,
+    stage: 'returning',
+    legs,
+    currentLegIndex: 0,
+    ...withFirstEvent(destination, legs, journey.randomState, events),
+    selectedEventEffect: null,
+  };
+}
+
+export function effectSummary(effect: EventEffect): string {
+  const labels: [keyof EventEffect, string][] = [
+    ['money', 'funds'], ['days', 'days'], ['food', 'food'], ['energy', 'energy'], ['batteries', 'batteries'], ['reputation', 'reputation'],
+  ];
+  const changes = labels
+    .filter(([key]) => (effect[key] ?? 0) !== 0)
+    .map(([key, label]) => `${(effect[key] ?? 0) > 0 ? '+' : ''}${effect[key]} ${label}`);
+  return changes.length > 0 ? changes.join(' · ') : 'No resource change';
+}
