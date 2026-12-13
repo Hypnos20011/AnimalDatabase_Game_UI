@@ -16,7 +16,9 @@ import {
   resolveWeatherChoice,
 } from './data/expedition-system';
 import { EXPEDITION_CONFIG } from './data/expedition-data';
+import { formatEffectSummary } from './data/effect-format';
 import {
+  DayResourcesUsed,
   Destination,
   EventEffect,
   FieldExpedition,
@@ -252,7 +254,7 @@ export class App {
       return;
     }
     const seed = seedFromString(`${journey.randomState}:${this.save().day}:${journey.destinationId}`);
-    const fieldDay = createFieldDay(journey, this.save().day, seed);
+    const fieldDay = createFieldDay(journey, this.save().day, seed, this.tripDestination()?.habitatTypes ?? []);
     this.gameSave.update((save) => ({ ...save, journey: fieldDay }));
     this.activeView.set('expedition');
   }
@@ -304,6 +306,10 @@ export class App {
 
   protected catalogueAnimalName(entry: CatalogueEntry): string {
     return entry.animal?.commonName ?? `Animal #${entry.note.animalId}`;
+  }
+
+  protected researchLevelLabel(level: ResearchLevel): string {
+    return level[0].toUpperCase() + level.slice(1);
   }
 
   protected isNotePublished(note: FieldNote): boolean {
@@ -411,6 +417,10 @@ export class App {
 
   protected fieldEffectLabel(effect: EventEffect): string {
     return effectSummary(effect);
+  }
+
+  protected resourceUsageLabel(resources: DayResourcesUsed): string {
+    return formatEffectSummary(resources, 'usage');
   }
 
   protected selectDestination(destinationId: string): void {

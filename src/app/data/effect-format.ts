@@ -11,13 +11,22 @@ const EFFECT_LABELS: Record<keyof EventEffect, [string, string]> = {
   research: ['research point', 'research points'],
 };
 
-export function formatEffectSummary(effect: EventEffect): string {
-  const changes = (Object.keys(EFFECT_LABELS) as (keyof EventEffect)[])
+const USAGE_LABELS: Partial<Record<keyof EventEffect, [string, string]>> = {
+  food: ['food', 'food'],
+  energy: ['energy', 'energy'],
+  batteries: ['battery', 'batteries'],
+};
+
+export function formatEffectSummary(effect: EventEffect, presentation: 'effect' | 'usage' = 'effect'): string {
+  const labels = presentation === 'usage' ? USAGE_LABELS : EFFECT_LABELS;
+  const keys = presentation === 'usage' ? Object.keys(USAGE_LABELS) as (keyof EventEffect)[] : Object.keys(EFFECT_LABELS) as (keyof EventEffect)[];
+  const changes = keys
     .filter((key) => (effect[key] ?? 0) !== 0)
     .map((key) => {
       const amount = effect[key] ?? 0;
-      const [singular, plural] = EFFECT_LABELS[key];
-      return `${amount > 0 ? '+' : ''}${amount} ${Math.abs(amount) === 1 ? singular : plural}`;
+      const [singular, plural] = labels[key] ?? EFFECT_LABELS[key];
+      const sign = presentation === 'effect' && amount > 0 ? '+' : '';
+      return `${sign}${amount} ${Math.abs(amount) === 1 ? singular : plural}`;
     });
-  return changes.length > 0 ? changes.join(' · ') : 'No resource change';
+  return changes.length > 0 ? changes.join(' · ') : presentation === 'usage' ? 'No resources used' : 'No resource change';
 }

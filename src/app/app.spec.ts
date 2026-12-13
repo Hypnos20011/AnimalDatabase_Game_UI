@@ -126,13 +126,13 @@ describe('App', () => {
         ...fieldDay.expedition!,
         status: 'summary' as const,
         animalsMet: [33, 34],
-        choicesMade: ['Wait and observe · Bonin petrel', 'Photograph · Blue whale'],
+        choicesMade: ['Wait and observe · Bonin petrel', 'Distant photo · Blue whale'],
         summary: {
           dayStarted: 8,
           animalsMet: [33, 34],
-          choicesMade: ['Wait and observe · Bonin petrel', 'Photograph · Blue whale'],
+          choicesMade: ['Wait and observe · Bonin petrel', 'Distant photo · Blue whale'],
           researchPointsGained: 4,
-          resourcesUsed: { food: 1, energy: 5, batteries: 0 },
+          resourcesUsed: { food: 1, energy: 12, batteries: 1 },
           lastOutcome: null,
           returnMessage: 'You return to camp with the day’s observations ready to record.',
         },
@@ -151,7 +151,29 @@ describe('App', () => {
     expect(summaryLists[0].querySelectorAll('li')).toHaveLength(2);
     expect(summaryLists[1].querySelectorAll('li')).toHaveLength(2);
     expect(compiled.querySelector('.field-summary-page')?.textContent).toContain('Papers are written back at the institute in Vienna.');
+    expect(compiled.querySelector('.field-summary-metrics')?.textContent).toContain('1 food · 12 energy · 1 battery');
+    expect(compiled.querySelector('.field-summary-section ul')?.textContent).not.toContain('Photograph');
     expect(compiled.textContent).not.toContain('Not connected from here');
+  });
+
+  it('renders every row and node from the generated field trail', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[7], ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731, DESTINATIONS[7].habitatTypes);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8, journey: fieldDay }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const renderedRows = compiled.querySelectorAll('.trail-row');
+    expect(renderedRows).toHaveLength(fieldDay.expedition!.trail.rows.length);
+    fieldDay.expedition!.trail.rows.forEach((row, index) => {
+      expect(renderedRows[index].querySelector('.trail-row-heading')?.textContent).toContain(`Trail row ${index + 1}`);
+      expect(renderedRows[index].querySelectorAll('.trail-node-card')).toHaveLength(row.length);
+    });
+    expect(compiled.textContent).toContain('Acacia shade');
   });
 
   it('places an open encounter in the current field panel and keeps unreachable nodes dimmed without text clutter', async () => {
@@ -194,8 +216,9 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(2);
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('€340');
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('14 / 100');
-    expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published throughsighted');
+    expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published throughSighted');
     expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Unpublished');
+    expect(compiled.querySelector('.research-level-badge')?.textContent).toBe('Fully documented');
     expect(Array.from(compiled.querySelectorAll('.catalogue-animal-link')).some((link) => link.getAttribute('href')?.endsWith('/animals/33'))).toBe(true);
     expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Blue whale');
 

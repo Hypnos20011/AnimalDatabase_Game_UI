@@ -91,6 +91,29 @@ describe('game data', () => {
     expect(animalsForDestination([whale], DESTINATIONS[4])).toEqual([whale]);
   });
 
+  it('keeps an Africa ocean-only African penguin out of the East African Savanna pool', () => {
+    const penguin = normalizeGameAnimal({
+      id: 341,
+      commonName: 'African penguin',
+      scientificName: 'Spheniscus demersus',
+      rangeAreas: ['africa'],
+      habitatTypes: ['ocean'],
+    });
+
+    expect(penguin).not.toBeNull();
+    expect(animalsForDestination(penguin ? [penguin] : [], DESTINATIONS[7])).toEqual([]);
+  });
+
+  it('keeps the screenshot species in the East African Savanna pool only through matching ranges and habitats', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 90, commonName: 'Aardvark', rangeAreas: ['africa'], habitatTypes: ['savanna'] }),
+      normalizeGameAnimal({ id: 422, commonName: 'Pink-backed pelican', rangeAreas: ['africa', 'asia'], habitatTypes: ['wetland', 'freshwater'] }),
+      normalizeGameAnimal({ id: 289, commonName: 'Transvaal grass lizard', rangeAreas: ['africa'], habitatTypes: ['grassland', 'mountains'] }),
+    ].filter((animal) => animal !== null);
+
+    expect(animalsForDestination(animals, DESTINATIONS[7]).map((animal) => animal.id)).toEqual([90, 422, 289]);
+  });
+
   it('matches Madagascar endemic names and pairs continents with land habitats', () => {
     const animals = [
       normalizeGameAnimal({ id: 1, rangeAreas: ['Africa'], habitatTypes: ['grassland'], isEndemic: true, endemicTo: 'MADAGASCAR' }),

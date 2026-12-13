@@ -10,7 +10,7 @@
         <button class="nav-link" [class.is-active]="activeView() === 'catalogue'" (click)="showView('catalogue')">Catalogue</button>
         @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ currentFieldDay()?.status === 'active' ? 'Field day' : currentFieldDay()?.status === 'summary' ? 'Day summary' : 'Base camp' }}</button> }
         <span class="pill pill-sm day-pill">{{ dayLabel() }}</span>
-        <a class="nav-link back-link" href="https://unusualanimals.duckdns.org" target="_blank" rel="noopener noreferrer">Back to Unusual Animals</a>
+        <a class="nav-link back-link" href="https://unusualanimals.duckdns.org" target="_blank" rel="noopener noreferrer" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
       </nav>
     </div>
   </header>
@@ -99,7 +99,7 @@
                       <span class="paper-animal-copy">
                         <strong>{{ candidate.animal?.commonName ?? ('Animal #' + candidate.note.animalId) }}</strong>
                         @if (candidate.animal?.scientificName) { <i>{{ candidate.animal?.scientificName }}</i> }
-                        <span><span class="pill pill-sm research-level-badge">{{ candidate.note.level }}</span> · {{ candidate.note.points }} points</span>
+                        <span><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(candidate.note.level) }}</span> · {{ candidate.note.points }} points</span>
                         <small>First met in {{ candidate.destination?.name ?? candidate.note.destinationId }} · Day {{ candidate.note.firstDayMet }}</small>
                         <small>Methods: {{ candidate.note.methods.join(', ') }}</small>
                         @if (candidate.hasNewFindings) {
@@ -403,7 +403,7 @@
               <div class="field-summary-section"><strong>Animals met</strong>@if (summary.animalsMet.length > 0) { <ul>@for (animalId of summary.animalsMet; track animalId) { <li>{{ animalName(animalId) }}</li> }</ul> } @else { <p>No animals were encountered this field day.</p> }</div>
               <div class="field-summary-section"><strong>Choices made</strong>@if (summary.choicesMade.length > 0) { <ul>@for (choice of summary.choicesMade; track $index) { <li>{{ choice }}</li> }</ul> } @else { <p>You returned before making a field choice.</p> }</div>
               @if (summary.lastOutcome; as outcome) { <div class="field-summary-section"><strong>Last field outcome</strong><p>{{ outcome.text }}</p><small>{{ fieldEffectLabel(outcome.effects) }}</small></div> }
-              <div class="field-summary-metrics"><span>Research data gained <strong>{{ summary.researchPointsGained }} points</strong></span><span>Resources used <strong>{{ summary.resourcesUsed.food }} food · {{ summary.resourcesUsed.energy }} energy · {{ summary.resourcesUsed.batteries }} batteries</strong></span></div>
+              <div class="field-summary-metrics"><span>Research data gained <strong>{{ summary.researchPointsGained }} points</strong></span><span>Resources used <strong>{{ resourceUsageLabel(summary.resourcesUsed) }}</strong></span></div>
               <p class="field-return-message">{{ summary.returnMessage }}</p>
             </article>
             <button class="btn btn-primary" (click)="returnToBasecamp()">Continue to base camp <span aria-hidden="true">→</span></button>
@@ -473,14 +473,14 @@
                     <div class="catalogue-animal-title">
                       <h2>{{ catalogueAnimalName(entry) }}</h2>
                       @if (entry.animal?.scientificName) { <p class="scientific-name"><i>{{ entry.animal?.scientificName }}</i></p> }
-                      <div class="catalogue-badges"><span class="pill pill-sm research-level-badge">{{ entry.note.level }}</span><span class="pill pill-sm">{{ isNotePublished(entry.note) ? 'Published' : 'Unpublished' }}</span></div>
+                      <div class="catalogue-badges"><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(entry.note.level) }}</span><span class="pill pill-sm">{{ isNotePublished(entry.note) ? 'Published' : 'Unpublished' }}</span></div>
                     </div>
                   </div>
                   <dl class="catalogue-animal-details">
                     <div><dt>First met</dt><dd>{{ entry.destination?.name ?? entry.note.destinationId }} · Day {{ entry.note.firstDayMet }}</dd></div>
                     <div><dt>Methods</dt><dd>{{ entry.note.methods.join(', ') }}</dd></div>
                     <div><dt>Total research</dt><dd>{{ entry.note.points }} points</dd></div>
-                    @if (entry.note.publishedLevel) { <div><dt>Published through</dt><dd>{{ entry.note.publishedLevel }}</dd></div> }
+                    @if (entry.note.publishedLevel) { <div><dt>Published through</dt><dd>{{ researchLevelLabel(entry.note.publishedLevel) }}</dd></div> }
                   </dl>
                   <a class="catalogue-animal-link" [href]="'https://unusualanimals.duckdns.org/animals/' + entry.note.animalId" target="_blank" rel="noopener noreferrer">View on Unusual Animals <span aria-hidden="true">↗</span></a>
                 </article>
