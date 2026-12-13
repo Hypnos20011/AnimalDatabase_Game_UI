@@ -226,7 +226,7 @@
               }
 
               <article class="trip-card">
-                <div class="trip-card-heading"><div><span class="kicker">Institute collection</span><h2>Gear shop</h2><p>Purchase gear once, then keep it at the institute.</p></div><span class="pill pill-sm">{{ save().ownedGearIds.length }} owned</span></div>
+                <div class="trip-card-heading"><div><span class="kicker">Institute collection</span><h2>Gear shop</h2><p>Purchase gear once, then keep it at the institute.</p></div><span class="pill pill-sm">{{ formatCount(save().ownedGearIds.length, 'gear item') }} owned</span></div>
                 <div class="gear-grid">
                   @for (item of gear; track item.id) {
                     <button class="gear-option" [class.selected]="selectedGearIds().includes(item.id)" [attr.aria-pressed]="selectedGearIds().includes(item.id)" (click)="toggleGear(item.id)">
@@ -249,8 +249,8 @@
               <article class="trip-card">
                 <div class="trip-card-heading"><div><span class="kicker">Trip supplies</span><h2>Pack provisions</h2><p>Supplies are counted separately from backpack gear.</p></div></div>
                 <div class="supply-grid">
-                  <label class="supply-counter"><span><strong>Food rations</strong><small> {{ supplies[0]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="foodCount()" (input)="setFood($any($event.target).value)" aria-label="Food rations" /></label>
-                  <label class="supply-counter"><span><strong>Camera batteries</strong><small> {{ supplies[1]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="batteryCount()" (input)="setBatteries($any($event.target).value)" aria-label="Camera batteries" /></label>
+                  <label class="supply-counter"><span><strong>{{ formatCount(foodCount(), 'food ration') }}</strong><small> {{ supplies[0]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="foodCount()" (input)="setFood($any($event.target).value)" aria-label="Food rations" /></label>
+                  <label class="supply-counter"><span><strong>{{ formatCount(batteryCount(), 'battery', 'batteries') }}</strong><small> {{ supplies[1]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="batteryCount()" (input)="setBatteries($any($event.target).value)" aria-label="Camera batteries" /></label>
                 </div>
               </article>
             </div>
@@ -291,7 +291,7 @@
               <span class="kicker">Current leg · {{ leg.transportType }}</span>
               <h2>{{ leg.from }} <span aria-hidden="true">→</span> {{ leg.to }}</h2>
               <p>{{ formatCount(leg.days, 'travel day') }} on this leg</p>
-              <div class="journey-resources"><span>Food <strong>{{ trip.food }}</strong></span><span>Energy <strong>{{ trip.energy }}</strong></span><span>Batteries <strong>{{ trip.batteries }}</strong></span></div>
+              <div class="journey-resources" aria-label="Remaining resources"><span><strong>{{ formatCount(trip.food, 'food ration') }}</strong></span><span><strong>{{ formatCount(trip.energy, 'energy point', 'energy points') }}</strong></span><span><strong>{{ formatCount(trip.batteries, 'battery', 'batteries') }}</strong></span></div>
             </div>
           }
           @if (currentJourneyEvent(); as event) {
@@ -322,9 +322,9 @@
                 <p class="travel-notes-status">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p>
               </div>
               <div class="expedition-resources" aria-label="Field-day resources">
-                <span>Food <strong>{{ trip.food }}</strong></span>
-                <span>Energy <strong>{{ expedition.energy }}</strong></span>
-                <span>Batteries <strong>{{ expedition.batteries }}</strong></span>
+                <span><strong>{{ formatCount(trip.food, 'food ration') }}</strong></span>
+                <span><strong>{{ formatCount(expedition.energy, 'energy point', 'energy points') }}</strong></span>
+                <span><strong>{{ formatCount(expedition.batteries, 'battery', 'batteries') }}</strong></span>
               </div>
             </div>
 
@@ -467,7 +467,7 @@
         <section class="page-section basecamp-page">
           <div class="section-head"><div class="section-head-copy"><span class="kicker">Arrival · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">You have arrived in {{ tripDestination()?.name }}.</p></div><span class="pill pill-sm">Field site</span></div>
           <div class="basecamp-grid">
-            <article class="basecamp-card"><span class="kicker">Field briefing</span><h2>{{ tripDestination()?.name }}</h2><p>{{ formatCount(tripAnimalCount(), 'matching animal', 'matching animals') }} live in this destination’s records.</p><div class="journey-resources"><span>Food <strong>{{ trip.food }}</strong></span><span>Energy <strong>{{ trip.energy }}</strong></span><span>Batteries <strong>{{ trip.batteries }}</strong></span></div></article>
+            <article class="basecamp-card"><span class="kicker">Field briefing</span><h2>{{ tripDestination()?.name }}</h2><p>{{ formatCount(tripAnimalCount(), 'matching animal', 'matching animals') }} live in this destination’s records.</p><div class="journey-resources" aria-label="Remaining resources"><span><strong>{{ formatCount(trip.food, 'food ration') }}</strong></span><span><strong>{{ formatCount(trip.energy, 'energy point', 'energy points') }}</strong></span><span><strong>{{ formatCount(trip.batteries, 'battery', 'batteries') }}</strong></span></div></article>
             <article class="basecamp-card"><span class="kicker">Your backpack</span><h2>Field gear</h2><div class="packed-gear-list">@for (name of packedGearNames(); track name) { <span class="pill pill-sm">{{ name }}</span> } @empty { <p>No gear packed.</p> }</div><p>Institute gear remains yours when you return.</p></article>
           </div>
           <p class="basecamp-notes">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p>
@@ -486,9 +486,9 @@
         </div>
 
         <div class="catalogue-summary-grid" aria-label="Research summary">
-          <article class="catalogue-summary-card"><span class="kicker">Sighted</span><strong>{{ catalogueLevelCounts().sighted }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Studied</span><strong>{{ catalogueLevelCounts().studied }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Fully documented</span><strong>{{ catalogueLevelCounts().documented }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Sighted</span><strong>{{ formatCount(catalogueLevelCounts().sighted, 'animal') }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Studied</span><strong>{{ formatCount(catalogueLevelCounts().studied, 'animal') }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Fully documented</span><strong>{{ formatCount(catalogueLevelCounts().documented, 'animal') }}</strong></article>
           <article class="catalogue-summary-card"><span class="kicker">Papers published</span><strong>{{ formatCount(save().papers.length, 'paper') }}</strong></article>
           <article class="catalogue-summary-card"><span class="kicker">Grants earned</span><strong>{{ save().grantsEarned | currency:'EUR':'symbol':'1.0-0' }}</strong></article>
           <article class="catalogue-summary-card"><span class="kicker">Reputation</span><strong>{{ formatCount(save().reputation, 'reputation point', 'reputation points') }}</strong></article>

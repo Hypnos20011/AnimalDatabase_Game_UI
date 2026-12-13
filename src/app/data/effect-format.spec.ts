@@ -7,6 +7,7 @@ describe('effect formatting', () => {
     expect(formatCount(1, 'day')).toBe('1 day');
     expect(formatCount(2, 'point')).toBe('2 points');
     expect(formatCount(1, 'paper')).toBe('1 paper');
+    expect(formatCount(2, 'battery', 'batteries')).toBe('2 batteries');
   });
   it('formats resources used with singular and plural labels', () => {
     expect(formatEffectSummary({ food: 1, energy: 12, batteries: 1 }, 'usage'))
