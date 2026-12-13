@@ -76,7 +76,7 @@ describe('game save persistence', () => {
     });
 
     expect(readGameSave(storage)).toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       budget: 1730,
       reputation: 68,
       day: 9,
@@ -84,8 +84,10 @@ describe('game save persistence', () => {
       ownedGearIds: [],
       journey: null,
       fieldNotes: {},
+      papers: [],
+      grantsEarned: 0,
     });
-    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(3);
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(4);
   });
 
   it('migrates a version 2 journey without losing resources or its pending event', () => {
@@ -103,7 +105,7 @@ describe('game save persistence', () => {
     });
 
     expect(readGameSave(storage)).toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       budget: 1730,
       reputation: 31,
       day: 9,
@@ -111,7 +113,65 @@ describe('game save persistence', () => {
       ownedGearIds: ['headlamp'],
       journey: { ...journey, expedition: null },
       fieldNotes: {},
+      papers: [],
+      grantsEarned: 0,
     });
+  });
+
+  it('migrates a version 3 save to version 4 without losing its expedition or field notes', () => {
+    const storage = new MemorySaveStorage();
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const expedition = createFieldDay(baseCamp, 12, 731);
+    const legacyNote = {
+      animalId: 33,
+      points: 8,
+      level: 'fully documented',
+      firstDayMet: 8,
+      destinationId: 'amazon',
+      methods: ['Wait and observe', 'Field sign'],
+      status: 'unpublished',
+    };
+    storage.value = JSON.stringify({
+      schemaVersion: 3,
+      instituteName: 'Vienna Field Institute',
+      budget: 1730,
+      reputation: 31,
+      day: 12,
+      documentedAnimalIds: [17],
+      ownedGearIds: ['headlamp'],
+      journey: expedition,
+      fieldNotes: { '33': legacyNote },
+    });
+
+    const migrated = readGameSave(storage);
+    expect(migrated).toMatchObject({
+      schemaVersion: 4,
+      budget: 1730,
+      reputation: 31,
+      day: 12,
+      documentedAnimalIds: [17],
+      ownedGearIds: ['headlamp'],
+      journey: expedition,
+      papers: [],
+      grantsEarned: 0,
+      fieldNotes: {
+        '33': {
+          animalId: 33,
+          points: 8,
+          level: 'fully documented',
+          firstDayMet: 8,
+          lastResearchedDay: 8,
+          destinationId: 'amazon',
+          methods: ['Wait and observe', 'Field sign'],
+          publishedLevel: null,
+        },
+      },
+    });
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(4);
   });
 
   it('persists a pending event and random state so an in-progress trip resumes unchanged', () => {
@@ -176,7 +236,7 @@ describe('game save persistence', () => {
 
   it('resets saves with an unsupported schema version', () => {
     const storage = new MemorySaveStorage();
-    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 3 });
+    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 5 });
 
     expect(readGameSave(storage)).toEqual(createInitialSave());
   });

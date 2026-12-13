@@ -92,8 +92,18 @@ function randomIndex(seed: number, length: number): { index: number; state: numb
   return { index: Math.floor(draw.value * length), state: draw.state };
 }
 
-function nodeLabel(type: FieldNodeType): string {
-  return type === 'return' ? EXPEDITION_CONFIG.trail.returnLabel : EXPEDITION_CONFIG.nodes[type].label;
+function nodeLabel(type: FieldNodeType, flavourName?: string): string {
+  if (type === 'return') return EXPEDITION_CONFIG.trail.returnLabel;
+  return flavourName ?? EXPEDITION_CONFIG.nodes[type].label;
+}
+
+function trailNodeNames(habitatTypes: readonly string[]): readonly string[] {
+  const namesByHabitat = EXPEDITION_CONFIG.trail.nodeNamesByHabitat as Record<string, readonly string[]>;
+  for (const habitat of habitatTypes) {
+    const names = namesByHabitat[habitat.trim().toLocaleLowerCase('en')];
+    if (names?.length) return names;
+  }
+  return EXPEDITION_CONFIG.trail.genericNodeNames;
 }
 
 function nodePhase(row: number, hasHeadlamp: boolean): DayPart {
@@ -115,12 +125,14 @@ function weightedNodeType(seed: number): { type: NodeConfigType; state: number }
   return { type: nodeTypes[nodeTypes.length - 1][0], state: draw.state };
 }
 
-export function generateTrail(seed: number, gearIds: string[]): GeneratedTrail {
+export function generateTrail(seed: number, gearIds: string[], habitatTypes: readonly string[] = []): GeneratedTrail {
   let randomState = seed >>> 0;
   const hasHeadlamp = gearIds.includes('headlamp');
+  const rowCount = hasHeadlamp ? EXPEDITION_CONFIG.trail.rowCount : EXPEDITION_CONFIG.trail.rowCount - 1;
+  const nodeNames = trailNodeNames(habitatTypes);
   const rows: TrailNode[][] = [];
 
-  for (let rowIndex = 0; rowIndex < EXPEDITION_CONFIG.trail.rowCount; rowIndex += 1) {
+  for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
     const sizeDraw = randomIndex(randomState, EXPEDITION_CONFIG.trail.maxNodesPerRow - EXPEDITION_CONFIG.trail.minNodesPerRow + 1);
     randomState = sizeDraw.state;
     const size = EXPEDITION_CONFIG.trail.minNodesPerRow + sizeDraw.index;
@@ -131,7 +143,7 @@ export function generateTrail(seed: number, gearIds: string[]): GeneratedTrail {
       row.push({
         id: `row-${rowIndex}-node-${nodeIndex}`,
         type: typeDraw.type,
-        label: nodeLabel(typeDraw.type),
+        label: nodeLabel(typeDraw.type, nodeNames[(rowIndex + nodeIndex) % nodeNames.length]),
         row: rowIndex,
         phase: nodePhase(rowIndex, hasHeadlamp),
         connectsTo: [],
@@ -144,7 +156,7 @@ export function generateTrail(seed: number, gearIds: string[]): GeneratedTrail {
     id: 'back-to-camp',
     type: 'return',
     label: EXPEDITION_CONFIG.trail.returnLabel,
-    row: EXPEDITION_CONFIG.trail.rowCount,
+    row: rowCount,
     phase: 'dusk',
     connectsTo: [],
   };
@@ -458,17 +470,18 @@ export function addFieldNote(
     points,
     level: researchLevel(points),
     firstDayMet: current?.firstDayMet ?? day,
+    lastResearchedDay: day,
     destinationId: current?.destinationId ?? destinationId,
     methods: [...new Set([...(current?.methods ?? []), award.method])],
-    status: 'unpublished',
+    publishedLevel: current?.publishedLevel ?? null,
   };
 }
 
-export function createFieldDay(journey: JourneyState, day: number, seed: number): JourneyState {
+export function createFieldDay(journey: JourneyState, day: number, seed: number, habitatTypes: readonly string[] = []): JourneyState {
   if (journey.stage !== 'basecamp' || journey.food < EXPEDITION_CONFIG.fieldDay.foodCost || journey.expedition?.status === 'active') {
     throw new RangeError(journey.food < EXPEDITION_CONFIG.fieldDay.foodCost ? 'Pack food before starting a field day.' : 'A field day cannot start right now.');
   }
-  const trail = generateTrail(seed, journey.gearIds);
+  const trail = generateTrail(seed, journey.gearIds, habitatTypes);
   const expedition: FieldExpedition = {
     status: 'active',
     seed,
@@ -557,7 +570,7 @@ function setNodeType(trail: FieldExpedition['trail'], nodeId: string, type: Fiel
   return {
     ...trail,
     rows: trail.rows.map((row) => row.map((node) => node.id === nodeId
-      ? { ...node, type, label: nodeLabel(type) }
+      ? { ...node, type }
       : node)),
   };
 }

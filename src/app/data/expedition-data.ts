@@ -41,6 +41,8 @@ interface ExpeditionConfig {
     maxNodesPerRow: number;
     rowPhases: readonly DayPart[];
     returnLabel: string;
+    nodeNamesByHabitat: Record<string, readonly string[]>;
+    genericNodeNames: readonly string[];
   };
   daylight: {
     totalHours: number;
@@ -121,6 +123,18 @@ export const EXPEDITION_CONFIG = {
     maxNodesPerRow: 3,
     rowPhases: ['morning', 'morning', 'midday', 'midday', 'dusk', 'night'],
     returnLabel: 'Back to camp',
+    nodeNamesByHabitat: {
+      savanna: ['Acacia shade', 'Termite mounds'],
+      grassland: ['Open grassland', 'Wildflower meadow'],
+      ocean: ['Coral shelf', 'Lagoon edge'],
+      'tropical rainforest': ['Canopy crossing', 'Forest clearing'],
+      forest: ['Forest edge', 'Shaded path'],
+      mountains: ['Heather slope'],
+      freshwater: ['Riverbank', 'Reed beds'],
+      wetland: ['Marsh boardwalk', 'Reed beds'],
+      desert: ['Red dunes', 'Dry wash'],
+    },
+    genericNodeNames: ['Open trail', 'Quiet glade', 'Fresh tracks'],
   },
   daylight: {
     totalHours: 12,

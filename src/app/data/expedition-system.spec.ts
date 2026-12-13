@@ -14,6 +14,7 @@ import {
   enterTrailNode,
   researchLevel,
   resolveEncounterChoice,
+  resolveFieldEncounter,
   resolveWeatherChoice,
   selectEncounterAnimal,
 } from './expedition-system';
@@ -76,9 +77,34 @@ describe('expedition trail generation', () => {
     const unlit = generateTrail(15, []);
     const lit = generateTrail(15, ['headlamp']);
 
+    expect(unlit.rows).toHaveLength(5);
+    expect(lit.rows).toHaveLength(6);
     expect([...unlit.rows.flat(), unlit.startNode].some((node) => node.phase === 'night')).toBe(false);
     expect([...lit.rows.flat(), lit.startNode].some((node) => node.phase === 'night')).toBe(true);
     expect(unlit.backToCamp.label).toBe('Back to camp');
+  });
+
+  it('uses habitat-specific trail flavour names and a generic fallback for unknown habitats', () => {
+    const cases = [
+      { habitats: ['savanna'], labels: ['Acacia shade', 'Termite mounds'] },
+      { habitats: ['grassland'], labels: ['Open grassland', 'Wildflower meadow'] },
+      { habitats: ['ocean'], labels: ['Coral shelf', 'Lagoon edge'] },
+      { habitats: ['tropical rainforest'], labels: ['Canopy crossing', 'Forest clearing'] },
+      { habitats: ['forest'], labels: ['Forest edge', 'Shaded path'] },
+      { habitats: ['mountains'], labels: ['Heather slope'] },
+      { habitats: ['freshwater'], labels: ['Riverbank', 'Reed beds'] },
+      { habitats: ['wetland'], labels: ['Marsh boardwalk', 'Reed beds'] },
+      { habitats: ['desert'], labels: ['Red dunes', 'Dry wash'] },
+    ];
+
+    for (const { habitats, labels } of cases) {
+      const trail = generateTrail(15, ['headlamp'], habitats);
+      expect(trail.rows.flat().every((node) => labels.includes(node.label))).toBe(true);
+    }
+
+    const fallbackTrail = generateTrail(15, ['headlamp'], ['unmapped habitat']);
+    const fallbackLabels: readonly string[] = EXPEDITION_CONFIG.trail.genericNodeNames;
+    expect(fallbackTrail.rows.flat().every((node) => fallbackLabels.includes(node.label))).toBe(true);
   });
 });
 
@@ -185,6 +211,22 @@ describe('encounter choice rules', () => {
     expect(Object.keys(leave.effects)).toEqual(['reputation']);
   });
 
+  it('uses the distant photo label for the encounter choice, saved method, and day-summary choice', () => {
+    const target = animal(7)!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 1);
+    const journey = {
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingEncounter: target },
+    };
+    const choices = getEncounterChoices(target, context);
+    const result = resolveFieldEncounter(journey, target, 'photo', 8);
+
+    expect(choices.find((choice) => choice.id === 'photo')?.label).toBe('Distant photo');
+    expect(result.transition.award?.method).toBe('Distant photo');
+    expect(result.transition.journey.expedition?.choicesMade).toContain('Distant photo');
+  });
+
   it('applies first aid to venomous failures and enforces safe resource floors', () => {
     const venomous = animal(1, { dangerLevel: 'Venomous', skittishness: 'High' })!;
     const withoutKit = resolveEncounterChoice(venomous, 'approach', context, 4294967295);
@@ -288,7 +330,7 @@ describe('field-day resources', () => {
     const firstNote = addFieldNote(undefined, award, 8, 'amazon');
     const nextNote = addFieldNote(firstNote, { ...award, points: 5, method: 'Field sign' }, 9, 'andes');
     expect(firstNote).toMatchObject({ points: 3, level: 'sighted', firstDayMet: 8, destinationId: 'amazon' });
-    expect(nextNote).toMatchObject({ points: 8, level: 'fully documented', firstDayMet: 8, destinationId: 'amazon', status: 'unpublished' });
+    expect(nextNote).toMatchObject({ points: 8, level: 'fully documented', firstDayMet: 8, lastResearchedDay: 9, destinationId: 'amazon', publishedLevel: null });
     expect(nextNote.methods).toEqual(['Wait and observe', 'Field sign']);
   });
 });

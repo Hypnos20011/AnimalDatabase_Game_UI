@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeGameAnimal, DESTINATIONS } from './game-data';
+import { FieldNote, ResearchLevel } from './game.models';
+import { PUBLISHING_CONFIG } from './publishing-data';
+import { calculatePaperRewards, canPublishAtInstitute, createPaperResultText, hasNewFindings, PaperSelection } from './publishing-system';
+import { createOutboundJourney } from './trip-system';
+
+const note = (animalId: number, level: ResearchLevel, publishedLevel: ResearchLevel | null = null): FieldNote => ({
+  animalId,
+  points: 10,
+  level,
+  firstDayMet: 2,
+  lastResearchedDay: 4,
+  destinationId: 'amazon',
+  methods: ['Wait and observe'],
+  publishedLevel,
+});
+
+const selection = (level: ResearchLevel, status: string | null = 'Least Concern', publishedLevel: ResearchLevel | null = null, animalId = 1): PaperSelection => ({
+  note: note(animalId, level, publishedLevel),
+  animal: normalizeGameAnimal({ id: animalId, commonName: `Animal ${animalId}`, iucnStatus: status }),
+});
+
+describe('publishing rules', () => {
+  it('pays each research level and its configured reputation', () => {
+    expect(calculatePaperRewards([selection('sighted')], 0)).toMatchObject({ grant: 40, reputation: 1 });
+    expect(calculatePaperRewards([selection('studied')], 0)).toMatchObject({ grant: 120, reputation: 2 });
+    expect(calculatePaperRewards([selection('fully documented')], 0)).toMatchObject({ grant: 300, reputation: 4 });
+  });
+
+  it('applies every configured IUCN multiplier, including unknown and unassessed records', () => {
+    Object.entries(PUBLISHING_CONFIG.rarityMultipliers).forEach(([status, multiplier]) => {
+      expect(calculatePaperRewards([selection('sighted', status)], 0).grant).toBe(Math.round(40 * multiplier));
+    });
+    expect(calculatePaperRewards([selection('sighted', null)], 0).grant).toBe(40);
+  });
+
+  it('applies the grant reputation bonus before publication, capped at fifty percent', () => {
+    expect(calculatePaperRewards([selection('sighted')], 10).grant).toBe(44);
+    expect(calculatePaperRewards([selection('sighted')], 100).grant).toBe(60);
+  });
+
+  it('adds the broader-study reputation bonus to papers with three or more animals', () => {
+    const threeAnimals = [selection('sighted', 'Least Concern', null, 1), selection('sighted', 'Least Concern', null, 2), selection('sighted', 'Least Concern', null, 3)];
+    const twoAnimals = threeAnimals.slice(0, 2);
+    expect(calculatePaperRewards(twoAnimals, 0).reputation).toBe(2);
+    expect(calculatePaperRewards(threeAnimals, 0).reputation).toBe(4);
+  });
+
+  it('rounds combined grants to whole euros', () => {
+    expect(calculatePaperRewards([selection('studied', 'Vulnerable')], 1).grant).toBe(145);
+  });
+
+  it('pays only the newly reached level difference and rejects unchanged findings', () => {
+    const advanced = selection('fully documented', 'Least Concern', 'studied');
+    expect(calculatePaperRewards([advanced], 0)).toMatchObject({ grant: 180, reputation: 2 });
+    expect(hasNewFindings(advanced.note)).toBe(true);
+    expect(hasNewFindings(note(2, 'studied', 'studied'))).toBe(false);
+    expect(() => calculatePaperRewards([selection('studied', 'Least Concern', 'studied')], 0))
+      .toThrow(PUBLISHING_CONFIG.noNewFindingsMessage);
+  });
+
+  it('enforces paper size and unique animal selections', () => {
+    expect(() => calculatePaperRewards([], 0)).toThrow(RangeError);
+    expect(() => calculatePaperRewards(Array.from({ length: 6 }, (_, index) => selection('sighted', null, null, index + 1)), 0))
+      .toThrow(RangeError);
+    expect(calculatePaperRewards(Array.from({ length: 5 }, (_, index) => selection('sighted', null, null, index + 1)), 0))
+      .toMatchObject({ grant: 200, reputation: 6 });
+    expect(() => calculatePaperRewards([selection('sighted'), selection('studied')], 0)).toThrow('only appear once');
+  });
+
+  it('allows publication only when the journey is complete and formats a configured result', () => {
+    expect(canPublishAtInstitute(null)).toBe(true);
+    expect(canPublishAtInstitute(createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14))).toBe(false);
+    expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Bonin petrel');
+    expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Journal of Field Zoology');
+  });
+});

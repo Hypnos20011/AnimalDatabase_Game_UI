@@ -1,11 +1,12 @@
 import { Injectable, signal } from '@angular/core';
-import { FieldExpedition, FieldNote, JourneyState, TrailNode } from './game.models';
+import { FieldExpedition, FieldNote, JourneyState, ResearchLevel, ResearchPaper, TrailNode } from './game.models';
+import { PUBLISHING_CONFIG } from './publishing-data';
 
 export const SAVE_KEY = 'rexp.save.v1';
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 4;
 
 export interface GameSave {
-  schemaVersion: 3;
+  schemaVersion: 4;
   instituteName: string;
   budget: number;
   reputation: number;
@@ -14,6 +15,8 @@ export interface GameSave {
   ownedGearIds: string[];
   journey: JourneyState | null;
   fieldNotes: Record<string, FieldNote>;
+  papers: ResearchPaper[];
+  grantsEarned: number;
 }
 
 export interface SaveStorage {
@@ -32,6 +35,8 @@ export function createInitialSave(): GameSave {
     ownedGearIds: [],
     journey: null,
     fieldNotes: {},
+    papers: [],
+    grantsEarned: 0,
   };
 }
 
@@ -119,6 +124,23 @@ const isFieldExpedition = (value: unknown): value is FieldExpedition => {
 const isJourneyState = (value: unknown): value is JourneyState => isLegacyJourneyState(value)
   && (value.expedition === null || isFieldExpedition(value.expedition));
 
+const isResearchLevel = (value: unknown): value is ResearchLevel =>
+  PUBLISHING_CONFIG.levelOrder.includes(value as ResearchLevel);
+
+const isLegacyFieldNote = (value: unknown, key: string): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) return false;
+  const note = value as Record<string, unknown>;
+  return Number.isSafeInteger(Number(key))
+    && Number(key) > 0
+    && note['animalId'] === Number(key)
+    && isValidResource(note['points'])
+    && isResearchLevel(note['level'])
+    && typeof note['firstDayMet'] === 'number' && Number.isSafeInteger(note['firstDayMet']) && note['firstDayMet'] >= 1
+    && typeof note['destinationId'] === 'string'
+    && Array.isArray(note['methods']) && note['methods'].every((method) => typeof method === 'string')
+    && note['status'] === 'unpublished';
+};
+
 const isFieldNote = (value: unknown, key: string): value is FieldNote => {
   if (typeof value !== 'object' || value === null) return false;
   const note = value as Record<string, unknown>;
@@ -126,11 +148,35 @@ const isFieldNote = (value: unknown, key: string): value is FieldNote => {
     && Number(key) > 0
     && note['animalId'] === Number(key)
     && isValidResource(note['points'])
-    && ['sighted', 'studied', 'fully documented'].includes(String(note['level']))
+    && isResearchLevel(note['level'])
     && typeof note['firstDayMet'] === 'number' && Number.isSafeInteger(note['firstDayMet']) && note['firstDayMet'] >= 1
+    && typeof note['lastResearchedDay'] === 'number' && Number.isSafeInteger(note['lastResearchedDay'])
+    && note['lastResearchedDay'] >= note['firstDayMet']
     && typeof note['destinationId'] === 'string'
     && Array.isArray(note['methods']) && note['methods'].every((method) => typeof method === 'string')
-    && note['status'] === 'unpublished';
+    && (note['publishedLevel'] === null || isResearchLevel(note['publishedLevel']));
+};
+
+const isResearchPaper = (value: unknown): value is ResearchPaper => {
+  if (typeof value !== 'object' || value === null) return false;
+  const paper = value as Record<string, unknown>;
+  const animals = paper['animals'];
+  return typeof paper['id'] === 'string'
+    && paper['id'].length > 0
+    && typeof paper['day'] === 'number' && Number.isSafeInteger(paper['day']) && paper['day'] >= 1
+    && Array.isArray(animals)
+    && animals.length >= PUBLISHING_CONFIG.paperSize.minimum
+    && animals.length <= PUBLISHING_CONFIG.paperSize.maximum
+    && animals.every((animal) => typeof animal === 'object' && animal !== null
+      && typeof (animal as Record<string, unknown>)['animalId'] === 'number'
+      && Number.isSafeInteger((animal as Record<string, unknown>)['animalId'])
+      && ((animal as Record<string, unknown>)['animalId'] as number) > 0
+      && isResearchLevel((animal as Record<string, unknown>)['level']))
+    && new Set(animals.map((animal) => (animal as Record<string, unknown>)['animalId'])).size === animals.length
+    && isValidResource(paper['grant'])
+    && Number.isSafeInteger(paper['grant'])
+    && isValidResource(paper['reputation'])
+    && Number.isSafeInteger(paper['reputation']);
 };
 
 const isGameSave = (value: unknown): value is GameSave => {
@@ -158,7 +204,9 @@ const isGameSave = (value: unknown): value is GameSave => {
     && (save['journey'] === null || isJourneyState(save['journey']))
     && typeof save['fieldNotes'] === 'object'
     && save['fieldNotes'] !== null
-    && Object.entries(save['fieldNotes'] as Record<string, unknown>).every(([key, note]) => isFieldNote(note, key));
+    && Object.entries(save['fieldNotes'] as Record<string, unknown>).every(([key, note]) => isFieldNote(note, key))
+    && Array.isArray(save['papers']) && save['papers'].every(isResearchPaper)
+    && isValidResource(save['grantsEarned']) && Number.isSafeInteger(save['grantsEarned']);
 };
 
 const migrateLegacySave = (value: unknown): GameSave | null => {
@@ -166,7 +214,8 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     return null;
   }
   const save = value as Record<string, unknown>;
-  if (![1, 2].includes(Number(save['schemaVersion']))
+  const version = Number(save['schemaVersion']);
+  if (![1, 2, 3].includes(version)
     || typeof save['instituteName'] !== 'string'
     || !isValidResource(save['budget'])
     || typeof save['reputation'] !== 'number'
@@ -178,14 +227,33 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     || save['day'] < 1
     || !Array.isArray(save['documentedAnimalIds'])
     || !save['documentedAnimalIds'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
-    || (save['schemaVersion'] === 2 && (!Array.isArray(save['ownedGearIds'])
+    || (version >= 2 && (!Array.isArray(save['ownedGearIds'])
       || !save['ownedGearIds'].every((id) => typeof id === 'string')
       || (save['journey'] !== null && !isLegacyJourneyState(save['journey']))))) {
     return null;
   }
-  const journey = save['schemaVersion'] === 2 && save['journey'] !== null
-    ? { ...save['journey'] as JourneyState, expedition: null }
-    : null;
+  if (version === 3 && ((save['journey'] !== null && !isJourneyState(save['journey']))
+    || typeof save['fieldNotes'] !== 'object'
+    || save['fieldNotes'] === null
+    || !Object.entries(save['fieldNotes'] as Record<string, unknown>).every(([key, note]) => isLegacyFieldNote(note, key)))) {
+    return null;
+  }
+  const journey = version === 3
+    ? save['journey'] as JourneyState | null
+    : version === 2 && save['journey'] !== null
+      ? { ...save['journey'] as JourneyState, expedition: null }
+      : null;
+  const legacyNotes = version === 3 ? save['fieldNotes'] as Record<string, Record<string, unknown>> : {};
+  const fieldNotes: Record<string, FieldNote> = Object.fromEntries(Object.entries(legacyNotes).map(([key, note]) => [key, {
+    animalId: note['animalId'] as number,
+    points: note['points'] as number,
+    level: note['level'] as ResearchLevel,
+    firstDayMet: note['firstDayMet'] as number,
+    lastResearchedDay: note['firstDayMet'] as number,
+    destinationId: note['destinationId'] as string,
+    methods: note['methods'] as string[],
+    publishedLevel: null,
+  }]));
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     instituteName: save['instituteName'],
@@ -193,9 +261,11 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     reputation: save['reputation'],
     day: save['day'],
     documentedAnimalIds: save['documentedAnimalIds'],
-    ownedGearIds: save['schemaVersion'] === 2 ? save['ownedGearIds'] as string[] : [],
+    ownedGearIds: version >= 2 ? save['ownedGearIds'] as string[] : [],
     journey,
-    fieldNotes: {},
+    fieldNotes,
+    papers: [],
+    grantsEarned: 0,
   };
 };
 
