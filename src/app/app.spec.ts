@@ -54,6 +54,22 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toContain('Welcome to Vienna.');
+    expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('A first expedition can begin whenever you are ready.');
+  });
+
+  it('welcomes field notes back to Vienna before the first paper is published', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      fieldNotes: { '33': fieldNote(33, 'sighted', null, 8) },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toContain('Your field notes are back in Vienna.');
+    expect(compiled.querySelector('.feature-copy p')?.textContent).toContain('Amazon Rainforest');
+    expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('unpublished field notes');
   });
 
   it('previews and publishes a paper once, persisting its grant and published research level', async () => {
@@ -156,7 +172,7 @@ describe('App', () => {
     expect(compiled.textContent).not.toContain('Not connected from here');
   });
 
-  it('renders every row and node from the generated field trail', async () => {
+  it('renders every graph node and connection in the expedition route map', async () => {
     const baseCamp = {
       ...createOutboundJourney(DESTINATIONS[7], ['headlamp'], 3, 2, 123),
       stage: 'basecamp' as const,
@@ -167,16 +183,48 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    const renderedRows = compiled.querySelectorAll('.trail-row');
-    expect(renderedRows).toHaveLength(fieldDay.expedition!.trail.rows.length);
-    fieldDay.expedition!.trail.rows.forEach((row, index) => {
-      expect(renderedRows[index].querySelector('.trail-row-heading')?.textContent).toContain(`Trail row ${index + 1}`);
-      expect(renderedRows[index].querySelectorAll('.trail-node-card')).toHaveLength(row.length);
+    const trail = fieldDay.expedition!.trail;
+    const graphNodes = [trail.startNode, ...trail.rows.flat(), trail.backToCamp];
+    const graphEdges = graphNodes.reduce((count, node) => count + node.connectsTo.length, 0);
+    const renderedNodes = compiled.querySelectorAll('.trail-map-node');
+    expect(renderedNodes).toHaveLength(graphNodes.length);
+    expect(compiled.querySelectorAll('.trail-map-edge')).toHaveLength(graphEdges);
+    graphNodes.forEach((node) => {
+      expect(compiled.querySelector(`[data-node-id="${node.id}"]`)?.textContent).toContain(node.label);
     });
     expect(compiled.textContent).toContain('Acacia shade');
+    expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('aria-current')).toBe('step');
+    expect(Array.from(compiled.querySelectorAll('.trail-map-node[role="button"]'))
+      .map((node) => node.getAttribute('data-node-id')).sort())
+      .toEqual([...trail.startNode.connectsTo].sort());
   });
 
-  it('places an open encounter in the current field panel and keeps unreachable nodes dimmed without text clutter', async () => {
+  it('toggles the trail icon legend and exposes its expanded state', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8, journey: fieldDay }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const legendButton = compiled.querySelector('.trail-map-legend-toggle') as HTMLButtonElement;
+
+    expect(legendButton.textContent).toContain('Legend');
+    expect(legendButton.getAttribute('aria-expanded')).toBe('false');
+    expect(compiled.querySelector('.trail-map-legend')).toBeNull();
+    legendButton.click();
+    fixture.detectChanges();
+    expect(legendButton.getAttribute('aria-expanded')).toBe('true');
+    expect(compiled.querySelector('.trail-map-icon-legend')?.textContent).toContain('Animal nearby');
+    legendButton.click();
+    fixture.detectChanges();
+    expect(legendButton.getAttribute('aria-expanded')).toBe('false');
+    expect(compiled.querySelector('.trail-map-legend')).toBeNull();
+  });
+
+  it('keeps route selection locked during an encounter and reveals outcomes only after confirmation', async () => {
     const baseCamp = {
       ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
       stage: 'basecamp' as const,
@@ -192,9 +240,24 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.expedition-side-panel .encounter-card')?.textContent).toContain('Bonin petrel');
-    expect(compiled.querySelector('.trail-node-card.is-available')).not.toBeNull();
-    expect(compiled.querySelector('.trail-node-card:not(.is-current):not(.is-available)')).not.toBeNull();
+    expect(compiled.querySelector('.trail-map-node[role="button"]')).toBeNull();
+    expect(compiled.querySelectorAll('.field-choice-card').length).toBeGreaterThan(0);
+    expect(compiled.querySelector('.field-choice-card')?.textContent).toContain('Cost');
+    const confirmButton = compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement;
+    expect(confirmButton.disabled).toBe(true);
+    expect(compiled.querySelector('.field-outcome-card')).toBeNull();
     expect(compiled.textContent).not.toContain('Not connected from here');
+
+    const firstEnabledChoice = Array.from(compiled.querySelectorAll('.field-choice-card'))
+      .find((button) => !(button as HTMLButtonElement).disabled) as HTMLButtonElement;
+    firstEnabledChoice.click();
+    fixture.detectChanges();
+    expect(firstEnabledChoice.getAttribute('aria-pressed')).toBe('true');
+    expect(confirmButton.disabled).toBe(false);
+    expect(compiled.querySelector('.field-outcome-card')).toBeNull();
+    confirmButton.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
   });
 
   it('shows researched animals with searchable publication and destination details in the catalogue', async () => {
@@ -210,13 +273,15 @@ describe('App', () => {
     }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.feature-copy p')?.textContent)
+      .toContain(`You have published 1 paper. Your most recent field notes come from ${DESTINATIONS[0].name}.`);
     (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(2);
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('€340');
-    expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('14 / 100');
-    expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published throughSighted');
+    expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('14 reputation points');
+    expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published up toSighted');
     expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Unpublished');
     expect(compiled.querySelector('.research-level-badge')?.textContent).toBe('Fully documented');
     expect(Array.from(compiled.querySelectorAll('.catalogue-animal-link')).some((link) => link.getAttribute('href')?.endsWith('/animals/33'))).toBe(true);

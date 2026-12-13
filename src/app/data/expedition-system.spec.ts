@@ -86,25 +86,29 @@ describe('expedition trail generation', () => {
 
   it('uses habitat-specific trail flavour names and a generic fallback for unknown habitats', () => {
     const cases = [
-      { habitats: ['savanna'], labels: ['Acacia shade', 'Termite mounds'] },
-      { habitats: ['grassland'], labels: ['Open grassland', 'Wildflower meadow'] },
-      { habitats: ['ocean'], labels: ['Coral shelf', 'Lagoon edge'] },
-      { habitats: ['tropical rainforest'], labels: ['Canopy crossing', 'Forest clearing'] },
-      { habitats: ['forest'], labels: ['Forest edge', 'Shaded path'] },
-      { habitats: ['mountains'], labels: ['Heather slope'] },
-      { habitats: ['freshwater'], labels: ['Riverbank', 'Reed beds'] },
-      { habitats: ['wetland'], labels: ['Marsh boardwalk', 'Reed beds'] },
-      { habitats: ['desert'], labels: ['Red dunes', 'Dry wash'] },
+      { habitats: ['savanna'], labels: ['Acacia shade', 'Termite mounds', 'Dry riverbed', 'Lone baobab'] },
+      { habitats: ['grassland'], labels: ['Open grassland', 'Wildflower meadow', 'Tallgrass ridge', 'Grazing plain'] },
+      { habitats: ['ocean'], labels: ['Coral shelf', 'Lagoon edge', 'Kelp forest', 'Tide pools'] },
+      { habitats: ['tropical rainforest'], labels: ['Canopy crossing', 'Forest clearing', 'River bend', 'Liana thicket'] },
+      { habitats: ['forest'], labels: ['Forest edge', 'Shaded path', 'Mossy hollow', 'Fallen timber'] },
+      { habitats: ['mountains'], labels: ['Heather slope', 'Rocky scree', 'Alpine meadow', 'Misty ridge'] },
+      { habitats: ['freshwater'], labels: ['Riverbank', 'Reed beds', 'Gravel bar', 'Backwater pool'] },
+      { habitats: ['wetland'], labels: ['Marsh edge', 'Reed beds', 'Mudflat', 'Willow swamp'] },
+      { habitats: ['desert'], labels: ['Red dunes', 'Dry wash', 'Salt flat', 'Rocky wadi'] },
     ];
 
     for (const { habitats, labels } of cases) {
       const trail = generateTrail(15, ['headlamp'], habitats);
       expect(trail.rows.flat().every((node) => labels.includes(node.label))).toBe(true);
+      const trailLabels = trail.rows.flat().map((node) => node.label);
+      expect(trailLabels.every((label, index) => index === 0 || trailLabels[index - 1] !== label)).toBe(true);
+      expect(trail.rows.every((row) => new Set(row.map((node) => node.label)).size === row.length)).toBe(true);
     }
 
     const fallbackTrail = generateTrail(15, ['headlamp'], ['unmapped habitat']);
     const fallbackLabels: readonly string[] = EXPEDITION_CONFIG.trail.genericNodeNames;
     expect(fallbackTrail.rows.flat().every((node) => fallbackLabels.includes(node.label))).toBe(true);
+    expect(fallbackTrail.rows.flat().every((node, index, nodes) => index === 0 || nodes[index - 1]?.label !== node.label)).toBe(true);
   });
 });
 
@@ -161,7 +165,7 @@ describe('encounter choice rules', () => {
     expect(choices.find((choice) => choice.id === 'approach')).toMatchObject({ enabled: false, reason: 'Too risky to get close' });
     expect(choices.find((choice) => choice.id === 'photo')).toMatchObject({ enabled: false, reason: 'No camera batteries left' });
     expect(choices.find((choice) => choice.id === 'wait')).toMatchObject({ enabled: false, reason: 'Not enough daylight remains' });
-    expect(choices.find((choice) => choice.id === 'handle')).toMatchObject({ enabled: false, reason: 'This animal should not be handled' });
+    expect(choices.find((choice) => choice.id === 'handle')).toMatchObject({ enabled: false, reason: 'Not safe to handle' });
     expect(choices.find((choice) => choice.id === 'leave')?.enabled).toBe(true);
 
     const nightChoices = getEncounterChoices(animal(2)!, { ...context, dayPart: 'night', gearIds: [] });

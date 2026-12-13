@@ -73,6 +73,7 @@ interface ExpeditionConfig {
   encounter: {
     approachHours: number;
     waitHours: readonly [number, number];
+    photoBatteryCost: number;
     choicePoints: Record<'approach' | 'photo' | 'wait' | 'handle', number>;
     highSkittishWaitBonus: number;
     tinyLengthMm: number;
@@ -124,17 +125,17 @@ export const EXPEDITION_CONFIG = {
     rowPhases: ['morning', 'morning', 'midday', 'midday', 'dusk', 'night'],
     returnLabel: 'Back to camp',
     nodeNamesByHabitat: {
-      savanna: ['Acacia shade', 'Termite mounds'],
-      grassland: ['Open grassland', 'Wildflower meadow'],
-      ocean: ['Coral shelf', 'Lagoon edge'],
-      'tropical rainforest': ['Canopy crossing', 'Forest clearing'],
-      forest: ['Forest edge', 'Shaded path'],
-      mountains: ['Heather slope'],
-      freshwater: ['Riverbank', 'Reed beds'],
-      wetland: ['Marsh boardwalk', 'Reed beds'],
-      desert: ['Red dunes', 'Dry wash'],
+      savanna: ['Acacia shade', 'Termite mounds', 'Dry riverbed', 'Lone baobab'],
+      grassland: ['Open grassland', 'Wildflower meadow', 'Tallgrass ridge', 'Grazing plain'],
+      ocean: ['Coral shelf', 'Lagoon edge', 'Kelp forest', 'Tide pools'],
+      'tropical rainforest': ['Canopy crossing', 'Forest clearing', 'River bend', 'Liana thicket'],
+      forest: ['Forest edge', 'Shaded path', 'Mossy hollow', 'Fallen timber'],
+      mountains: ['Heather slope', 'Rocky scree', 'Alpine meadow', 'Misty ridge'],
+      freshwater: ['Riverbank', 'Reed beds', 'Gravel bar', 'Backwater pool'],
+      wetland: ['Marsh edge', 'Reed beds', 'Mudflat', 'Willow swamp'],
+      desert: ['Red dunes', 'Dry wash', 'Salt flat', 'Rocky wadi'],
     },
-    genericNodeNames: ['Open trail', 'Quiet glade', 'Fresh tracks'],
+    genericNodeNames: ['Open trail', 'Quiet glade', 'Rocky outcrop', 'Shaded hollow'],
   },
   daylight: {
     totalHours: 12,
@@ -184,6 +185,7 @@ export const EXPEDITION_CONFIG = {
   encounter: {
     approachHours: 1,
     waitHours: [2, 3],
+    photoBatteryCost: 1,
     choicePoints: { approach: 3, photo: 2, wait: 4, handle: 3 },
     highSkittishWaitBonus: 1,
     tinyLengthMm: 30,
@@ -201,7 +203,7 @@ export const EXPEDITION_CONFIG = {
       approach: 'Approach slowly',
       photo: 'Distant photo',
       wait: 'Wait and observe',
-      handle: 'Gently yoink',
+      handle: 'Yoink it',
       leave: 'Leave it be',
     },
   },

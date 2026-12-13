@@ -184,4 +184,22 @@ describe('journey system', () => {
       Object.values(choice.effect as EventEffect).every((value) => typeof value === 'number'),
     )).toBe(true);
   });
+
+  it('keeps every journey reputation award explicit and limited to configured event choices', () => {
+    const reputationChoices = JOURNEY_EVENTS.flatMap((event) => event.choices
+      .filter((choice) => choice.effect.reputation !== undefined)
+      .map((choice) => [event.id, choice.label, choice.effect.reputation]));
+
+    expect(reputationChoices).toEqual([
+      ['lost-luggage', 'Continue with your backpack', 1],
+      ['local-guide', 'Hire the guide', 2],
+      ['local-guide', 'Thank them and continue together briefly', 1],
+      ['market', 'Save your funds and move on', 1],
+      ['customs', 'Present your permit and explain the visit', 2],
+      ['researcher', 'Exchange observations', 2],
+      ['researcher', 'Share a meal and compare notes', 3],
+      ['train-platform', 'Take the local connection', 1],
+      ['river-weather', 'Join the next guided crossing', 1],
+    ]);
+  });
 });

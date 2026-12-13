@@ -16,7 +16,8 @@ import {
   resolveWeatherChoice,
 } from './data/expedition-system';
 import { EXPEDITION_CONFIG } from './data/expedition-data';
-import { formatEffectSummary } from './data/effect-format';
+import { formatCount, formatEffectSummary } from './data/effect-format';
+import { daylightHoursRemaining, fieldTimeIcon, FieldTimeIcon } from './data/field-time';
 import {
   DayResourcesUsed,
   Destination,
@@ -30,6 +31,7 @@ import {
   TrailNode,
 } from './data/game.models';
 import { GameSaveService } from './data/game-save.service';
+import { createTrailMapLayout, TrailMapNodeView } from './data/trail-map';
 import { PUBLISHING_CONFIG } from './data/publishing-data';
 import {
   calculatePaperRewards,
@@ -98,6 +100,40 @@ export class App {
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
   protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
+  protected readonly instituteProgress = computed(() => {
+    const save = this.save();
+    const latestNote = Object.values(save.fieldNotes).sort((left, right) => right.lastResearchedDay - left.lastResearchedDay)[0];
+    const lastPaper = save.papers.at(-1);
+    const paperNote = lastPaper ? save.fieldNotes[String(lastPaper.animals[0]?.animalId)] : undefined;
+    const destinationId = this.currentTrip()?.destinationId ?? latestNote?.destinationId ?? paperNote?.destinationId;
+    const destinationName = this.destinations.find((destination) => destination.id === destinationId)?.name ?? 'the field';
+    if (save.papers.length > 0) {
+      return {
+        heading: 'Welcome back to Vienna.',
+        body: `You have published ${formatCount(save.papers.length, 'paper')}. Your most recent field notes come from ${destinationName}.`,
+        prompt: `Your most recent field notes are from ${destinationName}.`,
+      };
+    }
+    if (this.fieldNoteCount() > 0) {
+      return {
+        heading: 'Your field notes are back in Vienna.',
+        body: `Field notes from ${destinationName} are ready to review and shape into a paper.`,
+        prompt: `Your unpublished field notes from ${destinationName} are waiting at the institute.`,
+      };
+    }
+    if (save.day > 1 || this.currentTrip()) {
+      return {
+        heading: 'Welcome back to Vienna.',
+        body: `Your last field visit was to ${destinationName}. You can plan another expedition whenever you are ready.`,
+        prompt: `Your last field visit reached ${destinationName}.`,
+      };
+    }
+    return {
+      heading: 'Welcome to Vienna.',
+      body: 'The institute is ready for its first field visit.',
+      prompt: 'A first expedition can begin whenever you are ready.',
+    };
+  });
   protected readonly paperCandidates = computed(() => Object.values(this.save().fieldNotes)
     .map((note) => ({
       note,
@@ -163,8 +199,18 @@ export class App {
   });
   protected readonly availableTrailNodes = computed(() => {
     const expedition = this.currentFieldDay();
-    return expedition?.status === 'active' ? nextTrailNodes(expedition) : [];
+    return expedition?.status === 'active' && !expedition.pendingEncounter && !expedition.pendingWeather
+      ? nextTrailNodes(expedition)
+      : [];
   });
+  protected readonly trailMapLayout = computed(() => {
+    const expedition = this.currentFieldDay();
+    return expedition
+      ? createTrailMapLayout(expedition, this.availableTrailNodes().map((node) => node.id))
+      : null;
+  });
+  protected readonly selectedEncounterChoice = signal<'approach' | 'photo' | 'wait' | 'handle' | 'leave' | null>(null);
+  protected readonly showTrailLegend = signal(false);
   protected readonly currentFieldDayPart = computed(() => {
     const expedition = this.currentFieldDay();
     return expedition ? currentDayPart(expedition.hoursRemaining) : 'morning';
@@ -278,6 +324,93 @@ export class App {
     }
     const result = resolveFieldEncounter(journey, animal, choiceId, this.save().day, this.save().reputation);
     this.applyFieldTransition(result.transition, result.outcome.effects.reputation ?? 0);
+    this.selectedEncounterChoice.set(null);
+  }
+
+  protected selectEncounterChoice(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): void {
+    if (this.encounterChoices().some((choice) => choice.id === choiceId && choice.enabled)) {
+      this.selectedEncounterChoice.set(choiceId);
+    }
+  }
+
+  protected observeSelectedEncounter(): void {
+    const choiceId = this.selectedEncounterChoice();
+    if (choiceId) this.chooseEncounterAction(choiceId);
+  }
+
+  protected encounterChoiceCost(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): string {
+    const energy = EXPEDITION_CONFIG.energy;
+    const encounter = EXPEDITION_CONFIG.encounter;
+    switch (choiceId) {
+      case 'approach':
+        return `${formatCount(encounter.approachHours, 'hour')} · ${formatCount(energy.approachCost, 'energy point', 'energy points')}`;
+      case 'photo':
+        return formatCount(encounter.photoBatteryCost, 'battery', 'batteries');
+      case 'wait':
+        return `${encounter.waitHours[0]}–${encounter.waitHours[1]} hours · ${formatCount(energy.waitCost, 'energy point', 'energy points')}`;
+      case 'handle':
+        return formatCount(energy.handlingCost, 'energy point', 'energy points');
+      case 'leave':
+        return 'No cost';
+    }
+  }
+
+  protected encounterChoiceDescription(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): string {
+    switch (choiceId) {
+      case 'approach': return 'Move closer to observe from a short distance.';
+      case 'photo': return 'Take a photograph from a respectful distance.';
+      case 'wait': return 'Stay still and watch quietly.';
+      case 'handle': return 'Handle the animal with care.';
+      case 'leave': return 'Step away without disturbing it.';
+    }
+  }
+
+  protected encounterIconId(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): string {
+    return `#icon-${choiceId}`;
+  }
+
+  protected trailIconId(type: TrailNode['type']): string {
+    switch (type) {
+      case 'trailhead': return '#icon-trailhead';
+      case 'return': return '#icon-camp';
+      case 'encounter': return '#icon-animal';
+      case 'field-sign': return '#icon-field-sign';
+      case 'rest': return '#icon-rest';
+      case 'weather': return '#icon-weather';
+      case 'mishap': return '#icon-rocky-ground';
+      case 'quiet-spot': return '#icon-quiet-spot';
+    }
+    return '#icon-field-sign';
+  }
+
+  protected timeIconId(): string {
+    const icon: FieldTimeIcon = fieldTimeIcon(this.currentFieldDayPart());
+    return `#icon-time-${icon}`;
+  }
+
+  protected daylightHoursLeft(expedition: FieldExpedition): number {
+    return daylightHoursRemaining(expedition.hoursRemaining);
+  }
+
+  protected selectTrailMapNode(node: TrailMapNodeView): void {
+    if (node.state === 'reachable' && this.isTrailNodeAvailable(node.node.id)) {
+      this.chooseTrailNode(node.node.id);
+    }
+  }
+
+  protected handleTrailMapNodeKeydown(event: KeyboardEvent, node: TrailMapNodeView): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.selectTrailMapNode(node);
+    }
+  }
+
+  protected toggleTrailLegend(): void {
+    this.showTrailLegend.update((isOpen) => !isOpen);
+  }
+
+  protected formatCount(count: number, singular: string, plural?: string): string {
+    return formatCount(count, singular, plural);
   }
 
   protected chooseWeatherAction(choiceId: string): void {
@@ -293,16 +426,6 @@ export class App {
     return this.availableTrailNodes().some((node) => node.id === nodeId);
   }
 
-  protected connectedNodeLabels(node: TrailNode): string {
-    const expedition = this.currentFieldDay();
-    if (!expedition) {
-      return '';
-    }
-    const allNodes = [...expedition.trail.rows.flat(), expedition.trail.backToCamp];
-    return node.connectsTo
-      .map((id) => allNodes.find((item) => item.id === id)?.label ?? id)
-      .join(' or ');
-  }
 
   protected catalogueAnimalName(entry: CatalogueEntry): string {
     return entry.animal?.commonName ?? `Animal #${entry.note.animalId}`;
@@ -380,18 +503,6 @@ export class App {
 
   protected setCatalogueSort(value: string): void {
     this.catalogueSort.set(value === 'recent' ? 'recent' : 'name');
-  }
-
-  protected trailNodeDescription(node: TrailNode): string {
-    return node.type === 'return' || node.type === 'trailhead' ? '' : EXPEDITION_CONFIG.nodes[node.type].description;
-  }
-
-  protected currentTrailPositionLabel(expedition: FieldExpedition): string {
-    if (expedition.currentNodeId === expedition.trail.startNode.id) {
-      return expedition.trail.startNode.label;
-    }
-    return [...expedition.trail.rows.flat(), expedition.trail.backToCamp]
-      .find((node) => node.id === expedition.currentNodeId)?.label ?? 'Trail';
   }
 
   protected animalName(animalId: number): string {

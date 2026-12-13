@@ -76,7 +76,7 @@ describe('game save persistence', () => {
     });
 
     expect(readGameSave(storage)).toMatchObject({
-      schemaVersion: 4,
+      schemaVersion: 5,
       budget: 1730,
       reputation: 68,
       day: 9,
@@ -87,7 +87,7 @@ describe('game save persistence', () => {
       papers: [],
       grantsEarned: 0,
     });
-    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(4);
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(5);
   });
 
   it('migrates a version 2 journey without losing resources or its pending event', () => {
@@ -105,7 +105,7 @@ describe('game save persistence', () => {
     });
 
     expect(readGameSave(storage)).toMatchObject({
-      schemaVersion: 4,
+      schemaVersion: 5,
       budget: 1730,
       reputation: 31,
       day: 9,
@@ -118,7 +118,7 @@ describe('game save persistence', () => {
     });
   });
 
-  it('migrates a version 3 save to version 4 without losing its expedition or field notes', () => {
+  it('migrates a version 3 save to version 5 without losing its expedition or field notes', () => {
     const storage = new MemorySaveStorage();
     const baseCamp = {
       ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
@@ -149,7 +149,7 @@ describe('game save persistence', () => {
 
     const migrated = readGameSave(storage);
     expect(migrated).toMatchObject({
-      schemaVersion: 4,
+      schemaVersion: 5,
       budget: 1730,
       reputation: 31,
       day: 12,
@@ -171,7 +171,55 @@ describe('game save persistence', () => {
         },
       },
     });
-    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(4);
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(5);
+  });
+
+  it('migrates a version 4 field day with its route and canonical handling label', () => {
+    const storage = new MemorySaveStorage();
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const journey = createFieldDay(baseCamp, 12, 731);
+    const expedition = journey.expedition!;
+    const currentNode = expedition.trail.rows[0][0];
+    const { visitedNodeIds: _visitedNodeIds, ...legacyExpedition } = expedition;
+    const versionFourJourney = {
+      ...journey,
+      expedition: {
+        ...legacyExpedition,
+        currentNodeId: currentNode.id,
+        currentRow: currentNode.row,
+        choicesMade: ['Gently yoink'],
+      },
+    };
+    storage.value = JSON.stringify({
+      ...createInitialSave(),
+      schemaVersion: 4,
+      day: 12,
+      journey: versionFourJourney,
+      fieldNotes: {
+        '33': {
+          animalId: 33,
+          points: 1,
+          level: 'sighted',
+          firstDayMet: 12,
+          lastResearchedDay: 12,
+          destinationId: 'amazon',
+          methods: ['Gently yoink'],
+          publishedLevel: null,
+        },
+      },
+    });
+
+    const migrated = readGameSave(storage);
+
+    expect(migrated.schemaVersion).toBe(5);
+    expect(migrated.journey?.expedition?.visitedNodeIds).toEqual([expedition.trail.startNode.id, currentNode.id]);
+    expect(migrated.journey?.expedition?.choicesMade).toEqual(['Yoink it']);
+    expect(migrated.fieldNotes['33']?.methods).toEqual(['Yoink it']);
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(5);
   });
 
   it('persists a pending event and random state so an in-progress trip resumes unchanged', () => {

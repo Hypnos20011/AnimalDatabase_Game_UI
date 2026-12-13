@@ -131,6 +131,7 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
   const rowCount = hasHeadlamp ? EXPEDITION_CONFIG.trail.rowCount : EXPEDITION_CONFIG.trail.rowCount - 1;
   const nodeNames = trailNodeNames(habitatTypes);
   const rows: TrailNode[][] = [];
+  let nodeNameIndex = 0;
 
   for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
     const sizeDraw = randomIndex(randomState, EXPEDITION_CONFIG.trail.maxNodesPerRow - EXPEDITION_CONFIG.trail.minNodesPerRow + 1);
@@ -143,7 +144,7 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
       row.push({
         id: `row-${rowIndex}-node-${nodeIndex}`,
         type: typeDraw.type,
-        label: nodeLabel(typeDraw.type, nodeNames[(rowIndex + nodeIndex) % nodeNames.length]),
+        label: nodeLabel(typeDraw.type, nodeNames[nodeNameIndex++ % nodeNames.length]),
         row: rowIndex,
         phase: nodePhase(rowIndex, hasHeadlamp),
         connectsTo: [],
@@ -311,7 +312,7 @@ export function getEncounterChoices(animal: GameAnimal, context: EncounterContex
       id: 'handle',
       label: EXPEDITION_CONFIG.encounter.choiceLabels.handle,
       enabled: mayHandle,
-      reason: mayHandle ? null : 'This animal should not be handled',
+      reason: mayHandle ? null : 'Not safe to handle',
     },
     {
       id: 'leave',
@@ -423,7 +424,7 @@ export function resolveEncounterChoice(
   const result = applyEncounterEffects(
     context,
     energyChange,
-    choice === 'photo' ? -1 : 0,
+    choice === 'photo' ? -EXPEDITION_CONFIG.encounter.photoBatteryCost : 0,
     -hoursCost,
     choice === 'leave' ? 1 : 0,
     points,
@@ -490,6 +491,7 @@ export function createFieldDay(journey: JourneyState, day: number, seed: number,
     trail: { startNode: trail.startNode, rows: trail.rows, backToCamp: trail.backToCamp },
     currentNodeId: trail.startNode.id,
     currentRow: -1,
+    visitedNodeIds: [trail.startNode.id],
     hoursRemaining: EXPEDITION_CONFIG.daylight.totalHours,
     energy: Math.min(EXPEDITION_CONFIG.energy.maximum, journey.energy),
     batteries: Math.max(0, journey.batteries),
@@ -626,6 +628,7 @@ export function enterTrailNode(journey: JourneyState, nodeId: string, pool: Game
     ...expedition,
     currentNodeId: node.id,
     currentRow: node.row,
+    visitedNodeIds: [...expedition.visitedNodeIds, node.id],
     hoursRemaining,
     energy,
     resourcesUsed: {

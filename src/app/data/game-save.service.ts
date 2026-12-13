@@ -1,12 +1,12 @@
 import { Injectable, signal } from '@angular/core';
-import { FieldExpedition, FieldNote, JourneyState, ResearchLevel, ResearchPaper, TrailNode } from './game.models';
+import { ExpeditionTrail, FieldExpedition, FieldNote, JourneyState, ResearchLevel, ResearchPaper, TrailNode } from './game.models';
 import { PUBLISHING_CONFIG } from './publishing-data';
 
 export const SAVE_KEY = 'rexp.save.v1';
-export const SAVE_SCHEMA_VERSION = 4;
+export const SAVE_SCHEMA_VERSION = 5;
 
 export interface GameSave {
-  schemaVersion: 4;
+  schemaVersion: 5;
   instituteName: string;
   budget: number;
   reputation: number;
@@ -84,7 +84,7 @@ const isTrailNode = (value: unknown): value is TrailNode => {
     && node['connectsTo'].every((id) => typeof id === 'string');
 };
 
-const isFieldExpedition = (value: unknown): value is FieldExpedition => {
+const isFieldExpedition = (value: unknown, allowMissingVisitedNodeIds = false): value is FieldExpedition => {
   if (typeof value !== 'object' || value === null) return false;
   const expedition = value as Record<string, unknown>;
   const trail = expedition['trail'];
@@ -100,6 +100,8 @@ const isFieldExpedition = (value: unknown): value is FieldExpedition => {
     && isTrailNode((trail as Record<string, unknown>)['backToCamp'])
     && typeof expedition['currentNodeId'] === 'string'
     && typeof expedition['currentRow'] === 'number' && Number.isSafeInteger(expedition['currentRow'])
+    && (allowMissingVisitedNodeIds || (Array.isArray(expedition['visitedNodeIds'])
+      && expedition['visitedNodeIds'].every((id) => typeof id === 'string')))
     && isValidResource(expedition['hoursRemaining'])
     && isValidResource(expedition['energy'])
     && isValidResource(expedition['batteries'])
@@ -121,8 +123,8 @@ const isFieldExpedition = (value: unknown): value is FieldExpedition => {
     && (expedition['summary'] === null || typeof expedition['summary'] === 'object');
 };
 
-const isJourneyState = (value: unknown): value is JourneyState => isLegacyJourneyState(value)
-  && (value.expedition === null || isFieldExpedition(value.expedition));
+const isJourneyState = (value: unknown, allowMissingVisitedNodeIds = false): value is JourneyState => isLegacyJourneyState(value)
+  && (value.expedition === null || isFieldExpedition(value.expedition, allowMissingVisitedNodeIds));
 
 const isResearchLevel = (value: unknown): value is ResearchLevel =>
   PUBLISHING_CONFIG.levelOrder.includes(value as ResearchLevel);
@@ -179,13 +181,13 @@ const isResearchPaper = (value: unknown): value is ResearchPaper => {
     && Number.isSafeInteger(paper['reputation']);
 };
 
-const isGameSave = (value: unknown): value is GameSave => {
+const isGameSave = (value: unknown, allowMissingVisitedNodeIds = false): value is GameSave => {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
 
   const save = value as Record<string, unknown>;
-  return save['schemaVersion'] === SAVE_SCHEMA_VERSION
+  return save['schemaVersion'] === (allowMissingVisitedNodeIds ? 4 : SAVE_SCHEMA_VERSION)
     && typeof save['instituteName'] === 'string'
     && typeof save['budget'] === 'number'
     && Number.isFinite(save['budget'])
@@ -201,12 +203,64 @@ const isGameSave = (value: unknown): value is GameSave => {
     && save['documentedAnimalIds'].every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
     && Array.isArray(save['ownedGearIds'])
     && save['ownedGearIds'].every((id) => typeof id === 'string')
-    && (save['journey'] === null || isJourneyState(save['journey']))
+    && (save['journey'] === null || isJourneyState(save['journey'], allowMissingVisitedNodeIds))
     && typeof save['fieldNotes'] === 'object'
     && save['fieldNotes'] !== null
     && Object.entries(save['fieldNotes'] as Record<string, unknown>).every(([key, note]) => isFieldNote(note, key))
     && Array.isArray(save['papers']) && save['papers'].every(isResearchPaper)
     && isValidResource(save['grantsEarned']) && Number.isSafeInteger(save['grantsEarned']);
+};
+
+const canonicalMethod = (method: string): string => method === 'Gently yoink' ? 'Yoink it' : method;
+
+const trailPathToNode = (trail: ExpeditionTrail, destinationId: string): string[] => {
+  const nodes = [trail.startNode, ...trail.rows.flat(), trail.backToCamp];
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const findPath = (nodeId: string, visited: Set<string>): string[] | null => {
+    if (nodeId === destinationId) return [nodeId];
+    if (visited.has(nodeId)) return null;
+    const node = nodesById.get(nodeId);
+    if (!node) return null;
+    const nextVisited = new Set(visited).add(nodeId);
+    for (const nextId of node.connectsTo) {
+      const path = findPath(nextId, nextVisited);
+      if (path) return [nodeId, ...path];
+    }
+    return null;
+  };
+  return findPath(trail.startNode.id, new Set()) ?? [trail.startNode.id];
+};
+
+const upgradeJourney = (journey: JourneyState | null): JourneyState | null => {
+  if (!journey?.expedition) return journey;
+  const expedition = journey.expedition as FieldExpedition & { visitedNodeIds?: string[] };
+  const summary = expedition.summary
+    ? { ...expedition.summary, choicesMade: expedition.summary.choicesMade.map(canonicalMethod) }
+    : null;
+  return {
+    ...journey,
+    expedition: {
+      ...expedition,
+      visitedNodeIds: expedition.visitedNodeIds ?? trailPathToNode(expedition.trail, expedition.currentNodeId),
+      choicesMade: expedition.choicesMade.map(canonicalMethod),
+      summary,
+    },
+  };
+};
+
+const normalizeSavedMethodLabels = (save: GameSave): GameSave => {
+  const hasLegacyLabel = Object.values(save.fieldNotes).some((note) => note.methods.includes('Gently yoink'))
+    || save.journey?.expedition?.choicesMade.includes('Gently yoink') === true
+    || save.journey?.expedition?.summary?.choicesMade.includes('Gently yoink') === true;
+  if (!hasLegacyLabel) return save;
+  return {
+    ...save,
+    fieldNotes: Object.fromEntries(Object.entries(save.fieldNotes).map(([id, note]) => [id, {
+      ...note,
+      methods: note.methods.map(canonicalMethod),
+    }])),
+    journey: upgradeJourney(save.journey),
+  };
 };
 
 const migrateLegacySave = (value: unknown): GameSave | null => {
@@ -215,6 +269,15 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
   }
   const save = value as Record<string, unknown>;
   const version = Number(save['schemaVersion']);
+  if (version === 4) {
+    if (!isGameSave(value, true)) return null;
+    const previousSave = value as GameSave;
+    return normalizeSavedMethodLabels({
+      ...previousSave,
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      journey: upgradeJourney(previousSave.journey),
+    });
+  }
   if (![1, 2, 3].includes(version)
     || typeof save['instituteName'] !== 'string'
     || !isValidResource(save['budget'])
@@ -232,14 +295,14 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
       || (save['journey'] !== null && !isLegacyJourneyState(save['journey']))))) {
     return null;
   }
-  if (version === 3 && ((save['journey'] !== null && !isJourneyState(save['journey']))
+  if (version === 3 && ((save['journey'] !== null && !isJourneyState(save['journey'], true))
     || typeof save['fieldNotes'] !== 'object'
     || save['fieldNotes'] === null
     || !Object.entries(save['fieldNotes'] as Record<string, unknown>).every(([key, note]) => isLegacyFieldNote(note, key)))) {
     return null;
   }
   const journey = version === 3
-    ? save['journey'] as JourneyState | null
+    ? upgradeJourney(save['journey'] as JourneyState | null)
     : version === 2 && save['journey'] !== null
       ? { ...save['journey'] as JourneyState, expedition: null }
       : null;
@@ -251,10 +314,10 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     firstDayMet: note['firstDayMet'] as number,
     lastResearchedDay: note['firstDayMet'] as number,
     destinationId: note['destinationId'] as string,
-    methods: note['methods'] as string[],
+    methods: (note['methods'] as string[]).map(canonicalMethod),
     publishedLevel: null,
   }]));
-  return {
+  return normalizeSavedMethodLabels({
     schemaVersion: SAVE_SCHEMA_VERSION,
     instituteName: save['instituteName'],
     budget: save['budget'],
@@ -266,7 +329,7 @@ const migrateLegacySave = (value: unknown): GameSave | null => {
     fieldNotes,
     papers: [],
     grantsEarned: 0,
-  };
+  });
 };
 
 export function writeGameSave(storage: SaveStorage, save: GameSave): void {
@@ -289,7 +352,9 @@ export function readGameSave(storage: SaveStorage): GameSave {
     if (saved !== null) {
       const parsed: unknown = JSON.parse(saved);
       if (isGameSave(parsed)) {
-        return parsed;
+        const normalized = normalizeSavedMethodLabels(parsed);
+        if (normalized !== parsed) writeGameSave(storage, normalized);
+        return normalized;
       }
       const migrated = migrateLegacySave(parsed);
       if (migrated) {
