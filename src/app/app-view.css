@@ -2099,6 +2099,22 @@
   object-fit: cover;
 }
 
+.thumbnail-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+}
+
+.thumbnail-placeholder svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
 .catalogue-animal-title {
   display: grid;
   min-width: 0;

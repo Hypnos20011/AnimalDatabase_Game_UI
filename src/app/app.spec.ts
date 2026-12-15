@@ -24,10 +24,10 @@ const fieldNote = (animalId: number, level: FieldNote['level'], publishedLevel: 
   publishedLevel,
 });
 
-async function initializeApp() {
+async function initializeApp(records: typeof animalRecords = animalRecords) {
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
-  TestBed.inject(HttpTestingController).expectOne('/api/animals').flush(animalRecords);
+  TestBed.inject(HttpTestingController).expectOne('/api/animals').flush(records);
   await fixture.whenStable();
   fixture.detectChanges();
   return fixture;
@@ -371,5 +371,19 @@ describe('App', () => {
     expect(compiled.querySelector('.empty-catalogue')?.textContent).toContain('Plan a trip on the world map');
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(0);
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('Papers published');
+  });
+
+  it('uses the SVG photo icon when a catalogue record has no thumbnail', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: { '33': fieldNote(33, 'sighted') },
+    }));
+    const records = [{ ...animalRecords[0], thumbnailUrl: null }] as unknown as typeof animalRecords;
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.thumbnail-placeholder svg use')?.getAttribute('href')).toBe('#icon-photo');
   });
 });

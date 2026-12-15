@@ -523,7 +523,7 @@
                     @if (entry.animal?.thumbnailUrl) {
                       <img class="catalogue-thumbnail" [src]="entry.animal?.thumbnailUrl" [alt]="entry.animal?.commonName ?? ''" loading="lazy" />
                     } @else {
-                      <div class="catalogue-thumbnail thumbnail-placeholder" aria-hidden="true">◉</div>
+                      <div class="catalogue-thumbnail thumbnail-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-photo"></use></svg></div>
                     }
                     <div class="catalogue-animal-title">
                       <h2>{{ catalogueAnimalName(entry) }}</h2>
