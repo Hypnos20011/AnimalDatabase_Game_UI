@@ -79,6 +79,25 @@ describe('game data', () => {
     expect(animalsForDestination(animals, DESTINATIONS[5]).map((animal) => animal.id)).toEqual([2, 3]);
   });
 
+  it('matches the live handleable blotched blue-tongued skink in the Australian Outback', () => {
+    const skink = normalizeGameAnimal({
+      id: 367,
+      commonName: 'Blotched blue-tongued skink',
+      scientificName: 'Tiliqua nigrolutea',
+      rangeAreas: ['oceania'],
+      habitatTypes: ['scrubland'],
+      dangerLevel: 'Harmless',
+      activityPattern: 'Diurnal',
+      handlingOk: true,
+    });
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback');
+
+    expect(skink).not.toBeNull();
+    expect(outback).toBeDefined();
+    if (!skink || !outback) return;
+    expect(animalsForDestination([skink], outback)).toEqual([skink]);
+  });
+
   it('matches a Pacific Ocean whale only at destinations with ocean habitats', () => {
     const whale = normalizeGameAnimal({ id: 1, commonName: 'Pacific whale', rangeAreas: ['Pacific Ocean'], habitatTypes: ['ocean'] });
     expect(whale).not.toBeNull();
@@ -146,7 +165,7 @@ describe('game data', () => {
       ['borneo', ['tropical rainforest', 'forest', 'wetland', 'freshwater']],
       ['great-barrier-reef', ['ocean']],
       ['galapagos', ['ocean', 'forest', 'grassland', 'desert']],
-      ['australian-outback', ['desert', 'grassland']],
+      ['australian-outback', ['desert', 'grassland', 'scrubland']],
       ['scottish-highlands', ['mountains', 'forest', 'freshwater']],
       ['east-african-savanna', ['savanna', 'grassland', 'freshwater']],
     ]);
