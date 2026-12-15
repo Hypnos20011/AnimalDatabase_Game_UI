@@ -49,6 +49,16 @@
   color: var(--color-accent);
 }
 
+.stat-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
 .stat-label {
   max-width: calc(100% - 2.5rem);
   margin-bottom: var(--space-3);
@@ -1488,6 +1498,14 @@
   color: var(--color-accent);
 }
 
+.trail-map-node.is-current .trail-map-node-marker {
+  fill: var(--color-accent);
+}
+
+.trail-map-node.is-current .trail-map-node-icon {
+  color: var(--color-on-accent);
+}
+
 .trail-map-node.is-current .trail-map-node-halo {
   fill: var(--color-accent-soft);
   stroke: var(--color-accent);
@@ -2154,6 +2172,11 @@
   .expedition-layout {
     grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.8fr);
     grid-template-areas: 'trail side';
+  }
+
+  .expedition-layout:has(> .expedition-side-panel:empty) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'trail';
   }
 
   .expedition-side-panel {

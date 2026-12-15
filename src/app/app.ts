@@ -693,6 +693,20 @@ export class App {
   protected resetGame(): void {
     if (window.confirm('Start a new game? Your current institute save will be reset.')) {
       this.gameSave.reset();
+      this.selectedDestinationId.set('amazon');
+      this.selectedGearIds.set([]);
+      this.foodCount.set(5);
+      this.batteryCount.set(2);
+      this.permitSelected.set(false);
+      this.selectedPaperAnimalIds.set([]);
+      this.paperResult.set(null);
+      this.catalogueSearch.set('');
+      this.catalogueLevelFilter.set('all');
+      this.cataloguePublicationFilter.set('all');
+      this.catalogueDestinationFilter.set('all');
+      this.catalogueSort.set('name');
+      this.selectedEncounterChoice.set(null);
+      this.showTrailLegend.set(false);
       this.activeView.set('hub');
     }
   }

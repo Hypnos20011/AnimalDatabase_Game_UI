@@ -56,6 +56,8 @@ describe('App', () => {
     expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
     expect(compiled.querySelector('.feature-copy h2')?.textContent).toContain('Welcome to Vienna.');
     expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('A first expedition can begin whenever you are ready.');
+    expect(Array.from(compiled.querySelectorAll('.stat-icon svg use'), (icon) => icon.getAttribute('href')))
+      .toEqual(['#icon-budget', '#icon-reputation', '#icon-calendar']);
   });
 
   it('welcomes field notes back to Vienna before the first paper is published', async () => {
@@ -101,6 +103,38 @@ describe('App', () => {
     });
     expect(compiled.querySelector('.paper-result-card')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.paper-animal-option')?.textContent).toContain('No new findings since your last paper');
+  });
+
+  it('clears the previous paper result when starting a new game', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: { '33': fieldNote(33, 'sighted') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const checkbox = compiled.querySelector('.paper-animal-option input') as HTMLInputElement;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    (compiled.querySelector('.paper-preview-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.paper-result-card')).not.toBeNull();
+
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      (compiled.querySelector('.hub-footer button') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.paper-result-card')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400,
+      day: 1,
+      papers: [],
+    });
   });
 
   it('keeps already published research out of the paper selection and shows the no-new-findings reason', async () => {
@@ -194,6 +228,7 @@ describe('App', () => {
     });
     expect(compiled.textContent).toContain('Acacia shade');
     expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('aria-current')).toBe('step');
+    expect(compiled.querySelector('.expedition-layout:has(> .expedition-side-panel:empty)')).not.toBeNull();
     expect(Array.from(compiled.querySelectorAll('.trail-map-node[role="button"]'))
       .map((node) => node.getAttribute('data-node-id')).sort())
       .toEqual([...trail.startNode.connectsTo].sort());
