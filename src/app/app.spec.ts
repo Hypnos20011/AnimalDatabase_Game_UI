@@ -62,6 +62,24 @@ describe('App', () => {
       .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
   });
 
+  it('uses relative map assets and a same-tab link back to the main site', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const backLink = compiled.querySelector('.back-link');
+
+    expect(compiled.querySelector('.map-feature-art img')?.getAttribute('src')).toBe('assets/maps/world.svg');
+    expect(backLink?.getAttribute('href')).toBe('/');
+    expect(backLink?.hasAttribute('target')).toBe(false);
+    expect(backLink?.hasAttribute('rel')).toBe(false);
+    expect(backLink?.querySelector('.back-link-full')?.textContent).toBe('Back to Unusual Animals');
+    expect(backLink?.querySelector('.back-link-mobile')?.textContent).toBe('Back');
+
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.map-canvas img')?.getAttribute('src')).toBe('assets/maps/world.svg');
+  });
+
   it('uses an SVG line icon for the trip-plan back control', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
