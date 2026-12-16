@@ -24,10 +24,10 @@ const fieldNote = (animalId: number, level: FieldNote['level'], publishedLevel: 
   publishedLevel,
 });
 
-async function initializeApp() {
+async function initializeApp(records: typeof animalRecords = animalRecords) {
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
-  TestBed.inject(HttpTestingController).expectOne('/api/animals').flush(animalRecords);
+  TestBed.inject(HttpTestingController).expectOne('/api/animals').flush(records);
   await fixture.whenStable();
   fixture.detectChanges();
   return fixture;
@@ -54,6 +54,51 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toContain('Welcome to Vienna.');
+    expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('A first expedition can begin whenever you are ready.');
+    expect(Array.from(compiled.querySelectorAll('.stat-icon svg use'), (icon) => icon.getAttribute('href')))
+      .toEqual(['#icon-budget', '#icon-reputation', '#icon-calendar']);
+    expect(Array.from(compiled.querySelectorAll('.btn .inline-icon use'), (icon) => icon.getAttribute('href')))
+      .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
+  });
+
+  it('uses an SVG line icon for the trip-plan back control', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.plan-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.section-head .btn-secondary .inline-icon use')?.getAttribute('href'))
+      .toBe('#icon-arrow-left');
+  });
+
+  it('welcomes field notes back to Vienna before the first paper is published', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      fieldNotes: { '33': fieldNote(33, 'sighted', null, 8) },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toContain('Your field notes are back in Vienna.');
+    expect(compiled.querySelector('.feature-copy p')?.textContent).toContain('Amazon Rainforest');
+    expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('unpublished field notes');
+  });
+
+  it('uses a separate institute briefing heading after a paper is published', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' }] }],
+      fieldNotes: { '33': fieldNote(33, 'studied', 'studied') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toBe('Welcome back to Vienna.');
+    expect(compiled.querySelector('.briefing-card h2')?.textContent).toBe('Research milestones');
   });
 
   it('previews and publishes a paper once, persisting its grant and published research level', async () => {
@@ -85,6 +130,38 @@ describe('App', () => {
     });
     expect(compiled.querySelector('.paper-result-card')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.paper-animal-option')?.textContent).toContain('No new findings since your last paper');
+  });
+
+  it('clears the previous paper result when starting a new game', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: { '33': fieldNote(33, 'sighted') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const checkbox = compiled.querySelector('.paper-animal-option input') as HTMLInputElement;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    (compiled.querySelector('.paper-preview-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.paper-result-card')).not.toBeNull();
+
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      (compiled.querySelector('.hub-footer button') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.paper-result-card')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400,
+      day: 1,
+      papers: [],
+    });
   });
 
   it('keeps already published research out of the paper selection and shows the no-new-findings reason', async () => {
@@ -156,7 +233,7 @@ describe('App', () => {
     expect(compiled.textContent).not.toContain('Not connected from here');
   });
 
-  it('renders every row and node from the generated field trail', async () => {
+  it('renders every graph node and connection in the expedition route map', async () => {
     const baseCamp = {
       ...createOutboundJourney(DESTINATIONS[7], ['headlamp'], 3, 2, 123),
       stage: 'basecamp' as const,
@@ -167,16 +244,72 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    const renderedRows = compiled.querySelectorAll('.trail-row');
-    expect(renderedRows).toHaveLength(fieldDay.expedition!.trail.rows.length);
-    fieldDay.expedition!.trail.rows.forEach((row, index) => {
-      expect(renderedRows[index].querySelector('.trail-row-heading')?.textContent).toContain(`Trail row ${index + 1}`);
-      expect(renderedRows[index].querySelectorAll('.trail-node-card')).toHaveLength(row.length);
+    const trail = fieldDay.expedition!.trail;
+    const graphNodes = [trail.startNode, ...trail.rows.flat(), trail.backToCamp];
+    const graphEdges = graphNodes.reduce((count, node) => count + node.connectsTo.length, 0);
+    const renderedNodes = compiled.querySelectorAll('.trail-map-node');
+    expect(renderedNodes).toHaveLength(graphNodes.length);
+    expect(compiled.querySelectorAll('.trail-map-edge')).toHaveLength(graphEdges);
+    graphNodes.forEach((node) => {
+      expect(compiled.querySelector(`[data-node-id="${node.id}"]`)?.textContent).toContain(node.label);
     });
     expect(compiled.textContent).toContain('Acacia shade');
+    expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('aria-current')).toBe('step');
+    expect(compiled.querySelector('.expedition-layout:has(> .expedition-side-panel:empty)')).not.toBeNull();
+    expect(Array.from(compiled.querySelectorAll('.trail-map-node[role="button"]'))
+      .map((node) => node.getAttribute('data-node-id')).sort())
+      .toEqual([...trail.startNode.connectsTo].sort());
   });
 
-  it('places an open encounter in the current field panel and keeps unreachable nodes dimmed without text clutter', async () => {
+  it('distinguishes field hours remaining from daylight remaining', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'australian-outback')!;
+    const baseCamp = {
+      ...createOutboundJourney(destination, ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731, destination.habitatTypes);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, hoursRemaining: 2 } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.expedition-page .page-subtitle')?.textContent).toContain('2 field hours left');
+    expect(compiled.querySelector('.field-time-badge')?.textContent).toContain('0 h of daylight left');
+  });
+
+  it('toggles the trail icon legend and exposes its expanded state', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8, journey: fieldDay }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const legendButton = compiled.querySelector('.trail-map-legend-toggle') as HTMLButtonElement;
+
+    expect(legendButton.textContent).toContain('Legend');
+    expect(legendButton.querySelector('.trail-map-legend-icon')).not.toBeNull();
+    expect(legendButton.getAttribute('aria-expanded')).toBe('false');
+    expect(legendButton.querySelector('.trail-map-legend-chevron')?.classList.contains('is-open')).toBe(false);
+    expect(compiled.querySelector('.trail-map-legend')).toBeNull();
+    legendButton.click();
+    fixture.detectChanges();
+    expect(legendButton.getAttribute('aria-expanded')).toBe('true');
+    expect(legendButton.querySelector('.trail-map-legend-chevron')?.classList.contains('is-open')).toBe(true);
+    expect(compiled.querySelector('.trail-map-icon-legend')?.textContent).toContain('Animal nearby');
+    legendButton.click();
+    fixture.detectChanges();
+    expect(legendButton.getAttribute('aria-expanded')).toBe('false');
+    expect(compiled.querySelector('.trail-map-legend')).toBeNull();
+  });
+
+  it('keeps route selection locked during an encounter and reveals outcomes only after confirmation', async () => {
     const baseCamp = {
       ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
       stage: 'basecamp' as const,
@@ -192,9 +325,68 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.expedition-side-panel .encounter-card')?.textContent).toContain('Bonin petrel');
-    expect(compiled.querySelector('.trail-node-card.is-available')).not.toBeNull();
-    expect(compiled.querySelector('.trail-node-card:not(.is-current):not(.is-available)')).not.toBeNull();
+    expect(compiled.querySelector('.trail-map-node[role="button"]')).toBeNull();
+    expect(compiled.querySelectorAll('.field-choice-card').length).toBeGreaterThan(0);
+    expect(compiled.querySelector('.field-choice-card .choice-cost')?.getAttribute('aria-label')).toBe('1 hour · 8 energy points');
+    const confirmButton = compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement;
+    expect(confirmButton.disabled).toBe(true);
+    expect(compiled.querySelector('.field-outcome-card')).toBeNull();
     expect(compiled.textContent).not.toContain('Not connected from here');
+
+    const firstEnabledChoice = Array.from(compiled.querySelectorAll('.field-choice-card'))
+      .find((button) => !(button as HTMLButtonElement).disabled) as HTMLButtonElement;
+    firstEnabledChoice.click();
+    fixture.detectChanges();
+    expect(firstEnabledChoice.getAttribute('aria-pressed')).toBe('true');
+    expect(confirmButton.disabled).toBe(false);
+    expect(compiled.querySelector('.field-outcome-card')).toBeNull();
+    confirmButton.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
+
+  it('uses short encounter costs with accessible labels and mutes unsafe handling', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'australian-outback')!;
+    const baseCamp = {
+      ...createOutboundJourney(destination, ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731, destination.habitatTypes);
+    const animal = normalizeGameAnimal({ ...animalRecords[0], handlingOk: false });
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(compiled.querySelectorAll('.field-choice-card'));
+    const cardFor = (label: string): HTMLButtonElement => cards.find((card) =>
+      card.querySelector('.choice-copy strong')?.textContent?.trim() === label,
+    ) as HTMLButtonElement;
+    const costFor = (label: string): HTMLElement => cardFor(label).querySelector('.choice-cost') as HTMLElement;
+    const costLinesFor = (label: string): string[] =>
+      Array.from(costFor(label).querySelectorAll('span'), (line) => line.textContent?.trim() ?? '');
+
+    expect(costLinesFor('Approach slowly')).toEqual(['1 h', '8 energy']);
+    expect(costFor('Approach slowly').getAttribute('aria-label')).toBe('1 hour · 8 energy points');
+    expect(costLinesFor('Wait and observe')).toEqual(['2-3 h', '3 energy']);
+    expect(costFor('Wait and observe').getAttribute('aria-label')).toBe('2-3 hours · 3 energy points');
+    expect(costLinesFor('Distant photo')).toEqual(['1 battery']);
+    expect(costFor('Distant photo').getAttribute('aria-label')).toBe('1 battery');
+    expect(costLinesFor('Yoink it')).toEqual(['3 energy']);
+    expect(costFor('Yoink it').getAttribute('aria-label')).toBe('3 energy points');
+    expect(costLinesFor('Leave it be')).toEqual(['No cost']);
+    expect(costFor('Leave it be').getAttribute('aria-label')).toBe('No cost');
+
+    expect(cardFor('Yoink it').disabled).toBe(true);
+    expect(cardFor('Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+    expect(costFor('Yoink it').classList.contains('is-muted')).toBe(true);
+    expect(cardFor('Wait and observe').querySelector('.choice-icon-box')).not.toBeNull();
+    cardFor('Wait and observe').click();
+    fixture.detectChanges();
+    expect(cardFor('Wait and observe').classList.contains('is-selected')).toBe(true);
   });
 
   it('shows researched animals with searchable publication and destination details in the catalogue', async () => {
@@ -210,13 +402,15 @@ describe('App', () => {
     }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.feature-copy p')?.textContent)
+      .toContain(`You have published 1 paper. Your most recent field notes come from ${DESTINATIONS[0].name}.`);
     (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(2);
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('€340');
-    expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('14 / 100');
-    expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published throughSighted');
+    expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('14 reputation points');
+    expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published up toSighted');
     expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Unpublished');
     expect(compiled.querySelector('.research-level-badge')?.textContent).toBe('Fully documented');
     expect(Array.from(compiled.querySelectorAll('.catalogue-animal-link')).some((link) => link.getAttribute('href')?.endsWith('/animals/33'))).toBe(true);
@@ -271,5 +465,19 @@ describe('App', () => {
     expect(compiled.querySelector('.empty-catalogue')?.textContent).toContain('Plan a trip on the world map');
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(0);
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('Papers published');
+  });
+
+  it('uses the SVG photo icon when a catalogue record has no thumbnail', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: { '33': fieldNote(33, 'sighted') },
+    }));
+    const records = [{ ...animalRecords[0], thumbnailUrl: null }] as unknown as typeof animalRecords;
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.thumbnail-placeholder svg use')?.getAttribute('href')).toBe('#icon-photo');
   });
 });

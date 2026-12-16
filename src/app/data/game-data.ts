@@ -184,7 +184,7 @@ export const DESTINATIONS: Destination[] = [
     areaType: 'continent',
     mapX: 869,
     mapY: 317,
-    habitatTypes: ['desert', 'grassland'],
+    habitatTypes: ['desert', 'grassland', 'scrubland'],
     travelCost: 620,
     isIsland: false,
     returnCost: 215,

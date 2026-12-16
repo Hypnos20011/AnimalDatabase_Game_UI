@@ -99,11 +99,41 @@ function nodeLabel(type: FieldNodeType, flavourName?: string): string {
 
 function trailNodeNames(habitatTypes: readonly string[]): readonly string[] {
   const namesByHabitat = EXPEDITION_CONFIG.trail.nodeNamesByHabitat as Record<string, readonly string[]>;
-  for (const habitat of habitatTypes) {
-    const names = namesByHabitat[habitat.trim().toLocaleLowerCase('en')];
-    if (names?.length) return names;
-  }
-  return EXPEDITION_CONFIG.trail.genericNodeNames;
+  const names = [...new Set(habitatTypes.flatMap((habitat) =>
+    namesByHabitat[habitat.trim().toLocaleLowerCase('en')] ?? [],
+  ))];
+  return names.length > 0 ? names : EXPEDITION_CONFIG.trail.genericNodeNames;
+}
+
+function assignTrailNodeNames(rows: TrailNode[][], nodeNames: readonly string[]): void {
+  const routeLabelsByNode = new Map<string, Set<string>>();
+  let nodeNameIndex = 0;
+  rows.forEach((row, rowIndex) => {
+    const rowLabels = new Set<string>();
+    row.forEach((node) => {
+      const forbiddenLabels = new Set<string>();
+      if (rowIndex > 0) {
+        rows[rowIndex - 1]
+          .filter((parent) => parent.connectsTo.includes(node.id))
+          .forEach((parent) => routeLabelsByNode.get(parent.id)?.forEach((label) => forbiddenLabels.add(label)));
+      }
+      let selectedName: string | undefined;
+      for (let offset = 0; offset < nodeNames.length; offset += 1) {
+        const index = (nodeNameIndex + offset) % nodeNames.length;
+        const candidate = nodeNames[index];
+        if (!forbiddenLabels.has(candidate) && !rowLabels.has(candidate)) {
+          selectedName = candidate;
+          nodeNameIndex = (index + 1) % nodeNames.length;
+          break;
+        }
+      }
+      selectedName ??= nodeNames.find((name) => !rowLabels.has(name)) ?? nodeNames[nodeNameIndex];
+      node.label = node.type === 'trailhead' ? node.label : nodeLabel(node.type, selectedName);
+      rowLabels.add(node.label);
+      forbiddenLabels.add(node.label);
+      routeLabelsByNode.set(node.id, forbiddenLabels);
+    });
+  });
 }
 
 function nodePhase(row: number, hasHeadlamp: boolean): DayPart {
@@ -143,7 +173,7 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
       row.push({
         id: `row-${rowIndex}-node-${nodeIndex}`,
         type: typeDraw.type,
-        label: nodeLabel(typeDraw.type, nodeNames[(rowIndex + nodeIndex) % nodeNames.length]),
+        label: nodeLabel(typeDraw.type),
         row: rowIndex,
         phase: nodePhase(rowIndex, hasHeadlamp),
         connectsTo: [],
@@ -185,6 +215,8 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
     phase: 'morning',
     connectsTo: rows[0].map((node) => node.id),
   };
+
+  assignTrailNodeNames(rows, nodeNames);
 
   return { startNode, rows, backToCamp, randomState };
 }
@@ -311,7 +343,7 @@ export function getEncounterChoices(animal: GameAnimal, context: EncounterContex
       id: 'handle',
       label: EXPEDITION_CONFIG.encounter.choiceLabels.handle,
       enabled: mayHandle,
-      reason: mayHandle ? null : 'This animal should not be handled',
+      reason: mayHandle ? null : 'Not safe to handle',
     },
     {
       id: 'leave',
@@ -423,7 +455,7 @@ export function resolveEncounterChoice(
   const result = applyEncounterEffects(
     context,
     energyChange,
-    choice === 'photo' ? -1 : 0,
+    choice === 'photo' ? -EXPEDITION_CONFIG.encounter.photoBatteryCost : 0,
     -hoursCost,
     choice === 'leave' ? 1 : 0,
     points,
@@ -490,6 +522,7 @@ export function createFieldDay(journey: JourneyState, day: number, seed: number,
     trail: { startNode: trail.startNode, rows: trail.rows, backToCamp: trail.backToCamp },
     currentNodeId: trail.startNode.id,
     currentRow: -1,
+    visitedNodeIds: [trail.startNode.id],
     hoursRemaining: EXPEDITION_CONFIG.daylight.totalHours,
     energy: Math.min(EXPEDITION_CONFIG.energy.maximum, journey.energy),
     batteries: Math.max(0, journey.batteries),
@@ -626,6 +659,7 @@ export function enterTrailNode(journey: JourneyState, nodeId: string, pool: Game
     ...expedition,
     currentNodeId: node.id,
     currentRow: node.row,
+    visitedNodeIds: [...expedition.visitedNodeIds, node.id],
     hoursRemaining,
     energy,
     resourcesUsed: {

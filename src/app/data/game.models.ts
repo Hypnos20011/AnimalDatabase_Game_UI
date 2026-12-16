@@ -148,6 +148,7 @@ export interface FieldExpedition {
   trail: ExpeditionTrail;
   currentNodeId: string;
   currentRow: number;
+  visitedNodeIds: string[];
   hoursRemaining: number;
   energy: number;
   batteries: number;
