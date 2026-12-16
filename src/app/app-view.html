@@ -74,7 +74,7 @@
           <aside class="hub-side-column">
             <article class="briefing-card">
               <span class="kicker">Institute briefing</span>
-              <h2>{{ instituteProgress().heading }}</h2>
+              <h2>{{ instituteProgress().briefingHeading }}</h2>
               <p>{{ instituteProgress().prompt }}</p>
               <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
             </article>
@@ -325,7 +325,7 @@
               <div class="section-head-copy">
                 <span class="kicker">Field day · {{ tripDestination()?.name }}</span>
                 <h1>Expedition trail</h1>
-                <p class="page-subtitle">{{ fieldPhaseLabel() }} · {{ formatCount(expedition.hoursRemaining, 'hour') }} remaining · Day {{ save().day }}</p>
+                <p class="page-subtitle">{{ fieldPhaseLabel() }} · {{ formatCount(expedition.hoursRemaining, 'field hour') }} left · Day {{ save().day }}</p>
                 <p class="travel-notes-status">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p>
               </div>
               <div class="expedition-resources" aria-label="Field-day resources">
@@ -338,11 +338,15 @@
             <div class="expedition-layout">
               <section class="trail-map-panel" aria-label="Expedition route map">
                 <div class="trail-map-toolbar">
-                  <button class="trail-map-legend-toggle" type="button" [attr.aria-expanded]="showTrailLegend()" (click)="toggleTrailLegend()">Legend</button>
+                  <button class="trail-map-legend-toggle" type="button" [attr.aria-expanded]="showTrailLegend()" (click)="toggleTrailLegend()">
+                    <svg class="trail-map-legend-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg>
+                    <span>Legend</span>
+                    <svg class="trail-map-legend-chevron" [class.is-open]="showTrailLegend()" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
+                  </button>
                   <div class="trail-map-toolbar-copy"><span class="kicker">Connected trail</span><h2>Choose your next step</h2><p>The route continues upward from the trailhead.</p></div>
                   <div class="field-time-badge" aria-label="Current field time">
                     <svg class="field-time-icon" [class.is-warm]="currentFieldDayPart() !== 'night'" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="timeIconId()"></use></svg>
-                    <span><strong>{{ phaseLabel(currentFieldDayPart()) }}</strong><small>{{ formatCount(daylightHoursLeft(expedition), 'daylight hour') }} left</small></span>
+                    <span><strong>{{ phaseLabel(currentFieldDayPart()) }}</strong><small>{{ daylightHoursLeft(expedition) }} h of daylight left</small></span>
                   </div>
                 </div>
                 @if (showTrailLegend()) {
@@ -409,9 +413,9 @@
                       <div class="field-choice-list" role="group" aria-label="Choose an observation approach">
                         @for (choice of encounterChoices(); track choice.id) {
                           <button class="field-choice-card" [class.is-selected]="selectedEncounterChoice() === choice.id" [disabled]="!choice.enabled" [attr.aria-pressed]="selectedEncounterChoice() === choice.id" [attr.aria-describedby]="'encounter-cost-' + choice.id" (click)="selectEncounterChoice(choice.id)">
-                            <svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="encounterIconId(choice.id)"></use></svg>
+                            <span class="choice-icon-box"><svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="encounterIconId(choice.id)"></use></svg></span>
                             <span class="choice-copy"><strong>{{ choice.label }}</strong><small>{{ choice.reason ?? encounterChoiceDescription(choice.id) }}</small></span>
-                            <small class="choice-cost" [id]="'encounter-cost-' + choice.id">Cost · {{ encounterChoiceCost(choice.id) }}</small>
+                            <small class="choice-cost" [class.is-muted]="!choice.enabled" [id]="'encounter-cost-' + choice.id" [attr.aria-label]="encounterChoiceCostAriaLabel(choice.id)">@for (costLine of encounterChoiceCostLines(choice.id); track $index) { <span>{{ costLine }}</span> }</small>
                           </button>
                         }
                       </div>

@@ -99,11 +99,41 @@ function nodeLabel(type: FieldNodeType, flavourName?: string): string {
 
 function trailNodeNames(habitatTypes: readonly string[]): readonly string[] {
   const namesByHabitat = EXPEDITION_CONFIG.trail.nodeNamesByHabitat as Record<string, readonly string[]>;
-  for (const habitat of habitatTypes) {
-    const names = namesByHabitat[habitat.trim().toLocaleLowerCase('en')];
-    if (names?.length) return names;
-  }
-  return EXPEDITION_CONFIG.trail.genericNodeNames;
+  const names = [...new Set(habitatTypes.flatMap((habitat) =>
+    namesByHabitat[habitat.trim().toLocaleLowerCase('en')] ?? [],
+  ))];
+  return names.length > 0 ? names : EXPEDITION_CONFIG.trail.genericNodeNames;
+}
+
+function assignTrailNodeNames(rows: TrailNode[][], nodeNames: readonly string[]): void {
+  const routeLabelsByNode = new Map<string, Set<string>>();
+  let nodeNameIndex = 0;
+  rows.forEach((row, rowIndex) => {
+    const rowLabels = new Set<string>();
+    row.forEach((node) => {
+      const forbiddenLabels = new Set<string>();
+      if (rowIndex > 0) {
+        rows[rowIndex - 1]
+          .filter((parent) => parent.connectsTo.includes(node.id))
+          .forEach((parent) => routeLabelsByNode.get(parent.id)?.forEach((label) => forbiddenLabels.add(label)));
+      }
+      let selectedName: string | undefined;
+      for (let offset = 0; offset < nodeNames.length; offset += 1) {
+        const index = (nodeNameIndex + offset) % nodeNames.length;
+        const candidate = nodeNames[index];
+        if (!forbiddenLabels.has(candidate) && !rowLabels.has(candidate)) {
+          selectedName = candidate;
+          nodeNameIndex = (index + 1) % nodeNames.length;
+          break;
+        }
+      }
+      selectedName ??= nodeNames.find((name) => !rowLabels.has(name)) ?? nodeNames[nodeNameIndex];
+      node.label = node.type === 'trailhead' ? node.label : nodeLabel(node.type, selectedName);
+      rowLabels.add(node.label);
+      forbiddenLabels.add(node.label);
+      routeLabelsByNode.set(node.id, forbiddenLabels);
+    });
+  });
 }
 
 function nodePhase(row: number, hasHeadlamp: boolean): DayPart {
@@ -131,7 +161,6 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
   const rowCount = hasHeadlamp ? EXPEDITION_CONFIG.trail.rowCount : EXPEDITION_CONFIG.trail.rowCount - 1;
   const nodeNames = trailNodeNames(habitatTypes);
   const rows: TrailNode[][] = [];
-  let nodeNameIndex = 0;
 
   for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
     const sizeDraw = randomIndex(randomState, EXPEDITION_CONFIG.trail.maxNodesPerRow - EXPEDITION_CONFIG.trail.minNodesPerRow + 1);
@@ -144,7 +173,7 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
       row.push({
         id: `row-${rowIndex}-node-${nodeIndex}`,
         type: typeDraw.type,
-        label: nodeLabel(typeDraw.type, nodeNames[nodeNameIndex++ % nodeNames.length]),
+        label: nodeLabel(typeDraw.type),
         row: rowIndex,
         phase: nodePhase(rowIndex, hasHeadlamp),
         connectsTo: [],
@@ -186,6 +215,8 @@ export function generateTrail(seed: number, gearIds: string[], habitatTypes: rea
     phase: 'morning',
     connectsTo: rows[0].map((node) => node.id),
   };
+
+  assignTrailNodeNames(rows, nodeNames);
 
   return { startNode, rows, backToCamp, randomState };
 }

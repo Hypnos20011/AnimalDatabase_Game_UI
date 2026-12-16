@@ -88,6 +88,19 @@ describe('App', () => {
     expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('unpublished field notes');
   });
 
+  it('uses a separate institute briefing heading after a paper is published', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' }] }],
+      fieldNotes: { '33': fieldNote(33, 'studied', 'studied') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toBe('Welcome back to Vienna.');
+    expect(compiled.querySelector('.briefing-card h2')?.textContent).toBe('Research milestones');
+  });
+
   it('previews and publishes a paper once, persisting its grant and published research level', async () => {
     const save = {
       ...createInitialSave(),
@@ -248,6 +261,26 @@ describe('App', () => {
       .toEqual([...trail.startNode.connectsTo].sort());
   });
 
+  it('distinguishes field hours remaining from daylight remaining', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'australian-outback')!;
+    const baseCamp = {
+      ...createOutboundJourney(destination, ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731, destination.habitatTypes);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, hoursRemaining: 2 } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.expedition-page .page-subtitle')?.textContent).toContain('2 field hours left');
+    expect(compiled.querySelector('.field-time-badge')?.textContent).toContain('0 h of daylight left');
+  });
+
   it('toggles the trail icon legend and exposes its expanded state', async () => {
     const baseCamp = {
       ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 123),
@@ -261,11 +294,14 @@ describe('App', () => {
     const legendButton = compiled.querySelector('.trail-map-legend-toggle') as HTMLButtonElement;
 
     expect(legendButton.textContent).toContain('Legend');
+    expect(legendButton.querySelector('.trail-map-legend-icon')).not.toBeNull();
     expect(legendButton.getAttribute('aria-expanded')).toBe('false');
+    expect(legendButton.querySelector('.trail-map-legend-chevron')?.classList.contains('is-open')).toBe(false);
     expect(compiled.querySelector('.trail-map-legend')).toBeNull();
     legendButton.click();
     fixture.detectChanges();
     expect(legendButton.getAttribute('aria-expanded')).toBe('true');
+    expect(legendButton.querySelector('.trail-map-legend-chevron')?.classList.contains('is-open')).toBe(true);
     expect(compiled.querySelector('.trail-map-icon-legend')?.textContent).toContain('Animal nearby');
     legendButton.click();
     fixture.detectChanges();
@@ -291,7 +327,7 @@ describe('App', () => {
     expect(compiled.querySelector('.expedition-side-panel .encounter-card')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.trail-map-node[role="button"]')).toBeNull();
     expect(compiled.querySelectorAll('.field-choice-card').length).toBeGreaterThan(0);
-    expect(compiled.querySelector('.field-choice-card')?.textContent).toContain('Cost');
+    expect(compiled.querySelector('.field-choice-card .choice-cost')?.getAttribute('aria-label')).toBe('1 hour · 8 energy points');
     const confirmButton = compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement;
     expect(confirmButton.disabled).toBe(true);
     expect(compiled.querySelector('.field-outcome-card')).toBeNull();
@@ -307,6 +343,50 @@ describe('App', () => {
     confirmButton.click();
     fixture.detectChanges();
     expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
+
+  it('uses short encounter costs with accessible labels and mutes unsafe handling', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'australian-outback')!;
+    const baseCamp = {
+      ...createOutboundJourney(destination, ['headlamp'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731, destination.habitatTypes);
+    const animal = normalizeGameAnimal({ ...animalRecords[0], handlingOk: false });
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(compiled.querySelectorAll('.field-choice-card'));
+    const cardFor = (label: string): HTMLButtonElement => cards.find((card) =>
+      card.querySelector('.choice-copy strong')?.textContent?.trim() === label,
+    ) as HTMLButtonElement;
+    const costFor = (label: string): HTMLElement => cardFor(label).querySelector('.choice-cost') as HTMLElement;
+    const costLinesFor = (label: string): string[] =>
+      Array.from(costFor(label).querySelectorAll('span'), (line) => line.textContent?.trim() ?? '');
+
+    expect(costLinesFor('Approach slowly')).toEqual(['1 h', '8 energy']);
+    expect(costFor('Approach slowly').getAttribute('aria-label')).toBe('1 hour · 8 energy points');
+    expect(costLinesFor('Wait and observe')).toEqual(['2-3 h', '3 energy']);
+    expect(costFor('Wait and observe').getAttribute('aria-label')).toBe('2-3 hours · 3 energy points');
+    expect(costLinesFor('Distant photo')).toEqual(['1 battery']);
+    expect(costFor('Distant photo').getAttribute('aria-label')).toBe('1 battery');
+    expect(costLinesFor('Yoink it')).toEqual(['3 energy']);
+    expect(costFor('Yoink it').getAttribute('aria-label')).toBe('3 energy points');
+    expect(costLinesFor('Leave it be')).toEqual(['No cost']);
+    expect(costFor('Leave it be').getAttribute('aria-label')).toBe('No cost');
+
+    expect(cardFor('Yoink it').disabled).toBe(true);
+    expect(cardFor('Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+    expect(costFor('Yoink it').classList.contains('is-muted')).toBe(true);
+    expect(cardFor('Wait and observe').querySelector('.choice-icon-box')).not.toBeNull();
+    cardFor('Wait and observe').click();
+    fixture.detectChanges();
+    expect(cardFor('Wait and observe').classList.contains('is-selected')).toBe(true);
   });
 
   it('shows researched animals with searchable publication and destination details in the catalogue', async () => {

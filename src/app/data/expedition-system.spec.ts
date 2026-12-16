@@ -94,7 +94,7 @@ describe('expedition trail generation', () => {
       { habitats: ['mountains'], labels: ['Heather slope', 'Rocky scree', 'Alpine meadow', 'Misty ridge'] },
       { habitats: ['freshwater'], labels: ['Riverbank', 'Reed beds', 'Gravel bar', 'Backwater pool'] },
       { habitats: ['wetland'], labels: ['Marsh edge', 'Reed beds', 'Mudflat', 'Willow swamp'] },
-      { habitats: ['desert'], labels: ['Red dunes', 'Dry wash', 'Salt flat', 'Rocky wadi'] },
+      { habitats: ['desert'], labels: ['Red dunes', 'Dry wash', 'Salt flat', 'Rocky wadi', 'Spinifex flats', 'Claypan edge', 'Mulga ridge', 'Gibber plain', 'Rust-red escarpment'] },
     ];
 
     for (const { habitats, labels } of cases) {
@@ -109,6 +109,35 @@ describe('expedition trail generation', () => {
     const fallbackLabels: readonly string[] = EXPEDITION_CONFIG.trail.genericNodeNames;
     expect(fallbackTrail.rows.flat().every((node) => fallbackLabels.includes(node.label))).toBe(true);
     expect(fallbackTrail.rows.flat().every((node, index, nodes) => index === 0 || nodes[index - 1]?.label !== node.label)).toBe(true);
+  });
+
+  it('combines Outback habitat names and avoids repeats along every generated route', () => {
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback')!;
+    const namesByHabitat = EXPEDITION_CONFIG.trail.nodeNamesByHabitat as Record<string, readonly string[]>;
+    const outbackNames = outback.habitatTypes.flatMap((habitat) => namesByHabitat[habitat] ?? []);
+    expect(namesByHabitat['desert'].length).toBeGreaterThanOrEqual(8);
+    expect(namesByHabitat['scrubland'].length).toBeGreaterThanOrEqual(8);
+
+    for (let seed = 1; seed <= 100; seed += 1) {
+      const trail = generateTrail(seed, ['headlamp'], outback.habitatTypes);
+      const nodes = [...trail.rows.flat(), trail.startNode, trail.backToCamp];
+      const byId = new Map(nodes.map((node) => [node.id, node]));
+      const routes: string[][] = [];
+      const visit = (nodeId: string, labels: string[]): void => {
+        if (nodeId === trail.backToCamp.id) {
+          routes.push(labels);
+          return;
+        }
+        const node = byId.get(nodeId)!;
+        const nextLabels = node.type === 'trailhead' ? labels : [...labels, node.label];
+        node.connectsTo.forEach((nextId) => visit(nextId, nextLabels));
+      };
+      visit(trail.startNode.id, []);
+
+      expect(trail.rows.flat().every((node) => outbackNames.includes(node.label))).toBe(true);
+      expect(trail.rows.every((row) => new Set(row.map((node) => node.label)).size === row.length)).toBe(true);
+      expect(routes.every((route) => new Set(route).size === route.length)).toBe(true);
+    }
   });
 });
 

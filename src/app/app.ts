@@ -110,6 +110,7 @@ export class App {
     if (save.papers.length > 0) {
       return {
         heading: 'Welcome back to Vienna.',
+        briefingHeading: 'Research milestones',
         body: `You have published ${formatCount(save.papers.length, 'paper')}. Your most recent field notes come from ${destinationName}.`,
         prompt: `Your most recent field notes are from ${destinationName}.`,
       };
@@ -117,6 +118,7 @@ export class App {
     if (this.fieldNoteCount() > 0) {
       return {
         heading: 'Your field notes are back in Vienna.',
+        briefingHeading: 'Field notes to review',
         body: `Field notes from ${destinationName} are ready to review and shape into a paper.`,
         prompt: `Your unpublished field notes from ${destinationName} are waiting at the institute.`,
       };
@@ -124,12 +126,14 @@ export class App {
     if (save.day > 1 || this.currentTrip()) {
       return {
         heading: 'Welcome back to Vienna.',
+        briefingHeading: 'Plan your next expedition',
         body: `Your last field visit was to ${destinationName}. You can plan another expedition whenever you are ready.`,
         prompt: `Your last field visit reached ${destinationName}.`,
       };
     }
     return {
       heading: 'Welcome to Vienna.',
+      briefingHeading: 'Ready to explore',
       body: 'The institute is ready for its first field visit.',
       prompt: 'A first expedition can begin whenever you are ready.',
     };
@@ -338,7 +342,24 @@ export class App {
     if (choiceId) this.chooseEncounterAction(choiceId);
   }
 
-  protected encounterChoiceCost(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): string {
+  protected encounterChoiceCostLines(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): string[] {
+    const energy = EXPEDITION_CONFIG.energy;
+    const encounter = EXPEDITION_CONFIG.encounter;
+    switch (choiceId) {
+      case 'approach':
+        return [`${encounter.approachHours} h`, `${energy.approachCost} energy`];
+      case 'photo':
+        return [formatCount(encounter.photoBatteryCost, 'battery', 'batteries')];
+      case 'wait':
+        return [`${encounter.waitHours[0]}-${encounter.waitHours[1]} h`, `${energy.waitCost} energy`];
+      case 'handle':
+        return [`${energy.handlingCost} energy`];
+      case 'leave':
+        return ['No cost'];
+    }
+  }
+
+  protected encounterChoiceCostAriaLabel(choiceId: 'approach' | 'photo' | 'wait' | 'handle' | 'leave'): string {
     const energy = EXPEDITION_CONFIG.energy;
     const encounter = EXPEDITION_CONFIG.encounter;
     switch (choiceId) {
@@ -347,7 +368,7 @@ export class App {
       case 'photo':
         return formatCount(encounter.photoBatteryCost, 'battery', 'batteries');
       case 'wait':
-        return `${encounter.waitHours[0]}–${encounter.waitHours[1]} hours · ${formatCount(energy.waitCost, 'energy point', 'energy points')}`;
+        return `${encounter.waitHours[0]}-${encounter.waitHours[1]} hours · ${formatCount(energy.waitCost, 'energy point', 'energy points')}`;
       case 'handle':
         return formatCount(energy.handlingCost, 'energy point', 'energy points');
       case 'leave':
