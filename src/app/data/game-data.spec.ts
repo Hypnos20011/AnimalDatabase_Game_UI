@@ -69,14 +69,56 @@ describe('game data', () => {
     expect(['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'South America', 'Oceania', 'worldwide'].some(isOceanArea)).toBe(false);
   });
 
-  it('treats Oceania as a land area in the Australian Outback', () => {
-    const animals = [
-      normalizeGameAnimal({ id: 1, commonName: 'Ocean animal', rangeAreas: ['Oceania'], habitatTypes: ['ocean'] }),
-      normalizeGameAnimal({ id: 2, commonName: 'Desert animal', rangeAreas: ['Oceania'], habitatTypes: ['desert'] }),
-      normalizeGameAnimal({ id: 3, commonName: 'Worldwide land animal', rangeAreas: ['worldwide'], habitatTypes: ['desert'] }),
-    ].filter((animal) => animal !== null);
+  it('does not match legacy Oceania range areas in the Outback or at the Reef', () => {
+    const animal = normalizeGameAnimal({ id: 1, rangeAreas: ['oceania'], habitatTypes: ['desert', 'ocean'] });
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback');
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
 
-    expect(animalsForDestination(animals, DESTINATIONS[5]).map((animal) => animal.id)).toEqual([2, 3]);
+    expect(animal).not.toBeNull();
+    expect(outback).toBeDefined();
+    expect(reef).toBeDefined();
+    if (!animal || !outback || !reef) return;
+    expect(animalsForDestination([animal], outback)).toEqual([]);
+    expect(animalsForDestination([animal], reef)).toEqual([]);
+  });
+
+  it('matches lowercase Australian, Pacific Ocean and Southeast Asian ranges to their destinations', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 101, rangeAreas: ['new zealand'], habitatTypes: ['grassland'] }),
+      normalizeGameAnimal({ id: 102, rangeAreas: ['australia'], habitatTypes: ['desert'] }),
+      normalizeGameAnimal({ id: 103, rangeAreas: ['australia'], habitatTypes: ['scrubland'] }),
+      normalizeGameAnimal({ id: 104, rangeAreas: ['australia', 'pacific ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 105, rangeAreas: ['atlantic ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 106, rangeAreas: ['asia'], habitatTypes: ['forest', 'wetland'] }),
+      normalizeGameAnimal({ id: 107, rangeAreas: ['southeast asia'], habitatTypes: ['forest'] }),
+    ].filter((animal) => animal !== null);
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback');
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
+    const borneo = DESTINATIONS.find((destination) => destination.id === 'borneo');
+
+    expect(outback).toBeDefined();
+    expect(reef).toBeDefined();
+    expect(borneo).toBeDefined();
+    if (!outback || !reef || !borneo) return;
+    expect(animalsForDestination(animals.filter((animal) => animal.id === 101), outback)).toEqual([]);
+    expect(animalsForDestination(animals, outback).map((animal) => animal.id)).toEqual([102, 103]);
+    expect(animalsForDestination(animals, reef).map((animal) => animal.id)).toEqual([104]);
+    expect(animalsForDestination(animals, borneo).map((animal) => animal.id)).toEqual([107]);
+  });
+
+  it('keeps worldwide matching for land destinations but not the ocean path', () => {
+    const landAnimal = normalizeGameAnimal({ id: 1, rangeAreas: ['worldwide'], habitatTypes: ['forest'] });
+    const oceanAnimal = normalizeGameAnimal({ id: 2, rangeAreas: ['worldwide'], habitatTypes: ['ocean'] });
+    const borneo = DESTINATIONS.find((destination) => destination.id === 'borneo');
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
+
+    expect(landAnimal).not.toBeNull();
+    expect(oceanAnimal).not.toBeNull();
+    expect(borneo).toBeDefined();
+    expect(reef).toBeDefined();
+    if (!landAnimal || !oceanAnimal || !borneo || !reef) return;
+    expect(animalsForDestination([landAnimal], borneo)).toEqual([landAnimal]);
+    expect(animalsForDestination([oceanAnimal], reef)).toEqual([]);
   });
 
   it('matches the live handleable blotched blue-tongued skink in the Australian Outback', () => {
@@ -84,7 +126,7 @@ describe('game data', () => {
       id: 367,
       commonName: 'Blotched blue-tongued skink',
       scientificName: 'Tiliqua nigrolutea',
-      rangeAreas: ['oceania'],
+      rangeAreas: ['australia'],
       habitatTypes: ['scrubland'],
       dangerLevel: 'Harmless',
       activityPattern: 'Diurnal',
@@ -152,10 +194,10 @@ describe('game data', () => {
     expect(DESTINATIONS.map((destination) => [destination.id, destination.areas])).toEqual([
       ['amazon', ['South America']],
       ['madagascar', ['Africa', 'Indian Ocean']],
-      ['borneo', ['Asia']],
-      ['great-barrier-reef', ['Oceania', 'Pacific Ocean']],
+      ['borneo', ['Southeast Asia']],
+      ['great-barrier-reef', ['Australia', 'Pacific Ocean']],
       ['galapagos', ['South America', 'Pacific Ocean']],
-      ['australian-outback', ['Oceania']],
+      ['australian-outback', ['Australia']],
       ['scottish-highlands', ['Europe']],
       ['east-african-savanna', ['Africa']],
     ]);
