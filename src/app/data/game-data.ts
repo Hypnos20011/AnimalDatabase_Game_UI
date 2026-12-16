@@ -132,7 +132,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'borneo',
     name: 'Borneo',
-    areas: ['Asia'],
+    areas: ['Southeast Asia'],
     areaType: 'continent',
     mapX: 817,
     mapY: 247,
@@ -148,7 +148,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'great-barrier-reef',
     name: 'Great Barrier Reef',
-    areas: ['Oceania', 'Pacific Ocean'],
+    areas: ['Australia', 'Pacific Ocean'],
     areaType: 'continent',
     mapX: 906,
     mapY: 300,
@@ -180,7 +180,7 @@ export const DESTINATIONS: Destination[] = [
   {
     id: 'australian-outback',
     name: 'Australian Outback',
-    areas: ['Oceania'],
+    areas: ['Australia'],
     areaType: 'continent',
     mapX: 869,
     mapY: 317,
