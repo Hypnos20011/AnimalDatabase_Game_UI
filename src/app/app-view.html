@@ -35,7 +35,7 @@
         <button class="nav-link" [class.is-active]="activeView() === 'catalogue'" (click)="showView('catalogue')">Catalogue</button>
         @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ currentFieldDay()?.status === 'active' ? 'Field day' : currentFieldDay()?.status === 'summary' ? 'Day summary' : 'Base camp' }}</button> }
         <span class="pill pill-sm day-pill">{{ dayLabel() }}</span>
-        <a class="nav-link back-link" href="https://unusualanimals.duckdns.org" target="_blank" rel="noopener noreferrer" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
+        <a class="nav-link back-link" href="/" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
       </nav>
     </div>
   </header>
@@ -60,7 +60,7 @@
 
         <div class="hub-grid">
           <article class="map-feature">
-            <div class="map-feature-art"><img src="/assets/maps/world.svg" alt="World map showing research destinations" /></div>
+            <div class="map-feature-art"><img src="assets/maps/world.svg" alt="World map showing research destinations" /></div>
             <div class="feature-copy">
               <div>
                 <span class="kicker">Out there, life is different</span>
@@ -176,7 +176,7 @@
           <section class="map-panel" aria-label="World map and destinations">
             <div class="map-toolbar"><span class="kicker">8 field sites</span></div>
             <div class="map-canvas">
-              <img src="/assets/maps/world.svg" alt="Map of the world" />
+              <img src="assets/maps/world.svg" alt="Map of the world" />
               <div class="home-marker" style="left: 54.55%; top: 23.22%"><span class="home-marker-dot"></span><span>Vienna</span></div>
               @for (destination of destinations; track destination.id) {
                 <button class="destination-pin" [class.selected]="selectedDestinationId() === destination.id" [style.left.%]="destination.mapX / 10.24" [style.top.%]="destination.mapY / 5.12" [attr.aria-label]="'Select ' + destination.name" [attr.aria-pressed]="selectedDestinationId() === destination.id" (click)="selectDestination(destination.id)"><span class="pin-core"></span></button>
