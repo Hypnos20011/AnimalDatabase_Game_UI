@@ -58,6 +58,20 @@ describe('App', () => {
     expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('A first expedition can begin whenever you are ready.');
     expect(Array.from(compiled.querySelectorAll('.stat-icon svg use'), (icon) => icon.getAttribute('href')))
       .toEqual(['#icon-budget', '#icon-reputation', '#icon-calendar']);
+    expect(Array.from(compiled.querySelectorAll('.btn .inline-icon use'), (icon) => icon.getAttribute('href')))
+      .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
+  });
+
+  it('uses an SVG line icon for the trip-plan back control', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.plan-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.section-head .btn-secondary .inline-icon use')?.getAttribute('href'))
+      .toBe('#icon-arrow-left');
   });
 
   it('welcomes field notes back to Vienna before the first paper is published', async () => {

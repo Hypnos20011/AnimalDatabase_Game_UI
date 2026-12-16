@@ -59,6 +59,18 @@
   stroke-width: 1.75;
 }
 
+.inline-icon {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  vertical-align: -0.15em;
+}
+
 .stat-label {
   max-width: calc(100% - 2.5rem);
   margin-bottom: var(--space-3);
