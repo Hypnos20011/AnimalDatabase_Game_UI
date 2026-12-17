@@ -6,7 +6,7 @@ import { createInitialSave, SAVE_KEY } from './data/game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
 import { FieldNote } from './data/game.models';
 import { createFieldDay } from './data/expedition-system';
-import { createOutboundJourney } from './data/trip-system';
+import { createOutboundJourney, journeyLegCountForDestination } from './data/trip-system';
 
 const animalRecords = [
   { id: 33, commonName: 'Bonin petrel', scientificName: 'Pterodroma hypoleuca', iucnStatus: 'Vulnerable', thumbnailUrl: 'https://example.test/bonin-petrel.jpg' },
@@ -33,6 +33,14 @@ async function initializeApp(records: typeof animalRecords = animalRecords) {
   return fixture;
 }
 
+function basecampJourney(food: number) {
+  return {
+    ...createOutboundJourney(DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!, [], food, 0, 123),
+    stage: 'basecamp' as const,
+    pendingEventId: null,
+  };
+}
+
 describe('App', () => {
   beforeEach(async () => {
     localStorage.removeItem(SAVE_KEY);
@@ -54,12 +62,81 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('.next-step-bar')?.getAttribute('role')).toBe('region');
+    expect(compiled.querySelector('.next-step-bar')?.getAttribute('aria-live')).toBe('polite');
+    expect(compiled.querySelector('.next-step-bar .kicker')?.textContent).toBe('Next step');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('The Scottish Highlands are close and affordable');
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual(['Explore the world']);
     expect(compiled.querySelector('.feature-copy h2')?.textContent).toContain('Welcome to Vienna.');
     expect(compiled.querySelector('.briefing-card p')?.textContent).toContain('A first expedition can begin whenever you are ready.');
     expect(Array.from(compiled.querySelectorAll('.stat-icon svg use'), (icon) => icon.getAttribute('href')))
       .toEqual(['#icon-budget', '#icon-reputation', '#icon-calendar']);
     expect(Array.from(compiled.querySelectorAll('.btn .inline-icon use'), (icon) => icon.getAttribute('href')))
       .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
+  });
+
+  it('opens the recommended map destination from the H1 bar action', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.map-page h1')?.textContent).toBe('World map');
+    expect(compiled.querySelector('.destination-panel h2')?.textContent).toBe('Scottish Highlands');
+    expect(compiled.querySelector('#plan-trip-button')?.classList.contains('btn-primary')).toBe(true);
+  });
+
+  it('keeps the selected map destination and ready plan action as the only primary controls', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual(['Plan trip']);
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Ready to go. Food covers');
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual(['Depart for Amazon Rainforest']);
+  });
+
+  it('uses P1 and P2 bar shortcuts to update the existing permit and food controls', async () => {
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef')!;
+    const minimumRations = journeyLegCountForDestination(reef) + 1;
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('[aria-label="Select Great Barrier Reef"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('This site needs a protected area permit. Add it to continue.');
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+    expect((compiled.querySelector('#permit-toggle') as HTMLInputElement).checked).toBe(true);
+    expect(document.activeElement).toBe(compiled.querySelector('#permit-toggle'));
+
+    const foodInput = compiled.querySelector('#food-count') as HTMLInputElement;
+    foodInput.value = '0';
+    foodInput.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Pack at least');
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+
+    expect((compiled.querySelector('#food-count') as HTMLInputElement).value).toBe(String(minimumRations));
+    expect(document.activeElement).toBe(compiled.querySelector('#food-count'));
   });
 
   it('offers and accepts the institute base stipend when no findings remain', async () => {
@@ -82,6 +159,91 @@ describe('App', () => {
     expect(compiled.querySelector('.base-stipend-confirmation')?.textContent)
       .toContain('Base stipend received: funds brought up to EUR 600.');
     expect(compiled.querySelector('.base-stipend-card')).toBeNull();
+  });
+
+  it('uses the H3 bar action to focus the existing stipend control without accepting it', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 0, day: 2 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain("Your funds do not cover another useful trip. Accept the institute's base stipend to keep going.");
+    expect(compiled.querySelector('#base-stipend-button')?.classList.contains('btn-primary')).toBe(true);
+    expect(compiled.querySelector('#hub-map-action')?.classList.contains('btn-secondary')).toBe(true);
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual(['Accept base stipend']);
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({ budget: 0, day: 2 });
+    expect(document.activeElement).toBe(compiled.querySelector('#base-stipend-button'));
+  });
+
+  it('prioritizes new findings at the hub and focuses the paper section from its bar action', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      fieldNotes: {
+        '33': fieldNote(33, 'sighted', null, 8),
+        '34': fieldNote(34, 'sighted', null, 8),
+        '35': fieldNote(35, 'sighted', null, 8),
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Publish your findings. Three animals have new findings ready for a paper.');
+    expect((compiled.querySelector('.feature-copy button') as HTMLButtonElement).classList.contains('btn-secondary')).toBe(true);
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual(['Publish paper']);
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+
+    expect(document.activeElement).toBe(compiled.querySelector('#paper-section-title'));
+  });
+
+  it('uses the post-trip hub fallback and hides the empty paper workspace', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.feature-copy h2')?.textContent).toBe('Welcome back to Vienna.');
+    expect(compiled.querySelector('.feature-copy p')?.textContent).toBe('Plan your next expedition whenever you are ready.');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Pick any field site you can afford.');
+    expect(compiled.querySelector('.paper-section')).toBeNull();
+    expect(compiled.textContent).not.toContain('No field notes are ready for a paper.');
+  });
+
+  it('makes starting a field day primary when food remains at base camp', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey: basecampJourney(2) }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Start a field day to walk the trail and observe animals. It uses 1 food ration.');
+    expect(compiled.querySelector('#start-field-day-button')?.classList.contains('btn-primary')).toBe(true);
+    expect(compiled.querySelector('#return-to-vienna-button')?.classList.contains('btn-secondary')).toBe(true);
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual(['Start expedition · use 1 food ration']);
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+  });
+
+  it('keeps Start expedition disabled and makes Return to Vienna primary when base-camp food is empty', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey: basecampJourney(0) }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('You are out of food. Return to Vienna, and pack more rations next time.');
+    expect((compiled.querySelector('#start-field-day-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(compiled.querySelector('#start-field-day-button')?.classList.contains('btn-secondary')).toBe(true);
+    expect(compiled.querySelector('#return-to-vienna-button')?.classList.contains('btn-primary')).toBe(true);
+    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
+      .toEqual([expect.stringContaining('Return to Vienna')]);
   });
 
   it('uses relative map assets and a same-tab link back to the main site', async () => {
@@ -224,6 +386,8 @@ describe('App', () => {
     }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(compiled.textContent).not.toContain('Papers are written back at the institute in Vienna.');
     (compiled.querySelector('.site-nav button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(compiled.querySelector('.paper-section')).toBeNull();
@@ -267,10 +431,20 @@ describe('App', () => {
     expect(summaryLists).toHaveLength(2);
     expect(summaryLists[0].querySelectorAll('li')).toHaveLength(2);
     expect(summaryLists[1].querySelectorAll('li')).toHaveLength(2);
-    expect(compiled.querySelector('.field-summary-page')?.textContent).toContain('Papers are written back at the institute in Vienna.');
+    expect(compiled.querySelector('.field-summary-page')?.textContent).not.toContain('Papers are written back at the institute in Vienna.');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Field day done. Continue to base camp to plan the next day.');
     expect(compiled.querySelector('.field-summary-metrics')?.textContent).toContain('1 food · 12 energy · 1 battery');
     expect(compiled.querySelector('.field-summary-section ul')?.textContent).not.toContain('Photograph');
     expect(compiled.textContent).not.toContain('Not connected from here');
+
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.basecamp-page .kicker')?.textContent).toContain('Base camp · Day 8');
+    expect(Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'Base camp')).toBeDefined();
+    expect(compiled.querySelector('.basecamp-page .page-subtitle')?.textContent).toContain('Back at base camp in Amazon Rainforest.');
+    expect(compiled.querySelector('.basecamp-page .page-subtitle')?.textContent).not.toContain('You have arrived');
+    expect(compiled.querySelector('.basecamp-page')?.textContent).not.toContain('Papers are written back at the institute in Vienna.');
   });
 
   it('renders every graph node and connection in the expedition route map', async () => {
