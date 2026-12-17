@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "postbuild": "npm run check:dist",
+    "check:dist": "node scripts/check-dist-index.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

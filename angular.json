@@ -32,6 +32,11 @@
           "configurations": {
             "production": {
               "baseHref": "/game/",
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": true
+              },
               "budgets": [
                 {
                   "type": "initial",
