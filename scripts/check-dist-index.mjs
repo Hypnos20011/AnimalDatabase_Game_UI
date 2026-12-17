@@ -13,7 +13,9 @@ try {
 }
 
 const stylesheetLinks = html.match(/<link\b[^>]*>/gi) ?? [];
-const hasPlainStylesheetLink = stylesheetLinks.some((link) => (
+const activeIndex = html.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, '');
+const activeStylesheetLinks = activeIndex.match(/<link\b[^>]*>/gi) ?? [];
+const hasPlainStylesheetLink = activeStylesheetLinks.some((link) => (
   /\brel\s*=\s*(['"])stylesheet\1/i.test(link)
   && /\bhref\s*=\s*(['"])styles-[^"'<>]+\.css\1/i.test(link)
   && !/\bmedia\s*=/i.test(link)
