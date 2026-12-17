@@ -87,7 +87,7 @@ describe('game data', () => {
       normalizeGameAnimal({ id: 101, rangeAreas: ['new zealand'], habitatTypes: ['grassland'] }),
       normalizeGameAnimal({ id: 102, rangeAreas: ['australia'], habitatTypes: ['desert'] }),
       normalizeGameAnimal({ id: 103, rangeAreas: ['australia'], habitatTypes: ['scrubland'] }),
-      normalizeGameAnimal({ id: 104, rangeAreas: ['australia', 'pacific ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 104, rangeAreas: ['australia', 'pacific ocean'], habitatTypes: ['ocean', 'coral reef'] }),
       normalizeGameAnimal({ id: 105, rangeAreas: ['atlantic ocean'], habitatTypes: ['ocean'] }),
       normalizeGameAnimal({ id: 106, rangeAreas: ['asia'], habitatTypes: ['forest', 'wetland'] }),
       normalizeGameAnimal({ id: 107, rangeAreas: ['southeast asia'], habitatTypes: ['forest'] }),
@@ -104,6 +104,39 @@ describe('game data', () => {
     expect(animalsForDestination(animals, outback).map((animal) => animal.id)).toEqual([102, 103]);
     expect(animalsForDestination(animals, reef).map((animal) => animal.id)).toEqual([104]);
     expect(animalsForDestination(animals, borneo).map((animal) => animal.id)).toEqual([107]);
+  });
+
+  it('keeps ocean-habitat animals off land paths and requires coastal habitat at the Reef', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 417, commonName: 'Providence petrel', rangeAreas: ['australia'], habitatTypes: ['ocean', 'forest', 'grassland'] }),
+      normalizeGameAnimal({ id: 200, commonName: 'Australian grassland animal', rangeAreas: ['australia'], habitatTypes: ['grassland'] }),
+      normalizeGameAnimal({ id: 201, commonName: 'Freshwater ocean animal', rangeAreas: ['australia'], habitatTypes: ['ocean', 'freshwater'] }),
+      normalizeGameAnimal({ id: 202, commonName: 'Reef animal', rangeAreas: ['pacific ocean'], habitatTypes: ['ocean', 'coral reef'] }),
+      normalizeGameAnimal({ id: 203, commonName: 'Coastal animal', rangeAreas: ['pacific ocean'], habitatTypes: ['ocean', 'coast'] }),
+      normalizeGameAnimal({ id: 204, commonName: 'Open-ocean animal', rangeAreas: ['pacific ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 205, commonName: 'Island ocean animal', rangeAreas: ['pacific ocean'], habitatTypes: ['ocean', 'islands'] }),
+      normalizeGameAnimal({ id: 206, commonName: 'Deep-sea animal', rangeAreas: ['pacific ocean'], habitatTypes: ['deep sea'] }),
+      normalizeGameAnimal({ id: 207, commonName: 'Galápagos ocean animal', rangeAreas: ['pacific ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 208, commonName: 'Madagascar ocean animal', rangeAreas: ['indian ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 209, commonName: 'Endemic mixed-habitat animal', rangeAreas: ['south america'], habitatTypes: ['ocean', 'grassland'], isEndemic: true, endemicTo: 'Galápagos' }),
+    ].filter((animal) => animal !== null);
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback');
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar');
+
+    expect(outback).toBeDefined();
+    expect(reef).toBeDefined();
+    expect(galapagos).toBeDefined();
+    expect(madagascar).toBeDefined();
+    if (!outback || !reef || !galapagos || !madagascar) return;
+    expect(reef.oceanPathRequiresAnyHabitat).toEqual(['coral reef', 'coast']);
+    expect(galapagos.oceanPathRequiresAnyHabitat).toBeUndefined();
+    expect(madagascar.oceanPathRequiresAnyHabitat).toBeUndefined();
+    expect(animalsForDestination(animals, outback).map((animal) => animal.id)).toEqual([200]);
+    expect(animalsForDestination(animals, reef).map((animal) => animal.id)).toEqual([202, 203]);
+    expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([202, 203, 204, 205, 206, 207]);
+    expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([208]);
   });
 
   it('keeps worldwide matching for land destinations but not the ocean path', () => {
@@ -141,7 +174,7 @@ describe('game data', () => {
   });
 
   it('matches a Pacific Ocean whale only at destinations with ocean habitats', () => {
-    const whale = normalizeGameAnimal({ id: 1, commonName: 'Pacific whale', rangeAreas: ['Pacific Ocean'], habitatTypes: ['ocean'] });
+    const whale = normalizeGameAnimal({ id: 1, commonName: 'Pacific whale', rangeAreas: ['Pacific Ocean'], habitatTypes: ['ocean', 'coral reef'] });
     expect(whale).not.toBeNull();
     if (!whale) {
       return;

@@ -4,6 +4,7 @@ import {
   readGameSave,
   resetGameSave,
   SAVE_KEY,
+  SAVE_SCHEMA_VERSION,
   SaveStorage,
   writeGameSave,
 } from './game-save.service';
@@ -40,6 +41,17 @@ describe('game save persistence', () => {
     writeGameSave(storage, saved);
 
     expect(readGameSave(storage)).toEqual(saved);
+  });
+
+  it('loads a schema version 5 save unchanged without stipend state', () => {
+    const storage = new MemorySaveStorage();
+    const saved = { ...createInitialSave(), budget: 90, day: 32 };
+    storage.value = JSON.stringify(saved);
+
+    expect(SAVE_KEY).toBe('rexp.save.v1');
+    expect(SAVE_SCHEMA_VERSION).toBe(5);
+    expect(readGameSave(storage)).toEqual(saved);
+    expect(JSON.parse(storage.value ?? 'null')).toEqual(saved);
   });
 
   it('round-trips an active field day and its pending encounter snapshot', () => {
