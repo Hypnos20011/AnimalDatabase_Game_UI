@@ -111,6 +111,10 @@ function destinationLegs(destination: Destination, returning = false): JourneyLe
   );
 }
 
+export function journeyLegCountForDestination(destination: Destination): number {
+  return destinationLegs(destination).length;
+}
+
 export function travelDaysForDestination(destination: Destination, returning = false): number {
   return destinationLegs(destination, returning).reduce((total, leg) => total + leg.days, 0);
 }

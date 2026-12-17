@@ -31,6 +31,7 @@ import {
   TrailNode,
 } from './data/game.models';
 import { GameSaveService } from './data/game-save.service';
+import { BASE_STIPEND_CONFIG, canReceiveBaseStipend, receiveBaseStipend } from './data/institute-support';
 import { createTrailMapLayout, TrailMapNodeView } from './data/trail-map';
 import { PUBLISHING_CONFIG } from './data/publishing-data';
 import {
@@ -81,6 +82,9 @@ export class App {
     this.destinations.find((destination) => destination.id === this.selectedDestinationId()) ?? null,
   );
   protected readonly save = this.gameSave.save;
+  protected readonly baseStipendConfig = BASE_STIPEND_CONFIG;
+  protected readonly baseStipendAvailable = computed(() => this.activeView() === 'hub' && canReceiveBaseStipend(this.save()));
+  protected readonly baseStipendReceived = signal(false);
   protected readonly selectedGearIds = signal<string[]>([]);
   protected readonly foodCount = signal(5);
   protected readonly batteryCount = signal(2);
@@ -559,6 +563,12 @@ export class App {
     this.selectedDestinationId.set(destinationId);
   }
 
+  protected acceptBaseStipend(): void {
+    if (!this.baseStipendAvailable()) return;
+    this.gameSave.update((save) => receiveBaseStipend(save));
+    this.baseStipendReceived.set(true);
+  }
+
   protected animalCountFor(destination: Destination): number {
     return animalsForDestination(this.animals(), destination).length;
   }
@@ -721,6 +731,7 @@ export class App {
       this.permitSelected.set(false);
       this.selectedPaperAnimalIds.set([]);
       this.paperResult.set(null);
+      this.baseStipendReceived.set(false);
       this.catalogueSearch.set('');
       this.catalogueLevelFilter.set('all');
       this.cataloguePublicationFilter.set('all');

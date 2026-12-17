@@ -58,6 +58,20 @@
           <article class="stat-card"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-calendar"></use></svg></span><span class="stat-label kicker">Current day</span><strong>{{ formatCount(save().day, 'day') }}</strong><small>Since the institute opened</small></article>
         </div>
 
+        @if (baseStipendAvailable()) {
+          <article class="paper-locked-card base-stipend-card" aria-labelledby="base-stipend-title">
+            <span class="kicker">Institute support</span>
+            <h2 id="base-stipend-title">Base stipend</h2>
+            <p>Your funds do not cover another expedition and no new findings are left to publish. The institute offers a base stipend to bring your funds up to EUR {{ baseStipendConfig.targetBudget }}. It takes {{ baseStipendConfig.days }} days.</p>
+            <button class="btn btn-primary" type="button" aria-label="Accept base stipend" (click)="acceptBaseStipend()">Accept base stipend</button>
+          </article>
+        }
+        @if (baseStipendReceived()) {
+          <article class="paper-result-card base-stipend-confirmation" aria-live="polite">
+            <p>Base stipend received: funds brought up to EUR {{ baseStipendConfig.targetBudget }}.</p>
+          </article>
+        }
+
         <div class="hub-grid">
           <article class="map-feature">
             <div class="map-feature-art"><img src="assets/maps/world.svg" alt="World map showing research destinations" /></div>

@@ -69,11 +69,13 @@ export const isOceanArea = (area: string): boolean => oceanAreas.has(normalized(
 export function animalsForDestination(animals: GameAnimal[], destination: Destination): GameAnimal[] {
   const areas = new Set(destination.areas.map(normalized));
   const habitats = new Set(destination.habitatTypes.map(normalized));
+  const oceanPathRequiresAnyHabitat = new Set((destination.oceanPathRequiresAnyHabitat ?? []).map(normalized));
   const destinationHasOceanArea = destination.areas.some(isOceanArea);
   const destinationHasOceanHabitat = destination.habitatTypes.some((habitat) => oceanHabitats.has(normalized(habitat)));
   const endemicNames = [destination.name, ...(destination.endemicAliases ?? [])].map(normalized);
 
   return animals.filter((animal) => {
+    const animalHasOceanHabitat = animal.habitatTypes.some((habitat) => oceanHabitats.has(normalized(habitat)));
     const endemicMatch = animal.isEndemic && animal.endemicTo !== null && endemicNames.includes(normalized(animal.endemicTo));
     return animal.habitatTypes.some((habitat) => {
       const habitatName = normalized(habitat);
@@ -81,8 +83,13 @@ export function animalsForDestination(animals: GameAnimal[], destination: Destin
       if (destination.isIsland && !oceanHabitat && !endemicMatch) {
         return false;
       }
+      if (!oceanHabitat && animalHasOceanHabitat) {
+        return false;
+      }
       const habitatSupported = oceanHabitat
         ? destinationHasOceanArea && destinationHasOceanHabitat
+          && (oceanPathRequiresAnyHabitat.size === 0
+            || animal.habitatTypes.some((candidate) => oceanPathRequiresAnyHabitat.has(normalized(candidate))))
         : habitats.has(habitatName);
       if (!habitatSupported) {
         return false;
@@ -153,6 +160,7 @@ export const DESTINATIONS: Destination[] = [
     mapX: 906,
     mapY: 300,
     habitatTypes: ['ocean'],
+    oceanPathRequiresAnyHabitat: ['coral reef', 'coast'],
     travelCost: 520,
     permitPrice: 180,
     isIsland: false,

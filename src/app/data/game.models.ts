@@ -33,6 +33,7 @@ export interface Destination {
   mapX: number;
   mapY: number;
   habitatTypes: string[];
+  oceanPathRequiresAnyHabitat?: string[];
   travelCost: number;
   endemicAliases?: string[];
   isIsland: boolean;

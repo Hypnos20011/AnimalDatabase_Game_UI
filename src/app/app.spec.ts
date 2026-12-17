@@ -62,6 +62,28 @@ describe('App', () => {
       .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
   });
 
+  it('offers and accepts the institute base stipend when no findings remain', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 0, day: 2 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const card = compiled.querySelector('.base-stipend-card');
+
+    expect(card?.textContent).toContain('Institute support');
+    expect(card?.querySelector('h2')?.textContent).toBe('Base stipend');
+    expect(card?.textContent).toContain('Your funds do not cover another expedition and no new findings are left to publish. The institute offers a base stipend to bring your funds up to EUR 600. It takes 3 days.');
+    const button = card?.querySelector('button');
+    expect(button?.getAttribute('aria-label') ?? button?.textContent?.trim()).toBe('Accept base stipend');
+
+    button?.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.stat-card strong')?.textContent?.trim()).toBe('€600');
+    expect(compiled.querySelector('.day-pill')?.textContent).toContain('Day 5');
+    expect(compiled.querySelector('.base-stipend-confirmation')?.textContent)
+      .toContain('Base stipend received: funds brought up to EUR 600.');
+    expect(compiled.querySelector('.base-stipend-card')).toBeNull();
+  });
+
   it('uses relative map assets and a same-tab link back to the main site', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
