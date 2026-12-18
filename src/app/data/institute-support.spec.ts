@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createInitialSave, SAVE_KEY, SAVE_SCHEMA_VERSION } from './game-save.service';
 import { DESTINATIONS } from './game-data';
 import { FieldNote } from './game.models';
-import { BASE_STIPEND_CONFIG, canReceiveBaseStipend, CHEAPEST_USEFUL_TRIP_COST, receiveBaseStipend } from './institute-support';
-import { SUPPLIES } from './trip-data';
-import { createOutboundJourney, journeyLegCountForDestination } from './trip-system';
+import { BASE_STIPEND_CONFIG, canReceiveBaseStipend, CHEAPEST_LIGHT_PRESET_PRICE, receiveBaseStipend } from './institute-support';
+import { createOutboundJourney } from './trip-system';
+import { cheapestLightPresetPrice, packingPresetPrice } from './packing-presets';
 
 const fieldNote = (publishedLevel: FieldNote['publishedLevel']): FieldNote => ({
   animalId: 1,
@@ -30,21 +30,16 @@ describe('institute base stipend', () => {
     expect(Object.keys(received)).toEqual(Object.keys(save));
   });
 
-  it('derives the useful-trip threshold from travel legs, food and permit costs', () => {
-    const foodCost = SUPPLIES.find((supply) => supply.id === 'food')?.unitPrice ?? 0;
-    const cheapestDeparture = Math.min(...DESTINATIONS.map((destination) => (
-      destination.travelCost + (journeyLegCountForDestination(destination) + 1) * foodCost + (destination.permitPrice ?? 0)
-    )));
+  it('derives the stipend threshold from the cheapest Light preset price', () => {
     const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
 
     expect(highlands).toBeDefined();
     if (!highlands) return;
-    expect(journeyLegCountForDestination(highlands)).toBe(2);
-    expect(highlands.travelCost + (journeyLegCountForDestination(highlands) + 1) * foodCost).toBe(264);
-    expect(CHEAPEST_USEFUL_TRIP_COST).toBe(cheapestDeparture);
-    expect(CHEAPEST_USEFUL_TRIP_COST).toBe(264);
-    expect(canReceiveBaseStipend({ ...createInitialSave(), budget: 263 })).toBe(true);
-    expect(canReceiveBaseStipend({ ...createInitialSave(), budget: 264 })).toBe(false);
+    expect(packingPresetPrice(highlands, 'light')).toBe(288);
+    expect(CHEAPEST_LIGHT_PRESET_PRICE).toBe(cheapestLightPresetPrice());
+    expect(CHEAPEST_LIGHT_PRESET_PRICE).toBe(288);
+    expect(canReceiveBaseStipend({ ...createInitialSave(), budget: 287 })).toBe(true);
+    expect(canReceiveBaseStipend({ ...createInitialSave(), budget: 288 })).toBe(false);
   });
 
   it('requires all new findings to be published and the player to be at the institute', () => {

@@ -2,9 +2,9 @@ import { daylightHoursRemaining } from './field-time';
 import { Destination, FieldNote, GameAnimal, TrailNode } from './game.models';
 import { createInitialSave, GameSave } from './game-save.service';
 import { hasNewFindings } from './publishing-system';
-import { SUPPLIES } from './trip-data';
-import { calculateTripTotal, journeyLegCountForDestination, TripPlan } from './trip-system';
+import { calculateTripTotal, TripPlan } from './trip-system';
 import { DESTINATIONS } from './game-data';
+import { packingPresetPrice, PackingPresetId, PACKING_PRESETS } from './packing-presets';
 
 export type GuidanceView = 'hub' | 'map' | 'catalogue' | 'plan' | 'journey' | 'basecamp' | 'expedition' | 'field-summary';
 
@@ -12,9 +12,8 @@ export type NextStepTarget =
   | { action: 'open-world-map'; destinationId: string | null }
   | { action: 'write-paper' }
   | { action: 'accept-base-stipend' }
-  | { action: 'plan-trip' }
-  | { action: 'add-permit' }
-  | { action: 'set-food'; amount: number }
+  | { action: 'choose-preset' }
+  | { action: 'choose-standard' }
   | { action: 'depart' }
   | { action: 'continue-journey' }
   | { action: 'start-field-day' }
@@ -35,7 +34,8 @@ export interface NextStepInput {
   save: GameSave;
   activeView: GuidanceView;
   selectedDestination: Destination | null;
-  plan: TripPlan;
+  selectedPreset: PackingPresetId | null;
+  plan: TripPlan | null;
   fieldDayFoodCost: number;
   hasNewFindings: boolean;
   baseStipendAvailable: boolean;
@@ -44,7 +44,6 @@ export interface NextStepInput {
   reachableTrailNodes: readonly TrailNode[];
 }
 
-const foodRationCost = SUPPLIES.find((supply) => supply.id === 'food')?.unitPrice ?? 0;
 const countWords: Record<number, string> = {
   1: 'One',
   2: 'Two',
@@ -58,26 +57,12 @@ const countWords: Record<number, string> = {
   10: 'Ten',
 };
 
-export function usefulTripCost(destination: Destination): number {
-  return destination.travelCost
-    + (journeyLegCountForDestination(destination) + 1) * foodRationCost
-    + (destination.permitPrice ?? 0);
-}
-
 function recommendedFirstDestination(): Destination {
   return DESTINATIONS
     .filter((destination) => !destination.permitPrice)
     .reduce((cheapest, destination) => (
-      usefulTripCost(destination) < usefulTripCost(cheapest) ? destination : cheapest
+      packingPresetPrice(destination, 'light') < packingPresetPrice(cheapest, 'light') ? destination : cheapest
     ));
-}
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(amount);
 }
 
 function countPhrase(count: number, singular: string, plural: string): string {
@@ -112,7 +97,7 @@ function noteSuggestion(input: NextStepInput): { text: string; destinationId: st
     });
 
   const candidates = DESTINATIONS
-    .filter((destination) => usefulTripCost(destination) <= input.save.budget)
+    .filter((destination) => packingPresetPrice(destination, 'light') <= input.save.budget)
     .map((destination, order) => ({
       destination,
       order,
@@ -180,7 +165,7 @@ function hubStep(input: NextStepInput): NextStep {
   if (input.knownVisitedDestinationIds) {
     const visited = new Set(input.knownVisitedDestinationIds);
     const newDestination = DESTINATIONS.find((destination) => (
-      !visited.has(destination.id) && usefulTripCost(destination) <= save.budget
+      !visited.has(destination.id) && packingPresetPrice(destination, 'light') <= save.budget
     ));
     if (newDestination) {
       return step(
@@ -205,45 +190,38 @@ function hubStep(input: NextStepInput): NextStep {
 function mapStep(input: NextStepInput): NextStep | null {
   const destination = input.selectedDestination;
   if (!destination) {
-    return step('M1', 'Pick a field site. Prices include travel only; supplies and permits come next.');
+    return step('M1', 'Pick an expedition card.');
   }
-  if (usefulTripCost(destination) > input.save.budget) {
+  const lightPrice = packingPresetPrice(destination, 'light');
+  if (lightPrice > input.save.budget) {
     return step('M3', `${destination.name} costs more than your funds. Try a closer field site.`);
   }
   return step(
     'M2',
-    `${destination.name}: about ${formatCurrency(usefulTripCost(destination))} for a short trip. Press Plan trip when ready.`,
-    'Plan trip',
-    { action: 'plan-trip' },
+    `${destination.name}: from EUR ${lightPrice} all-in for a short trip. Choose how long to stay.`,
+    'Choose a preset',
+    { action: 'choose-preset' },
   );
 }
 
 function planStep(input: NextStepInput): NextStep | null {
   const destination = input.selectedDestination;
   if (!destination) return null;
-
-  const outboundLegs = journeyLegCountForDestination(destination);
-  const minimumFood = outboundLegs + input.fieldDayFoodCost;
-  if (destination.permitPrice && !input.plan.permitSelected) {
-    return step('P1', 'This site needs a protected area permit. Add it to continue.', 'Add permit', { action: 'add-permit' }, true);
-  }
-  if (input.plan.food < minimumFood) {
-    return step(
-      'P2',
-      `Pack at least ${minimumFood} food rations: ${outboundLegs} for the journey and ${input.fieldDayFoodCost} for each field day.`,
-      `Set food to ${minimumFood}`,
-      { action: 'set-food', amount: minimumFood },
-      true,
-    );
-  }
-  if (calculateTripTotal(destination, input.plan) > input.save.budget) {
-    return step('P3', 'The trip costs more than your funds. Remove gear or supplies.', null, null, true);
+  if (!input.selectedPreset) {
+    return step('N0', 'Pick a packing preset: Light, Standard or Long.', 'Choose Standard', { action: 'choose-standard' });
   }
 
-  const fieldDays = input.plan.food - outboundLegs;
+  const total = input.plan ? calculateTripTotal(destination, input.plan) : packingPresetPrice(destination, input.selectedPreset);
+  if (total > input.save.budget) {
+    const basePrice = packingPresetPrice(destination, input.selectedPreset);
+    const extraMessage = basePrice <= input.save.budget && total > basePrice ? ' Or remove an extra.' : '';
+    return step('N1', `This preset costs more than your funds. Pick a lighter preset or another site.${extraMessage}`, null, null, true);
+  }
+
+  const fieldDays = PACKING_PRESETS.find((preset) => preset.id === input.selectedPreset)!.fieldDays;
   return step(
-    'P4',
-    `Ready to go. Food covers ${fieldDays} ${fieldDays === 1 ? 'field day' : 'field days'}. Depart when your backpack looks right.`,
+    'N2',
+    `Ready to go: food for ${fieldDays} ${fieldDays === 1 ? 'field day' : 'field days'}.`,
     'Depart',
     { action: 'depart' },
   );
@@ -319,7 +297,9 @@ export function nextStep(input: NextStepInput): NextStep | null {
     case 'hub':
       return input.save.journey === null ? hubStep(input) : null;
     case 'map':
-      return input.save.journey === null ? mapStep(input) : null;
+      return input.save.journey === null
+        ? input.selectedPreset ? planStep(input) : mapStep(input)
+        : null;
     case 'plan':
       return input.save.journey === null ? planStep(input) : null;
     case 'journey':

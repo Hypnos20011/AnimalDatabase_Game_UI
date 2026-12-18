@@ -1,0 +1,86 @@
+<section class="packing-preset-picker" aria-labelledby="packing-preset-title">
+  <span class="kicker">Choose one packing preset</span>
+  <h2 id="packing-preset-title">{{ destination.name }} expedition</h2>
+  <p class="packing-preset-question">How long will you stay?</p>
+
+  <fieldset id="packing-preset-group" class="packing-preset-group" tabindex="-1" [disabled]="disabled">
+    <legend class="packing-preset-legend">Choose one packing preset</legend>
+    <div class="packing-preset-options">
+      @for (preset of presets; track preset.id) {
+        <label class="packing-preset-option" [class.is-selected]="selectedPreset === preset.id">
+          <input
+            type="radio"
+            name="packing-preset"
+            [id]="'packing-preset-' + preset.id"
+            [value]="preset.id"
+            [checked]="selectedPreset === preset.id"
+            [attr.aria-checked]="selectedPreset === preset.id"
+            [disabled]="disabled"
+            (change)="presetSelected.emit(preset.id)"
+          />
+          <span class="packing-preset-option-copy">
+            <strong>{{ preset.name }}</strong>
+            <span>{{ preset.fieldDays }} {{ preset.fieldDays === 1 ? 'field day' : 'field days' }}</span>
+          </span>
+          <span class="packing-preset-option-price"><small>all-in price</small><strong>EUR {{ presetPrice(preset.id) }}</strong></span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <section class="packing-extras" aria-labelledby="packing-extras-title">
+    <div class="packing-extras-heading">
+      <h3 id="packing-extras-title">Extras · optional gear</h3>
+      <p>Gear is optional. It stays at the institute after the trip.</p>
+      <p>{{ extrasTip }}</p>
+    </div>
+    <div class="packing-extra-options">
+      @for (item of gearChoices; track item.id) {
+        <button
+          class="packing-extra-option"
+          [class.is-selected]="isSelected(item)"
+          [attr.aria-pressed]="isSelected(item)"
+          [attr.aria-label]="formatExtraLabel(item)"
+          [disabled]="disabled"
+          type="button"
+          (click)="extraToggled.emit(item.id)"
+        >
+          <span><strong>{{ item.name }}</strong><small>{{ isOwned(item) ? 'Owned' : item.description }}</small></span>
+          <span class="packing-extra-price">EUR {{ extraPrice(item) }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (selectedPreset; as presetId) {
+    <details class="packing-breakdown">
+      <summary>What {{ selectedPresetName() }} includes</summary>
+      <ul>
+        <li><span>Travel from Vienna, {{ travelDays }} travel days</span><strong>EUR {{ destination.travelCost }}</strong></li>
+        <li><span>Food: {{ travelSteps }} rations for the journey + {{ fieldDaysFor(presetId) }} for field days, at EUR {{ foodPrice }}</span><strong>EUR {{ (travelSteps + fieldDaysFor(presetId)) * foodPrice }}</strong></li>
+        <li><span>Camera batteries, 2 at EUR {{ batteryPrice }}</span><strong>EUR {{ batteryPrice * 2 }}</strong></li>
+        <li><span>Permit</span><strong>{{ destination.permitPrice ? 'EUR ' + destination.permitPrice : 'Not needed' }}</strong></li>
+        @if (selectedGearIds.length > 0) {
+          <li><span>Extras</span><strong>EUR {{ extrasPrice() }}</strong></li>
+        }
+      </ul>
+    </details>
+
+    <section class="packing-total" aria-live="polite" aria-label="Trip total">
+      <div class="packing-total-title"><span>Total</span><strong>{{ totalLabel() }}</strong></div>
+      <strong class="packing-total-price">EUR {{ totalPrice() }}</strong>
+      <p>EUR {{ remainingAfterTrip() }} left afterwards</p>
+      <p class="packing-return-cost">Return to Vienna: EUR {{ destination.returnCost }}, paid when you return.</p>
+    </section>
+  }
+
+  <button
+    id="depart-button"
+    class="btn packing-depart-button"
+    [class.btn-primary]="canDepart()"
+    [class.btn-secondary]="!canDepart()"
+    [disabled]="!canDepart()"
+    type="button"
+    (click)="departRequested.emit()"
+  >Depart for {{ destination.name }}</button>
+</section>

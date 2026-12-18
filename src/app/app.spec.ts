@@ -7,10 +7,13 @@ import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
 import { FieldNote } from './data/game.models';
 import { createFieldDay } from './data/expedition-system';
 import { createOutboundJourney, journeyLegCountForDestination } from './data/trip-system';
+import { packingPresetPrice } from './data/packing-presets';
 
 const animalRecords = [
-  { id: 33, commonName: 'Bonin petrel', scientificName: 'Pterodroma hypoleuca', iucnStatus: 'Vulnerable', thumbnailUrl: 'https://example.test/bonin-petrel.jpg' },
-  { id: 34, commonName: 'Blue whale', scientificName: 'Balaenoptera musculus', iucnStatus: 'Endangered', thumbnailUrl: 'https://example.test/blue-whale.jpg' },
+  { id: 33, commonName: 'Bonin petrel', scientificName: 'Pterodroma hypoleuca', iucnStatus: 'Vulnerable', habitatTypes: ['ocean'], rangeAreas: ['pacific ocean'], thumbnailUrl: 'https://example.test/bonin-petrel.jpg' },
+  { id: 34, commonName: 'Blue whale', scientificName: 'Balaenoptera musculus', iucnStatus: 'Endangered', habitatTypes: ['ocean', 'deep sea'], rangeAreas: ['pacific ocean'], thumbnailUrl: 'https://example.test/blue-whale.jpg' },
+  { id: 35, commonName: 'Chamois', scientificName: 'Rupicapra rupicapra', iucnStatus: 'Least Concern', habitatTypes: ['mountains'], rangeAreas: ['europe'], thumbnailUrl: 'https://example.test/chamois.jpg' },
+  { id: 36, commonName: 'Red-lipped batfish', scientificName: 'Ogcocephalus darwini', iucnStatus: 'Least Concern', habitatTypes: ['ocean', 'coral reef'], rangeAreas: ['pacific ocean'], thumbnailUrl: 'https://example.test/red-lipped-batfish.jpg' },
 ];
 
 const fieldNote = (animalId: number, level: FieldNote['level'], publishedLevel: FieldNote['publishedLevel'] = null, lastResearchedDay = 7, destinationId = 'amazon'): FieldNote => ({
@@ -76,67 +79,244 @@ describe('App', () => {
       .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
   });
 
-  it('opens the recommended map destination from the H1 bar action', async () => {
+  it('shows all eight cards, preselects the recommended Highlands, and uses a matching API thumbnail', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.map-page h1')?.textContent).toBe('World map');
-    expect(compiled.querySelector('.destination-panel h2')?.textContent).toBe('Scottish Highlands');
-    expect(compiled.querySelector('#plan-trip-button')?.classList.contains('btn-primary')).toBe(true);
+    expect(compiled.querySelector('.expedition-choice-page h1')?.textContent).toBe('Choose an expedition');
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.getAttribute('aria-pressed')).toBe('true');
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('Suggested');
+    expect(compiled.querySelector('#expedition-card-scottish-highlands img')?.getAttribute('src')).toBe('https://example.test/chamois.jpg');
+    expect(compiled.querySelector('#expedition-card-great-barrier-reef img')?.getAttribute('alt')).toBe('Red-lipped batfish');
+    expect(compiled.querySelector('#expedition-card-borneo .expedition-card-placeholder')).not.toBeNull();
+    expect(Array.from(compiled.querySelectorAll('.packing-extra-option strong'), (label) => label.textContent?.trim()))
+      .toEqual(['Binoculars', 'Field guide', 'Headlamp']);
+    expect(compiled.querySelector('.packing-extras')?.textContent)
+      .toContain('Binoculars: observe wildlife from a respectful distance.');
   });
 
-  it('keeps the selected map destination and ready plan action as the only primary controls', async () => {
+  it('moves from M2 to N0, chooses Standard, and keeps Depart as the only primary trip action', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
 
     (Array.from(compiled.querySelectorAll('.site-nav button'))
       .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
-      .toEqual(['Plan trip']);
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Scottish Highlands: from EUR 288 all-in for a short trip. Choose how long to stay.');
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Pick a packing preset: Light, Standard or Long.');
+    expect(document.activeElement).toBe(compiled.querySelector('#packing-preset-group'));
     (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Ready to go. Food covers');
+    expect((compiled.querySelector('#packing-preset-standard') as HTMLInputElement).checked).toBe(true);
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Ready to go: food for 2 field days.');
     expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
-      .toEqual(['Depart for Amazon Rainforest']);
+      .toEqual(['Depart for Scottish Highlands']);
   });
 
-  it('uses P1 and P2 bar shortcuts to update the existing permit and food controls', async () => {
-    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef')!;
-    const minimumRations = journeyLegCountForDestination(reef) + 1;
+  it('shows Reef permit-inclusive prices and an accessible preset group with optional extras', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
 
     (Array.from(compiled.querySelectorAll('.site-nav button'))
       .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (compiled.querySelector('[aria-label="Select Great Barrier Reef"]') as HTMLButtonElement).click();
+    (compiled.querySelector('#expedition-card-great-barrier-reef') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#packing-preset-title')?.textContent).toBe('Great Barrier Reef expedition');
+    expect(compiled.querySelector('#expedition-card-great-barrier-reef')?.textContent).toContain('permit EUR 180');
+    expect(compiled.querySelector('#expedition-card-galapagos')?.textContent).toContain('permit EUR 250');
+    expect(compiled.querySelector('#expedition-card-madagascar')?.textContent).not.toContain('permit EUR');
+    expect(Array.from(compiled.querySelectorAll('input[name="packing-preset"]'), (input) => input.getAttribute('aria-checked')))
+      .toEqual(['false', 'false', 'false']);
+    expect(Array.from(compiled.querySelectorAll('.packing-preset-option'), (option) => option.textContent?.replace(/\s+/g, '').trim()))
+      .toEqual([
+        'Light1fielddayall-inpriceEUR796',
+        'Standard2fielddaysall-inpriceEUR814',
+        'Long4fielddaysall-inpriceEUR850',
+      ]);
+    expect(compiled.querySelectorAll('.packing-extra-option')).toHaveLength(3);
+    expect(compiled.querySelector('.packing-extra-option[aria-label^="Add Snorkel"]')).not.toBeNull();
+    expect(compiled.querySelector('.packing-extras')?.textContent)
+      .toContain('Snorkel: enable encounters with water-only animals.');
+    expect(compiled.querySelector('#permit-toggle')).toBeNull();
+    expect(compiled.querySelector('#food-count')).toBeNull();
+    expect(compiled.querySelector('#battery-count')).toBeNull();
+    expect(compiled.querySelector('.backpack-slots, .backpack-slot, .gear-grid, .supply-grid, .trip-cost-card')).toBeNull();
+    expect(compiled.textContent).not.toContain('Pack at least one food ration before departure.');
+    expect(compiled.textContent).not.toContain('This destination requires a permit before departure.');
+  });
+
+  it('marks visited and unaffordable cards without showing permit chips at other sites', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 287,
+      fieldNotes: { '33': fieldNote(33, 'sighted', null, 7, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('visited');
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('not enough funds');
+    expect(compiled.querySelector('#expedition-card-great-barrier-reef')?.textContent).toContain('not enough funds');
+    expect(compiled.querySelector('#expedition-card-galapagos')?.textContent).toContain('permit EUR 250');
+    for (const id of ['amazon', 'madagascar', 'borneo', 'australian-outback', 'scottish-highlands', 'east-african-savanna']) {
+      expect(compiled.querySelector(`#expedition-card-${id}`)?.textContent).not.toContain('permit EUR');
+    }
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Scottish Highlands costs more than your funds. Try a closer field site.');
+  });
+
+  it('shows owned extras at EUR 0 without selecting them and charges no extra when packed', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), ownedGearIds: ['binoculars'] }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#expedition-card-great-barrier-reef') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const binoculars = compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement;
+    expect(binoculars.getAttribute('aria-pressed')).toBe('false');
+    expect(binoculars.getAttribute('aria-label')).toContain('owned, EUR 0');
+    expect(binoculars.textContent).toContain('EUR 0');
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    binoculars.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('Light + Binoculars');
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('EUR 796');
+  });
+
+  it('charges a selected extra on departure and preserves the same packed journey data', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const expectedTotal = packingPresetPrice(highlands, 'light', ['binoculars']);
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400 - expectedTotal,
+      journey: { destinationId: 'scottish-highlands', food: 3, batteries: 2, gearIds: ['binoculars'] },
+    });
+  });
+
+  it('shows Madagascar Standard prices and the collapsed cost breakdown', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#expedition-card-madagascar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-standard') as HTMLInputElement).click();
+    fixture.detectChanges();
+
+    const details = compiled.querySelector('.packing-breakdown') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe('What Standard includes');
+    (details.querySelector('summary') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain('Travel from Vienna, 2 travel days');
+    expect(details.textContent).toContain('Food: 2 rations for the journey + 2 for field days, at EUR 18');
+    expect(details.textContent).toContain('Camera batteries, 2 at EUR 12');
+    expect(details.textContent).toContain('Not needed');
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('Standard');
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('EUR 876');
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('EUR 1524 left afterwards');
+    expect(compiled.querySelector('.packing-return-cost')?.textContent)
+      .toBe('Return to Vienna: EUR 270, paid when you return.');
+  });
+
+  it('keeps extras optional, prices them into the total, and moves to N1 when one exceeds funds', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: packingPresetPrice(DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!, 'light') }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(Array.from(compiled.querySelectorAll('.packing-extra-option'), (button) => button.getAttribute('aria-pressed')))
+      .toEqual(['false', 'false', 'false']);
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('This preset costs more than your funds. Pick a lighter preset or another site. Or remove an extra.');
+    expect((compiled.querySelector('#depart-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('Light + Binoculars');
+  });
+
+  it('allows the N0 action to fall back to Light when Standard is unaffordable', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 300 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
     fixture.detectChanges();
     (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('This site needs a protected area permit. Add it to continue.');
-    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
-    expect((compiled.querySelector('#permit-toggle') as HTMLInputElement).checked).toBe(true);
-    expect(document.activeElement).toBe(compiled.querySelector('#permit-toggle'));
+    expect((compiled.querySelector('#packing-preset-light') as HTMLInputElement).checked).toBe(true);
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Ready to go: food for 1 field day.');
+  });
 
-    const foodInput = compiled.querySelector('#food-count') as HTMLInputElement;
-    foodInput.value = '0';
-    foodInput.dispatchEvent(new Event('input', { bubbles: true }));
+  it('charges a Light preset exactly and starts a field day from the remaining Highlands ration', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Pack at least');
-    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
     fixture.detectChanges();
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
 
-    expect((compiled.querySelector('#food-count') as HTMLInputElement).value).toBe(String(minimumRations));
-    expect(document.activeElement).toBe(compiled.querySelector('#food-count'));
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2112,
+      journey: { destinationId: 'scottish-highlands', food: 3, batteries: 2, gearIds: [] },
+    });
+
+    for (let step = 0; step < 12 && !compiled.querySelector('.basecamp-page'); step += 1) {
+      const eventChoice = compiled.querySelector('.event-choices button') as HTMLButtonElement | null;
+      if (eventChoice) {
+        eventChoice.click();
+      } else {
+        (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+      }
+      fixture.detectChanges();
+    }
+
+    expect(compiled.querySelector('.basecamp-page')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.food).toBe(1);
+    expect((compiled.querySelector('#start-field-day-button') as HTMLButtonElement).disabled).toBe(false);
+    (compiled.querySelector('#start-field-day-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.food).toBe(0);
   });
 
   it('offers and accepts the institute base stipend when no findings remain', async () => {
@@ -261,19 +441,25 @@ describe('App', () => {
     (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.map-canvas img')?.getAttribute('src')).toBe('assets/maps/world.svg');
+    expect(compiled.querySelector('.expedition-card-grid')).not.toBeNull();
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
+    expect(compiled.querySelector('.map-canvas')).toBeNull();
   });
 
-  it('uses an SVG line icon for the trip-plan back control', async () => {
+  it('renders the journey screen with a current-stop kicker and transport copy without route jargon', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: null,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
-    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    (compiled.querySelector('.plan-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
 
-    expect(compiled.querySelector('.section-head .btn-secondary .inline-icon use')?.getAttribute('href'))
-      .toBe('#icon-arrow-left');
+    expect(compiled.querySelector('.journey-page .section-head .kicker')?.textContent).toBe('On the way · Vienna');
+    expect(compiled.querySelector('.route-card .kicker')?.textContent).toBe('On the way · flight');
+    expect(compiled.querySelector('.route-card p')?.textContent).toBe('1 travel day to London');
+    expect(compiled.textContent).not.toMatch(/\blegs?\b/i);
   });
 
   it('welcomes field notes back to Vienna before the first paper is published', async () => {

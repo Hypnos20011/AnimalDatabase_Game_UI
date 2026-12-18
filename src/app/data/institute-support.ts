@@ -1,16 +1,10 @@
 import { FieldNote, JourneyState } from './game.models';
-import { DESTINATIONS } from './game-data';
 import { hasNewFindings } from './publishing-system';
-import { SUPPLIES } from './trip-data';
-import { journeyLegCountForDestination } from './trip-system';
+import { cheapestLightPresetPrice } from './packing-presets';
 
 export const BASE_STIPEND_CONFIG = { targetBudget: 600, days: 3 } as const;
 
-const foodRationCost = SUPPLIES.find((supply) => supply.id === 'food')?.unitPrice ?? 0;
-
-export const CHEAPEST_USEFUL_TRIP_COST = Math.min(...DESTINATIONS.map((destination) => (
-  destination.travelCost + (journeyLegCountForDestination(destination) + 1) * foodRationCost + (destination.permitPrice ?? 0)
-)));
+export const CHEAPEST_LIGHT_PRESET_PRICE = cheapestLightPresetPrice();
 
 export interface StipendSaveState {
   budget: number;
@@ -21,7 +15,7 @@ export interface StipendSaveState {
 
 export function canReceiveBaseStipend(save: StipendSaveState): boolean {
   return save.journey === null
-    && save.budget < CHEAPEST_USEFUL_TRIP_COST
+    && save.budget < CHEAPEST_LIGHT_PRESET_PRICE
     && !Object.values(save.fieldNotes).some(hasNewFindings);
 }
 
