@@ -34,6 +34,7 @@ import {
 import { GameSaveService } from './data/game-save.service';
 import { BASE_STIPEND_CONFIG, canReceiveBaseStipend, receiveBaseStipend } from './data/institute-support';
 import { GuidanceView, NextStep, NextStepTarget, nextStep as deriveNextStep } from './data/guidance';
+import { createPresetTripPlan, packingPresetPrice, PackingPresetId } from './data/packing-presets';
 import { createTrailMapLayout, TrailMapNodeView } from './data/trail-map';
 import { PUBLISHING_CONFIG } from './data/publishing-data';
 import {
@@ -44,8 +45,10 @@ import {
   PaperRewardPreview,
   PaperSelection,
 } from './data/publishing-system';
-import { GEAR, JOURNEY_EVENTS, SUPPLIES } from './data/trip-data';
+import { GEAR, JOURNEY_EVENTS } from './data/trip-data';
+import { ExpeditionCardGridComponent, ExpeditionCardView } from './ui/expedition-card-grid/expedition-card-grid.component';
 import { NextStepBarComponent } from './ui/next-step-bar/next-step-bar.component';
+import { PackingPresetPickerComponent } from './ui/packing-preset-picker/packing-preset-picker.component';
 import {
   applyJourneyChoice,
   continueJourney,
@@ -54,7 +57,6 @@ import {
   effectSummary,
   seedFromString,
   TripPlan,
-  travelDaysForDestination,
   validateTripPlan,
 } from './data/trip-system';
 
@@ -64,8 +66,30 @@ interface CatalogueEntry {
   destination: Destination | null;
 }
 
+const destinationWildlifeLabels: Record<string, string> = {
+  amazon: 'rainforest',
+  madagascar: 'island',
+  borneo: 'tropical rainforest',
+  'great-barrier-reef': 'reef life',
+  galapagos: 'island',
+  'australian-outback': 'desert and scrub',
+  'scottish-highlands': 'mountains and forest',
+  'east-african-savanna': 'grassland',
+};
+
+const destinationPhotoHabitats: Record<string, string> = {
+  amazon: 'tropical rainforest',
+  madagascar: 'forest',
+  borneo: 'tropical rainforest',
+  'great-barrier-reef': 'coral reef',
+  galapagos: 'islands',
+  'australian-outback': 'scrubland',
+  'scottish-highlands': 'mountains',
+  'east-african-savanna': 'savanna',
+};
+
 @Component({
-  imports: [CurrencyPipe, NextStepBarComponent],
+  imports: [CurrencyPipe, ExpeditionCardGridComponent, NextStepBarComponent, PackingPresetPickerComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
@@ -75,12 +99,11 @@ export class App {
   protected readonly activeView = signal<GuidanceView>('hub');
   protected readonly destinations = DESTINATIONS;
   protected readonly gear = GEAR;
-  protected readonly supplies = SUPPLIES;
   protected readonly publishingConfig = PUBLISHING_CONFIG;
   protected readonly fieldDayFoodCost = EXPEDITION_CONFIG.fieldDay.foodCost;
   protected readonly journeyEvents = JOURNEY_EVENTS;
-  protected readonly backpackSlots = [0, 1, 2, 3];
-  protected readonly selectedDestinationId = signal('amazon');
+  protected readonly selectedDestinationId = signal<string | null>('scottish-highlands');
+  protected readonly selectedPreset = signal<PackingPresetId | null>(null);
   protected readonly selectedDestination = computed(() =>
     this.destinations.find((destination) => destination.id === this.selectedDestinationId()) ?? null,
   );
@@ -89,9 +112,6 @@ export class App {
   protected readonly baseStipendAvailable = computed(() => this.activeView() === 'hub' && canReceiveBaseStipend(this.save()));
   protected readonly baseStipendReceived = signal(false);
   protected readonly selectedGearIds = signal<string[]>([]);
-  protected readonly foodCount = signal(5);
-  protected readonly batteryCount = signal(2);
-  protected readonly permitSelected = signal(false);
   protected readonly animals = this.animalApi.animals;
   protected readonly isLoadingAnimals = this.animalApi.loading;
   protected readonly animalsUnavailable = this.animalApi.failed;
@@ -99,11 +119,6 @@ export class App {
   protected readonly budgetLabel = computed(() =>
     new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(this.save().budget),
   );
-  protected readonly selectedAnimalCount = computed(() => {
-    const destination = this.selectedDestination();
-    return destination ? animalsForDestination(this.animals(), destination).length : 0;
-  });
-  protected readonly selectedDestinationHabitats = computed(() => this.selectedDestination()?.habitatTypes ?? []);
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
   protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
@@ -164,6 +179,35 @@ export class App {
     .sort((left, right) => (left.animal?.commonName ?? `Animal ${left.note.animalId}`)
       .localeCompare(right.animal?.commonName ?? `Animal ${right.note.animalId}`, 'en')));
   protected readonly canWritePaper = computed(() => this.activeView() === 'hub' && canPublishAtInstitute(this.currentTrip()));
+  protected readonly suggestedDestination = computed(() => this.destinationSuggestion());
+  protected readonly expeditionCards = computed<ExpeditionCardView[]>(() => {
+    const save = this.save();
+    const visited = new Set(Object.values(save.fieldNotes).map((note) => note.destinationId));
+    const suggestedId = this.suggestedDestination()?.id;
+    return this.destinations.map((destination) => {
+      const lightPrice = packingPresetPrice(destination, 'light');
+      const matchingAnimals = animalsForDestination(this.animals(), destination);
+      const preferredHabitat = destinationPhotoHabitats[destination.id];
+      const islandLandAnimal = destination.id === 'madagascar' || destination.id === 'galapagos'
+        ? matchingAnimals.find((animal) => (
+          Boolean(animal.thumbnailUrl) && !animal.habitatTypes.some((habitat) => habitat === 'ocean' || habitat === 'deep sea')
+        ))
+        : null;
+      const imageAnimal = islandLandAnimal ?? matchingAnimals.find((animal) => (
+        Boolean(animal.thumbnailUrl) && animal.habitatTypes.includes(preferredHabitat)
+      )) ?? matchingAnimals.find((animal) => Boolean(animal.thumbnailUrl)) ?? null;
+      return {
+        destination,
+        imageAnimal,
+        wildlifeLabel: destinationWildlifeLabels[destination.id] ?? destination.habitatTypes[0] ?? 'wildlife',
+        lightPrice,
+        visited: visited.has(destination.id),
+        suggested: destination.id === suggestedId,
+        selected: destination.id === this.selectedDestinationId(),
+        unaffordable: save.budget < lightPrice,
+      };
+    });
+  });
   protected readonly selectedPaperAnimalIds = signal<number[]>([]);
   protected readonly selectedPaperAnimals = computed<PaperSelection[]>(() => this.selectedPaperAnimalIds()
     .map((animalId) => {
@@ -227,12 +271,15 @@ export class App {
     save: this.save(),
     activeView: this.activeView(),
     selectedDestination: this.selectedDestination(),
+    selectedPreset: this.selectedPreset(),
     plan: this.tripPlan(),
     fieldDayFoodCost: this.fieldDayFoodCost,
     hasNewFindings: this.fieldNoteCount() > 0,
     baseStipendAvailable: this.baseStipendAvailable(),
     animalRecords: this.animals(),
-    knownVisitedDestinationIds: null,
+    knownVisitedDestinationIds: Object.keys(this.save().fieldNotes).length
+      ? [...new Set(Object.values(this.save().fieldNotes).map((note) => note.destinationId))]
+      : null,
     reachableTrailNodes: this.availableTrailNodes(),
   }));
   protected readonly trailMapLayout = computed(() => {
@@ -282,18 +329,18 @@ export class App {
     const eventId = this.currentTrip()?.pendingEventId;
     return eventId ? this.journeyEvents.find((event) => event.id === eventId) ?? null : null;
   });
-  protected readonly tripPlan = computed<TripPlan>(() => ({
-    gearIds: this.selectedGearIds(),
-    ownedGearIds: this.save().ownedGearIds,
-    food: this.foodCount(),
-    batteries: this.batteryCount(),
-    permitSelected: this.permitSelected(),
-  }));
+  protected readonly tripPlan = computed<TripPlan | null>(() => {
+    const destination = this.selectedDestination();
+    const preset = this.selectedPreset();
+    return destination && preset
+      ? createPresetTripPlan(destination, preset, this.selectedGearIds(), this.save().ownedGearIds)
+      : null;
+  });
   protected readonly tripValidation = computed(() => {
     const destination = this.selectedDestination();
-    return destination ? validateTripPlan(destination, this.tripPlan(), this.save().budget) : { total: 0, errors: [] };
+    const plan = this.tripPlan();
+    return destination && plan ? validateTripPlan(destination, plan, this.save().budget) : { total: 0, errors: [] };
   });
-  protected readonly remainingAfterPlan = computed(() => this.save().budget - this.tripValidation().total);
   protected readonly eventEffectLabel = computed(() => {
     const effect = this.currentTrip()?.selectedEventEffect;
     return effect ? effectSummary(effect) : '';
@@ -305,6 +352,7 @@ export class App {
 
   constructor() {
     void this.animalApi.loadAnimalsOnce();
+    this.selectedDestinationId.set(this.suggestedDestination()?.id ?? null);
     const journey = this.save().journey;
     if (journey) {
       this.activeView.set(journey.stage === 'basecamp'
@@ -314,15 +362,22 @@ export class App {
   }
 
   protected showView(view: 'hub' | 'map' | 'catalogue'): void {
+    if (view === 'map' && this.activeView() === 'hub') {
+      this.selectedDestinationId.set(this.suggestedDestination()?.id ?? null);
+      this.selectedPreset.set(null);
+      this.selectedGearIds.set([]);
+    }
     this.activeView.set(view);
   }
 
   protected handleNextStepAction(target: NextStepTarget): void {
     switch (target.action) {
       case 'open-world-map':
-        if (target.destinationId) this.selectedDestinationId.set(target.destinationId);
         this.showView('map');
-        this.focusAfterRender('plan-trip-button');
+        this.selectedDestinationId.set(target.destinationId ?? this.suggestedDestination()?.id ?? null);
+        this.selectedPreset.set(null);
+        this.selectedGearIds.set([]);
+        this.focusAfterRender(`expedition-card-${this.selectedDestinationId() ?? ''}`);
         break;
       case 'write-paper':
         this.focusAfterRender('paper-section-title');
@@ -330,18 +385,19 @@ export class App {
       case 'accept-base-stipend':
         this.focusAfterRender('base-stipend-button');
         break;
-      case 'plan-trip':
+      case 'choose-preset':
         this.openTripPlan();
-        this.focusAfterRender(this.selectedDestination()?.permitPrice ? 'permit-toggle' : 'depart-button');
         break;
-      case 'add-permit':
-        this.setPermitSelected(true);
-        this.focusAfterRender('permit-toggle');
+      case 'choose-standard': {
+        const destination = this.selectedDestination();
+        if (!destination) break;
+        const standardPrice = packingPresetPrice(destination, 'standard', this.selectedGearIds(), this.save().ownedGearIds);
+        const preset: PackingPresetId = standardPrice <= this.save().budget ? 'standard' : 'light';
+        this.selectedPreset.set(preset);
+        this.activeView.set('plan');
+        this.focusAfterRender(`packing-preset-${preset}`);
         break;
-      case 'set-food':
-        this.setFood(String(target.amount));
-        this.focusAfterRender('food-count');
-        break;
+      }
       case 'depart':
         this.depart();
         this.focusNextStepControlAfterRender();
@@ -636,7 +692,11 @@ export class App {
   }
 
   protected selectDestination(destinationId: string): void {
+    if (this.currentTrip() || !this.destinations.some((destination) => destination.id === destinationId)) return;
     this.selectedDestinationId.set(destinationId);
+    this.selectedPreset.set(null);
+    this.selectedGearIds.set([]);
+    this.activeView.set('map');
   }
 
   protected acceptBaseStipend(): void {
@@ -645,31 +705,20 @@ export class App {
     this.baseStipendReceived.set(true);
   }
 
-  protected animalCountFor(destination: Destination): number {
-    return animalsForDestination(this.animals(), destination).length;
-  }
-
-  protected travelDaysFor(destination: Destination): number {
-    return travelDaysForDestination(destination);
-  }
-
-  protected gearNameForSlot(index: number): string | null {
-    const id = this.selectedGearIds()[index];
-    return id ? this.gear.find((item) => item.id === id)?.name ?? id : null;
-  }
-
   protected openTripPlan(): void {
-    if (this.currentTrip()) {
-      return;
-    }
-    this.selectedGearIds.set([]);
-    this.foodCount.set(5);
-    this.batteryCount.set(2);
-    this.permitSelected.set(false);
+    if (this.currentTrip() || !this.selectedDestination()) return;
+    this.activeView.set('plan');
+    this.focusAfterRender('packing-preset-group');
+  }
+
+  protected selectPreset(preset: PackingPresetId): void {
+    if (this.currentTrip()) return;
+    this.selectedPreset.set(preset);
     this.activeView.set('plan');
   }
 
-  protected toggleGear(id: string): void {
+  protected toggleExtra(id: string): void {
+    if (this.currentTrip()) return;
     this.selectedGearIds.update((ids) => {
       if (ids.includes(id)) {
         return ids.filter((item) => item !== id);
@@ -678,24 +727,12 @@ export class App {
     });
   }
 
-  protected setFood(value: string): void {
-    this.foodCount.set(this.readCounter(value));
-  }
-
-  protected setBatteries(value: string): void {
-    this.batteryCount.set(this.readCounter(value));
-  }
-
-  protected setPermitSelected(value: boolean): void {
-    this.permitSelected.set(value);
-  }
-
   protected depart(): void {
     const destination = this.selectedDestination();
-    if (!destination || this.tripValidation().errors.length > 0) {
+    const plan = this.tripPlan();
+    if (!destination || !plan || this.tripValidation().errors.length > 0) {
       return;
     }
-    const plan = this.tripPlan();
     const seed = seedFromString(`${this.save().day}:${destination.id}:${this.save().budget}`);
     const journey = createOutboundJourney(destination, plan.gearIds, plan.food, plan.batteries, seed);
     this.gameSave.update((save) => ({
@@ -794,32 +831,30 @@ export class App {
         : step?.id === 'H3'
           ? 'base-stipend-button'
           : step?.id === 'M2'
-            ? 'plan-trip-button'
+            ? 'packing-preset-group'
             : step?.id === 'M1' || step?.id === 'M3'
-              ? 'destination-map-title'
-              : step?.id === 'P1'
-                ? 'permit-toggle'
-                : step?.id === 'P2'
-                  ? 'food-count'
-                  : step?.id === 'P3'
-                    ? 'trip-plan-title'
-                    : step?.id === 'P4'
-                      ? 'depart-button'
-                      : step?.id === 'J1'
-                        ? 'next-step-bar'
-                        : step?.id === 'J2' || step?.id === 'J3'
-                          ? 'journey-continue-button'
-                          : step?.id === 'B1'
-                            ? 'start-field-day-button'
-                            : step?.id === 'B2' || step?.id === 'B3'
-                              ? 'return-to-vienna-button'
-                              : step?.id === 'T1' || step?.id === 'T2' || step?.id === 'T3' || step?.id === 'T4'
-                                ? 'next-step-bar'
-                                  : step?.id === 'T5'
-                                    ? 'next-step-bar-action'
-                                  : step?.id === 'D1'
-                                    ? 'summary-continue-button'
-                                    : 'next-step-bar';
+              ? 'expedition-card-grid-title'
+              : step?.id === 'N0'
+                ? 'packing-preset-standard'
+                : step?.id === 'N1'
+                  ? 'packing-preset-group'
+                  : step?.id === 'N2'
+                    ? 'depart-button'
+                    : step?.id === 'J1'
+                      ? 'next-step-bar'
+                      : step?.id === 'J2' || step?.id === 'J3'
+                        ? 'journey-continue-button'
+                        : step?.id === 'B1'
+                          ? 'start-field-day-button'
+                          : step?.id === 'B2' || step?.id === 'B3'
+                            ? 'return-to-vienna-button'
+                            : step?.id === 'T1' || step?.id === 'T2' || step?.id === 'T3' || step?.id === 'T4'
+                              ? 'next-step-bar'
+                              : step?.id === 'T5'
+                                ? 'next-step-bar-action'
+                                : step?.id === 'D1'
+                                  ? 'summary-continue-button'
+                                  : 'next-step-bar';
     this.focusAfterRender(targetId);
   }
 
@@ -861,11 +896,9 @@ export class App {
   protected resetGame(): void {
     if (window.confirm('Start a new game? Your current institute save will be reset.')) {
       this.gameSave.reset();
-      this.selectedDestinationId.set('amazon');
+      this.selectedDestinationId.set(this.suggestedDestination()?.id ?? null);
+      this.selectedPreset.set(null);
       this.selectedGearIds.set([]);
-      this.foodCount.set(5);
-      this.batteryCount.set(2);
-      this.permitSelected.set(false);
       this.selectedPaperAnimalIds.set([]);
       this.paperResult.set(null);
       this.baseStipendReceived.set(false);
@@ -880,8 +913,29 @@ export class App {
     }
   }
 
-  private readCounter(value: string): number {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? Math.max(0, Math.min(20, Math.floor(parsed))) : 0;
+  private destinationSuggestion(): Destination | null {
+    const save = this.save();
+    const notes = Object.values(save.fieldNotes);
+    if (notes.length === 0) {
+      return this.recommendedFirstDestination();
+    }
+
+    const visited = new Set(notes.map((note) => note.destinationId));
+    const affordableNew = this.destinations.find((destination) => (
+      !visited.has(destination.id) && packingPresetPrice(destination, 'light') <= save.budget
+    ));
+    if (affordableNew) return affordableNew;
+
+    const lastVisit = [...notes].sort((left, right) => right.lastResearchedDay - left.lastResearchedDay)[0];
+    return this.destinations.find((destination) => destination.id === lastVisit?.destinationId)
+      ?? this.recommendedFirstDestination();
+  }
+
+  private recommendedFirstDestination(): Destination {
+    return this.destinations
+      .filter((destination) => !destination.permitPrice)
+      .reduce((cheapest, destination) => (
+        packingPresetPrice(destination, 'light') < packingPresetPrice(cheapest, 'light') ? destination : cheapest
+      ));
   }
 }

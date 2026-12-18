@@ -4,9 +4,10 @@ import { DESTINATIONS, normalizeGameAnimal } from './game-data';
 import { FieldNote, GameAnimal, JourneyState, TrailNode } from './game.models';
 import { daylightHoursRemaining } from './field-time';
 import { EXPEDITION_CONFIG } from './expedition-data';
-import { NextStepInput, nextStep, usefulTripCost } from './guidance';
+import { NextStepInput, nextStep } from './guidance';
 import { createFieldDay } from './expedition-system';
 import { createOutboundJourney, createReturnJourney } from './trip-system';
+import { createPresetTripPlan, packingPresetPrice } from './packing-presets';
 
 const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
 const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef')!;
@@ -38,7 +39,8 @@ function input(overrides: Partial<NextStepInput> = {}): NextStepInput {
     save: createInitialSave(),
     activeView: 'hub',
     selectedDestination: highlands,
-    plan: { gearIds: [], ownedGearIds: [], food: 5, batteries: 0, permitSelected: false },
+    selectedPreset: null,
+    plan: null,
     fieldDayFoodCost: EXPEDITION_CONFIG.fieldDay.foodCost,
     hasNewFindings: false,
     baseStipendAvailable: false,
@@ -87,7 +89,7 @@ describe('next-step guidance', () => {
   it('recommends the data-derived first trip on a fresh save', () => {
     const cheapestWithoutPermit = DESTINATIONS
       .filter((destination) => !destination.permitPrice)
-      .reduce((lowest, destination) => usefulTripCost(destination) < usefulTripCost(lowest) ? destination : lowest);
+      .reduce((lowest, destination) => packingPresetPrice(destination, 'light') < packingPresetPrice(lowest, 'light') ? destination : lowest);
     const result = nextStep(input());
 
     expect(cheapestWithoutPermit.name).toBe('Scottish Highlands');
@@ -146,7 +148,7 @@ describe('next-step guidance', () => {
 
   it('uses complete visit history, affordable field notes, then the safe fallback for H4', () => {
     const affordableHighlands = DESTINATIONS
-      .filter((destination) => usefulTripCost(destination) <= usefulTripCost(highlands))
+      .filter((destination) => packingPresetPrice(destination, 'light') <= packingPresetPrice(highlands, 'light'))
       .map((destination) => destination.id);
     const newDestination = DESTINATIONS.find((destination) => destination.id === 'madagascar')!;
     const newSite = nextStep(input({
@@ -154,7 +156,7 @@ describe('next-step guidance', () => {
       knownVisitedDestinationIds: DESTINATIONS.filter((destination) => destination.id !== newDestination.id).map((destination) => destination.id),
     }));
     const noteSuggestion = nextStep(input({
-      save: saveWithNotes([note(33, highlands.id, 'studied', 'studied')], { day: 8, budget: usefulTripCost(highlands) }),
+      save: saveWithNotes([note(33, highlands.id, 'studied', 'studied')], { day: 8, budget: packingPresetPrice(highlands, 'light') }),
       knownVisitedDestinationIds: affordableHighlands,
     }));
     const fallback = nextStep(input({ save: { ...createInitialSave(), day: 8 } }));
@@ -177,56 +179,65 @@ describe('next-step guidance', () => {
     expect(completeHistoryFallback).toMatchObject({ id: 'H4', text: 'Plan your next expedition. Pick any field site you can afford.' });
   });
 
-  it('derives map states and useful-trip amount from destination data', () => {
+  it('derives map states and Light affordability from destination data', () => {
     const noSite = nextStep(input({ activeView: 'map', selectedDestination: null }));
     const affordable = nextStep(input({
       activeView: 'map',
-      save: { ...createInitialSave(), budget: usefulTripCost(highlands) },
+      save: { ...createInitialSave(), budget: packingPresetPrice(highlands, 'light') },
     }));
     const unaffordable = nextStep(input({
       activeView: 'map',
       selectedDestination: galapagos,
-      save: { ...createInitialSave(), budget: usefulTripCost(galapagos) - 1 },
+      save: { ...createInitialSave(), budget: packingPresetPrice(galapagos, 'light') - 1 },
     }));
 
-    expect(noSite).toMatchObject({ id: 'M1', text: 'Pick a field site. Prices include travel only; supplies and permits come next.', actionLabel: null, target: null });
+    expect(noSite).toMatchObject({ id: 'M1', text: 'Pick an expedition card.', actionLabel: null, target: null });
     expect(affordable).toMatchObject({
       id: 'M2',
-      text: `Scottish Highlands: about €${usefulTripCost(highlands)} for a short trip. Press Plan trip when ready.`,
-      actionLabel: 'Plan trip',
+      text: `Scottish Highlands: from EUR ${packingPresetPrice(highlands, 'light')} all-in for a short trip. Choose how long to stay.`,
+      actionLabel: 'Choose a preset',
+      target: { action: 'choose-preset' },
     });
     expect(unaffordable).toMatchObject({ id: 'M3', text: 'Galápagos Islands costs more than your funds. Try a closer field site.', actionLabel: null, target: null });
   });
 
-  it('prioritizes permits and food shortages before cost, then reports ready field days', () => {
-    const permitFirst = nextStep(input({
+  it('uses N0 before a preset, N1 when unaffordable, and N2 when ready', () => {
+    const noPreset = nextStep(input({
       activeView: 'plan',
       selectedDestination: reef,
-      plan: { gearIds: [], ownedGearIds: [], food: 0, batteries: 0, permitSelected: false },
     }));
-    const foodSecond = nextStep(input({
+    const lightPlan = createPresetTripPlan(highlands, 'light');
+    const standardPlan = createPresetTripPlan(highlands, 'standard');
+    const longPlan = createPresetTripPlan(highlands, 'long');
+    const tooExpensive = nextStep(input({
       activeView: 'plan',
-      plan: { gearIds: [], ownedGearIds: [], food: 0, batteries: 0, permitSelected: false },
+      selectedPreset: 'long',
+      plan: longPlan,
+      save: { ...createInitialSave(), budget: packingPresetPrice(highlands, 'long') - 1 },
     }));
-    const fundsThird = nextStep(input({
+    const extrasTooExpensive = nextStep(input({
       activeView: 'plan',
-      save: { ...createInitialSave(), budget: 0 },
-      plan: { gearIds: [], ownedGearIds: [], food: 3, batteries: 0, permitSelected: false },
+      selectedPreset: 'light',
+      plan: createPresetTripPlan(highlands, 'light', ['binoculars']),
+      save: { ...createInitialSave(), budget: packingPresetPrice(highlands, 'light') },
     }));
     const oneDay = nextStep(input({
       activeView: 'plan',
-      plan: { gearIds: [], ownedGearIds: [], food: 3, batteries: 0, permitSelected: false },
+      selectedPreset: 'light',
+      plan: lightPlan,
     }));
     const twoDays = nextStep(input({
       activeView: 'plan',
-      plan: { gearIds: [], ownedGearIds: [], food: 4, batteries: 0, permitSelected: false },
+      selectedPreset: 'standard',
+      plan: standardPlan,
     }));
 
-    expect(permitFirst).toMatchObject({ id: 'P1', text: 'This site needs a protected area permit. Add it to continue.', actionLabel: 'Add permit', stuck: true });
-    expect(foodSecond).toMatchObject({ id: 'P2', text: 'Pack at least 3 food rations: 2 for the journey and 1 for each field day.', actionLabel: 'Set food to 3', stuck: true });
-    expect(fundsThird).toMatchObject({ id: 'P3', text: 'The trip costs more than your funds. Remove gear or supplies.', actionLabel: null, target: null, stuck: true });
-    expect(oneDay).toMatchObject({ id: 'P4', text: 'Ready to go. Food covers 1 field day. Depart when your backpack looks right.', actionLabel: 'Depart' });
-    expect(twoDays?.text).toContain('Food covers 2 field days.');
+    expect(noPreset).toMatchObject({ id: 'N0', text: 'Pick a packing preset: Light, Standard or Long.', actionLabel: 'Choose Standard', target: { action: 'choose-standard' }, stuck: false });
+    expect(tooExpensive).toMatchObject({ id: 'N1', text: 'This preset costs more than your funds. Pick a lighter preset or another site.', actionLabel: null, target: null, stuck: true });
+    expect(extrasTooExpensive?.text).toBe('This preset costs more than your funds. Pick a lighter preset or another site. Or remove an extra.');
+    expect(oneDay).toMatchObject({ id: 'N2', text: 'Ready to go: food for 1 field day.', actionLabel: 'Depart', target: { action: 'depart' }, stuck: false });
+    expect(twoDays?.text).toBe('Ready to go: food for 2 field days.');
+    expect([noPreset?.id, tooExpensive?.id, oneDay?.id, twoDays?.id]).not.toEqual(expect.arrayContaining(['P1', 'P2']));
   });
 
   it('prioritizes pending journey events and names the next place on both routes', () => {
@@ -319,12 +330,10 @@ describe('next-step guidance', () => {
     expect(catalogue).toBeNull();
   });
 
-  it('sets stuck only for H3, P1, P2, P3, B2 and B3', () => {
+  it('sets stuck only for H3, N1, B2 and B3', () => {
     const cases = [
       nextStep(input({ save: { ...createInitialSave(), day: 2 }, baseStipendAvailable: true })),
-      nextStep(input({ activeView: 'plan', selectedDestination: reef })),
-      nextStep(input({ activeView: 'plan', plan: { gearIds: [], ownedGearIds: [], food: 0, batteries: 0, permitSelected: false } })),
-      nextStep(input({ activeView: 'plan', save: { ...createInitialSave(), budget: 0 }, plan: { gearIds: [], ownedGearIds: [], food: 3, batteries: 0, permitSelected: false } })),
+      nextStep(input({ activeView: 'plan', selectedPreset: 'light', plan: createPresetTripPlan(highlands, 'light', ['binoculars']), save: { ...createInitialSave(), budget: packingPresetPrice(highlands, 'light') } })),
       nextStep(input({ activeView: 'basecamp', save: { ...createInitialSave(), journey: basecampJourney(0) }, hasNewFindings: true })),
       nextStep(input({ activeView: 'basecamp', save: { ...createInitialSave(), journey: basecampJourney(0) } })),
     ];
@@ -342,7 +351,7 @@ describe('next-step guidance', () => {
     ];
 
     expect(cases.filter((result) => result?.stuck).map((result) => result?.id).sort())
-      .toEqual(['B2', 'B3', 'H3', 'P1', 'P2', 'P3']);
+      .toEqual(['B2', 'B3', 'H3', 'N1']);
     expect(unstuck.every((result) => result?.stuck === false)).toBe(true);
   });
 });

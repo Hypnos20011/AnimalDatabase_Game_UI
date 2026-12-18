@@ -1,0 +1,33 @@
+<section class="expedition-card-grid" aria-label="Expedition destinations">
+  @for (card of cards; track card.destination.id) {
+    <button
+      [id]="'expedition-card-' + card.destination.id"
+      class="expedition-card"
+      [class.is-selected]="card.selected"
+      [disabled]="disabled"
+      type="button"
+      [attr.aria-label]="'Select ' + card.destination.name"
+      [attr.aria-pressed]="card.selected"
+      (click)="destinationSelected.emit(card.destination.id)"
+    >
+      <span class="expedition-card-image">
+        @if (card.imageAnimal?.thumbnailUrl; as thumbnailUrl) {
+          <img [src]="thumbnailUrl" [alt]="card.imageAnimal?.commonName ?? ''" loading="lazy" />
+        } @else {
+          <span class="expedition-card-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-animal"></use></svg></span>
+        }
+        @if (card.suggested) { <span class="expedition-card-suggested">Suggested</span> }
+      </span>
+      <span class="expedition-card-content">
+        <strong class="expedition-card-title">{{ card.destination.name }}</strong>
+        <span class="expedition-card-chips">
+          @if (card.visited) { <span class="expedition-card-chip">visited</span> }
+          @if (card.destination.permitPrice) { <span class="expedition-card-chip">permit EUR {{ card.destination.permitPrice }}</span> }
+          <span class="expedition-card-chip">{{ card.wildlifeLabel }}</span>
+          <span class="expedition-card-chip">from EUR {{ card.lightPrice }}</span>
+          @if (card.unaffordable) { <span class="expedition-card-chip is-unaffordable">not enough funds</span> }
+        </span>
+      </span>
+    </button>
+  }
+</section>

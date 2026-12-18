@@ -271,6 +271,13 @@
   align-items: stretch;
 }
 
+.expedition-choice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(21rem, 0.75fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
 .map-panel,
 .destination-panel {
   overflow: hidden;
@@ -983,7 +990,8 @@
   }
 
   .hub-grid,
-  .map-layout {
+  .map-layout,
+  .expedition-choice-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 

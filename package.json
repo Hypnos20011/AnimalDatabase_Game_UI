@@ -7,6 +7,8 @@
     "build": "ng build",
     "postbuild": "npm run check:dist",
     "check:dist": "node scripts/check-dist-index.mjs",
+    "check:player-copy": "node scripts/check-player-facing-copy.mjs",
+    "pretest": "npm run check:player-copy",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
