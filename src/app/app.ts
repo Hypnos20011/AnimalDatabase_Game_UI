@@ -6,6 +6,7 @@ import {
   addFieldNote,
   currentDayPart,
   createFieldDay,
+  finishFieldDay,
   enterTrailNode,
   getAnimalHint,
   getEncounterChoices,
@@ -32,6 +33,7 @@ import {
 } from './data/game.models';
 import { GameSaveService } from './data/game-save.service';
 import { BASE_STIPEND_CONFIG, canReceiveBaseStipend, receiveBaseStipend } from './data/institute-support';
+import { GuidanceView, NextStep, NextStepTarget, nextStep as deriveNextStep } from './data/guidance';
 import { createTrailMapLayout, TrailMapNodeView } from './data/trail-map';
 import { PUBLISHING_CONFIG } from './data/publishing-data';
 import {
@@ -43,6 +45,7 @@ import {
   PaperSelection,
 } from './data/publishing-system';
 import { GEAR, JOURNEY_EVENTS, SUPPLIES } from './data/trip-data';
+import { NextStepBarComponent } from './ui/next-step-bar/next-step-bar.component';
 import {
   applyJourneyChoice,
   continueJourney,
@@ -62,14 +65,14 @@ interface CatalogueEntry {
 }
 
 @Component({
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, NextStepBarComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
 export class App {
   private readonly animalApi = inject(AnimalApiService);
   private readonly gameSave = inject(GameSaveService);
-  protected readonly activeView = signal<'hub' | 'map' | 'catalogue' | 'plan' | 'journey' | 'basecamp' | 'expedition' | 'field-summary'>('hub');
+  protected readonly activeView = signal<GuidanceView>('hub');
   protected readonly destinations = DESTINATIONS;
   protected readonly gear = GEAR;
   protected readonly supplies = SUPPLIES;
@@ -104,6 +107,7 @@ export class App {
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
   protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
+  protected readonly hasAnyFieldNotes = computed(() => Object.keys(this.save().fieldNotes).length > 0);
   protected readonly instituteProgress = computed(() => {
     const save = this.save();
     const latestNote = Object.values(save.fieldNotes).sort((left, right) => right.lastResearchedDay - left.lastResearchedDay)[0];
@@ -128,6 +132,14 @@ export class App {
       };
     }
     if (save.day > 1 || this.currentTrip()) {
+      if (!latestNote) {
+        return {
+          heading: 'Welcome back to Vienna.',
+          briefingHeading: 'Plan your next expedition',
+          body: 'Plan your next expedition whenever you are ready.',
+          prompt: 'Plan your next expedition whenever you are ready.',
+        };
+      }
       return {
         heading: 'Welcome back to Vienna.',
         briefingHeading: 'Plan your next expedition',
@@ -211,6 +223,18 @@ export class App {
       ? nextTrailNodes(expedition)
       : [];
   });
+  protected readonly nextStep = computed<NextStep | null>(() => deriveNextStep({
+    save: this.save(),
+    activeView: this.activeView(),
+    selectedDestination: this.selectedDestination(),
+    plan: this.tripPlan(),
+    fieldDayFoodCost: this.fieldDayFoodCost,
+    hasNewFindings: this.fieldNoteCount() > 0,
+    baseStipendAvailable: this.baseStipendAvailable(),
+    animalRecords: this.animals(),
+    knownVisitedDestinationIds: null,
+    reachableTrailNodes: this.availableTrailNodes(),
+  }));
   protected readonly trailMapLayout = computed(() => {
     const expedition = this.currentFieldDay();
     return expedition
@@ -291,6 +315,58 @@ export class App {
 
   protected showView(view: 'hub' | 'map' | 'catalogue'): void {
     this.activeView.set(view);
+  }
+
+  protected handleNextStepAction(target: NextStepTarget): void {
+    switch (target.action) {
+      case 'open-world-map':
+        if (target.destinationId) this.selectedDestinationId.set(target.destinationId);
+        this.showView('map');
+        this.focusAfterRender('plan-trip-button');
+        break;
+      case 'write-paper':
+        this.focusAfterRender('paper-section-title');
+        break;
+      case 'accept-base-stipend':
+        this.focusAfterRender('base-stipend-button');
+        break;
+      case 'plan-trip':
+        this.openTripPlan();
+        this.focusAfterRender(this.selectedDestination()?.permitPrice ? 'permit-toggle' : 'depart-button');
+        break;
+      case 'add-permit':
+        this.setPermitSelected(true);
+        this.focusAfterRender('permit-toggle');
+        break;
+      case 'set-food':
+        this.setFood(String(target.amount));
+        this.focusAfterRender('food-count');
+        break;
+      case 'depart':
+        this.depart();
+        this.focusNextStepControlAfterRender();
+        break;
+      case 'continue-journey':
+        this.continueTrip();
+        this.focusNextStepControlAfterRender();
+        break;
+      case 'start-field-day':
+        this.startFieldDay();
+        this.focusNextStepControlAfterRender();
+        break;
+      case 'return-to-vienna':
+        this.returnToVienna();
+        this.focusNextStepControlAfterRender();
+        break;
+      case 'back-to-camp':
+        this.returnToCampFromGuidance();
+        this.focusNextStepControlAfterRender();
+        break;
+      case 'continue-to-basecamp':
+        this.returnToBasecamp();
+        this.focusNextStepControlAfterRender();
+        break;
+    }
   }
 
   protected showCurrentField(): void {
@@ -686,6 +762,68 @@ export class App {
     }
   }
 
+  private returnToCampFromGuidance(): void {
+    const journey = this.currentTrip();
+    if (!journey) return;
+    const returnNode = this.availableTrailNodes().find((node) => node.type === 'return');
+    if (returnNode) {
+      const element = document.getElementById(`trail-map-node-${returnNode.id}`);
+      element?.focus();
+      return;
+    }
+    const result = finishFieldDay(journey, this.save().day);
+    this.gameSave.update((save) => ({ ...save, day: result.day, journey: result.journey }));
+    this.activeView.set('field-summary');
+  }
+
+  private focusAfterRender(id: string): void {
+    if (typeof document === 'undefined') return;
+    window.setTimeout(() => {
+      const element = document.getElementById(id);
+      element?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      element?.focus();
+    }, 0);
+  }
+
+  private focusNextStepControlAfterRender(): void {
+    const step = this.nextStep();
+    const targetId = step?.id === 'H1' || step?.id === 'H4'
+      ? 'hub-map-action'
+      : step?.id === 'H2'
+        ? 'paper-section-title'
+        : step?.id === 'H3'
+          ? 'base-stipend-button'
+          : step?.id === 'M2'
+            ? 'plan-trip-button'
+            : step?.id === 'M1' || step?.id === 'M3'
+              ? 'destination-map-title'
+              : step?.id === 'P1'
+                ? 'permit-toggle'
+                : step?.id === 'P2'
+                  ? 'food-count'
+                  : step?.id === 'P3'
+                    ? 'trip-plan-title'
+                    : step?.id === 'P4'
+                      ? 'depart-button'
+                      : step?.id === 'J1'
+                        ? 'next-step-bar'
+                        : step?.id === 'J2' || step?.id === 'J3'
+                          ? 'journey-continue-button'
+                          : step?.id === 'B1'
+                            ? 'start-field-day-button'
+                            : step?.id === 'B2' || step?.id === 'B3'
+                              ? 'return-to-vienna-button'
+                              : step?.id === 'T1' || step?.id === 'T2' || step?.id === 'T3' || step?.id === 'T4'
+                                ? 'next-step-bar'
+                                  : step?.id === 'T5'
+                                    ? 'next-step-bar-action'
+                                  : step?.id === 'D1'
+                                    ? 'summary-continue-button'
+                                    : 'next-step-bar';
+    this.focusAfterRender(targetId);
+  }
+
+
   private applyFieldTransition(transition: { journey: JourneyState; day: number; award: ResearchAward | null }, reputationChange = 0): void {
     this.gameSave.update((save) => {
       let fieldNotes = save.fieldNotes;
@@ -707,11 +845,11 @@ export class App {
         journey: transition.journey,
       };
     });
-    if (transition.journey.expedition?.pendingEncounter || transition.journey.expedition?.pendingWeather) {
-      this.scrollToFieldEventOnMobile();
-    }
     if (transition.journey.expedition?.status === 'summary') {
       this.activeView.set('field-summary');
+    }
+    if (transition.journey.expedition?.pendingEncounter || transition.journey.expedition?.pendingWeather) {
+      this.scrollToFieldEventOnMobile();
     }
   }
 
@@ -719,7 +857,6 @@ export class App {
     if (typeof window === 'undefined' || window.innerWidth > 600) return;
     window.setTimeout(() => document.getElementById('field-event-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   }
-
 
   protected resetGame(): void {
     if (window.confirm('Start a new game? Your current institute save will be reset.')) {

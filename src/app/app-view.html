@@ -33,7 +33,7 @@
         <button class="nav-link" [class.is-active]="activeView() === 'hub'" (click)="showView('hub')">Institute</button>
         <button class="nav-link" [class.is-active]="activeView() === 'map'" (click)="showView('map')">World map</button>
         <button class="nav-link" [class.is-active]="activeView() === 'catalogue'" (click)="showView('catalogue')">Catalogue</button>
-        @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ currentFieldDay()?.status === 'active' ? 'Field day' : currentFieldDay()?.status === 'summary' ? 'Day summary' : 'Base camp' }}</button> }
+        @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ activeView() === 'field-summary' ? 'Day summary' : currentFieldDay()?.status === 'active' ? 'Field day' : 'Base camp' }}</button> }
         <span class="pill pill-sm day-pill">{{ dayLabel() }}</span>
         <a class="nav-link back-link" href="/" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
       </nav>
@@ -41,6 +41,9 @@
   </header>
 
   <main class="container site-main">
+    @if (nextStep(); as step) {
+      <app-next-step-bar [step]="step" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+    }
     @if (activeView() === 'hub') {
       <section class="page-section hub-page">
         <div class="section-head">
@@ -63,54 +66,21 @@
             <span class="kicker">Institute support</span>
             <h2 id="base-stipend-title">Base stipend</h2>
             <p>Your funds do not cover another expedition and no new findings are left to publish. The institute offers a base stipend to bring your funds up to EUR {{ baseStipendConfig.targetBudget }}. It takes {{ baseStipendConfig.days }} days.</p>
-            <button class="btn btn-primary" type="button" aria-label="Accept base stipend" (click)="acceptBaseStipend()">Accept base stipend</button>
+            <button id="base-stipend-button" class="btn" [class.btn-primary]="nextStep()?.id === 'H3'" [class.btn-secondary]="nextStep()?.id !== 'H3'" type="button" aria-label="Accept base stipend" (click)="acceptBaseStipend()">Accept base stipend</button>
           </article>
         }
         @if (baseStipendReceived()) {
-          <article class="paper-result-card base-stipend-confirmation" aria-live="polite">
+          <article id="base-stipend-confirmation" class="paper-result-card base-stipend-confirmation" aria-live="polite" tabindex="-1">
             <p>Base stipend received: funds brought up to EUR {{ baseStipendConfig.targetBudget }}.</p>
           </article>
         }
 
-        <div class="hub-grid">
-          <article class="map-feature">
-            <div class="map-feature-art"><img src="assets/maps/world.svg" alt="World map showing research destinations" /></div>
-            <div class="feature-copy">
-              <div>
-                <span class="kicker">Out there, life is different</span>
-                <h2>{{ instituteProgress().heading }}</h2>
-                <p>{{ instituteProgress().body }}</p>
-              </div>
-              <button class="btn btn-primary" (click)="showView('map')">Explore the world <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-            </div>
-          </article>
-
-          <aside class="hub-side-column">
-            <article class="briefing-card">
-              <span class="kicker">Institute briefing</span>
-              <h2>{{ instituteProgress().briefingHeading }}</h2>
-              <p>{{ instituteProgress().prompt }}</p>
-              <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
-            </article>
-            <article class="catalogue-teaser">
-              <div class="teaser-copy">
-                <span class="kicker">Your records</span>
-                <h3>Animal catalogue</h3>
-                <p>{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</p>
-                <p>Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}</p>
-                @if (currentTrip()) { <p>Papers are written back at the institute in Vienna.</p> }
-              </div>
-              <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-            </article>
-          </aside>
-        </div>
-
-        @if (canWritePaper()) {
+        @if (canWritePaper() && hasAnyFieldNotes()) {
           <section class="paper-section" aria-labelledby="paper-section-title">
             <div class="paper-section-heading">
               <div>
                 <span class="kicker">Field notes to research papers</span>
-                <h2 id="paper-section-title">Write a paper</h2>
+                <h2 id="paper-section-title" tabindex="-1">Write a paper</h2>
                 <p>Select new findings from {{ formatCount(publishingConfig.paperSize.minimum, 'animal') }} to {{ formatCount(publishingConfig.paperSize.maximum, 'animal') }}. Careful, patient research earns support for the next expedition.</p>
               </div>
               <span class="pill pill-sm">{{ formatCount(selectedPaperAnimalIds().length, 'animal') }} selected</span>
@@ -161,7 +131,7 @@
                   } @else {
                     <p>Select at least one animal with new findings to preview the grant and reputation.</p>
                   }
-                  <button class="btn btn-primary" [disabled]="!paperRewardPreview()" (click)="publishPaper()">Publish paper <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+                  <button class="btn" [class.btn-primary]="nextStep()?.id === 'H2'" [class.btn-secondary]="nextStep()?.id !== 'H2'" [disabled]="!paperRewardPreview()" (click)="publishPaper()">Publish paper <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
                 </aside>
               </div>
             }
@@ -174,6 +144,38 @@
           </section>
         }
 
+        <div class="hub-grid">
+          <article class="map-feature">
+            <div class="map-feature-art"><img src="assets/maps/world.svg" alt="World map showing research destinations" /></div>
+            <div class="feature-copy">
+              <div>
+                <span class="kicker">Out there, life is different</span>
+                <h2>{{ instituteProgress().heading }}</h2>
+                <p>{{ instituteProgress().body }}</p>
+              </div>
+              <button id="hub-map-action" class="btn" [class.btn-primary]="nextStep()?.id === 'H1' || nextStep()?.id === 'H4'" [class.btn-secondary]="nextStep()?.id !== 'H1' && nextStep()?.id !== 'H4'" (click)="showView('map')">Explore the world <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+            </div>
+          </article>
+
+          <aside class="hub-side-column">
+            <article class="briefing-card">
+              <span class="kicker">Institute briefing</span>
+              <h2>{{ instituteProgress().briefingHeading }}</h2>
+              <p>{{ instituteProgress().prompt }}</p>
+              <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
+            </article>
+            <article class="catalogue-teaser">
+              <div class="teaser-copy">
+                <span class="kicker">Your records</span>
+                <h3>Animal catalogue</h3>
+                <p>{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</p>
+                <p>Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}</p>
+              </div>
+              <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+            </article>
+          </aside>
+        </div>
+
         <div class="hub-footer"><span class="kicker">The field is calling</span><button class="btn btn-secondary btn-sm" (click)="resetGame()">New game / Reset <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-reset"></use></svg></button></div>
       </section>
     } @else if (activeView() === 'map') {
@@ -181,7 +183,7 @@
         <div class="section-head map-heading">
           <div class="section-head-copy">
             <span class="kicker">Explore the world</span>
-            <h1>World map</h1>
+            <h1 id="destination-map-title" tabindex="-1">World map</h1>
             <p class="page-subtitle">Select a destination to discover the wildlife in its habitats.</p>
           </div>
           <div class="map-legend"><span><i class="legend-home"></i> Vienna</span><span><i class="legend-pin"></i> Destinations</span></div>
@@ -212,7 +214,7 @@
               <div class="wildlife-count"><strong>{{ formatCount(selectedAnimalCount(), 'matching animal', 'matching animals') }}</strong><span>in the database</span></div>
               @if (isLoadingAnimals()) { <p class="api-status">Syncing the animal database…</p> }
               @else if (animalsUnavailable()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
-              <button class="btn btn-primary plan-button" [disabled]="!!currentTrip()" (click)="openTripPlan()">Plan trip <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+              <button id="plan-trip-button" class="btn plan-button" [class.btn-primary]="nextStep()?.id === 'M2'" [class.btn-secondary]="nextStep()?.id !== 'M2'" [disabled]="!!currentTrip()" (click)="openTripPlan()">Plan trip <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
               @if (currentTrip()) { <p class="destination-footnote">Finish your current journey before planning another trip.</p> }
             }
           </aside>
@@ -224,7 +226,7 @@
         <div class="section-head">
           <div class="section-head-copy">
             <span class="kicker">Expedition preparation</span>
-            <h1>Plan your trip</h1>
+            <h1 id="trip-plan-title" tabindex="-1">Plan your trip</h1>
             <p class="page-subtitle">Pack carefully. The journey from Vienna takes time, funds and supplies.</p>
           </div>
           <button class="btn btn-secondary btn-sm" (click)="showView('map')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>Back to map</button>
@@ -242,7 +244,7 @@
               @if (destination.permitPrice) {
                 <article class="trip-card permit-card">
                   <div><span class="kicker">Required permit</span><h2>Protected area access</h2><p>This destination requires a permit before departure.</p></div>
-                  <label class="permit-toggle"><input type="checkbox" [checked]="permitSelected()" (change)="setPermitSelected($any($event.target).checked)" /><span>Purchase permit · {{ destination.permitPrice | currency:'EUR':'symbol':'1.0-0' }}</span></label>
+                  <label class="permit-toggle"><input id="permit-toggle" type="checkbox" [checked]="permitSelected()" (change)="setPermitSelected($any($event.target).checked)" /><span>Purchase permit · {{ destination.permitPrice | currency:'EUR':'symbol':'1.0-0' }}</span></label>
                 </article>
               }
 
@@ -270,7 +272,7 @@
               <article class="trip-card">
                 <div class="trip-card-heading"><div><span class="kicker">Trip supplies</span><h2>Pack provisions</h2><p>Supplies are counted separately from backpack gear.</p></div></div>
                 <div class="supply-grid">
-                  <label class="supply-counter"><span><strong>{{ formatCount(foodCount(), 'food ration') }}</strong><small> {{ supplies[0]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="foodCount()" (input)="setFood($any($event.target).value)" aria-label="Food rations" /></label>
+                  <label class="supply-counter"><span><strong>{{ formatCount(foodCount(), 'food ration') }}</strong><small> {{ supplies[0]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input id="food-count" type="number" min="0" max="20" [value]="foodCount()" (input)="setFood($any($event.target).value)" aria-label="Food rations" /></label>
                   <label class="supply-counter"><span><strong>{{ formatCount(batteryCount(), 'battery', 'batteries') }}</strong><small> {{ supplies[1]?.unitPrice | currency:'EUR':'symbol':'1.0-0' }} each</small></span><input type="number" min="0" max="20" [value]="batteryCount()" (input)="setBatteries($any($event.target).value)" aria-label="Camera batteries" /></label>
                 </div>
               </article>
@@ -290,7 +292,7 @@
               } @else {
                 <p class="trip-ready">Ready to travel. Your journey will be saved as you go.</p>
               }
-              <button class="btn btn-primary depart-button" [disabled]="tripValidation().errors.length > 0" (click)="depart()">Depart for {{ destination.name }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+              <button id="depart-button" class="btn depart-button" [class.btn-primary]="nextStep()?.id === 'P4'" [class.btn-secondary]="nextStep()?.id !== 'P4'" [disabled]="tripValidation().errors.length > 0" (click)="depart()">Depart for {{ destination.name }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
             </aside>
           </div>
         }
@@ -301,9 +303,8 @@
           <div class="section-head">
             <div class="section-head-copy">
               <span class="kicker">{{ trip.stage === 'returning' ? 'Return journey' : 'On the way' }} · Leg {{ trip.currentLegIndex + 1 }}</span>
-              <h1>{{ trip.stage === 'returning' ? 'Homeward bound' : 'The journey' }}</h1>
+              <h1 id="journey-title" tabindex="-1">{{ trip.stage === 'returning' ? 'Homeward bound' : 'The journey' }}</h1>
               <p class="page-subtitle">{{ tripDestination()?.name }} · Day {{ save().day }}</p>
-              <p class="travel-notes-status">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p>
             </div>
             <span class="pill pill-sm">{{ budgetLabel() }} remaining</span>
           </div>
@@ -326,7 +327,7 @@
             <article class="event-result-card"><span class="kicker">Decision made</span><h2>Effects</h2><p>{{ eventEffectLabel() }}</p></article>
           }
           @if (!trip.pendingEventId) {
-            <button class="btn btn-primary continue-button" (click)="continueTrip()">{{ trip.stage === 'returning' && trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive in Vienna' : trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive at base camp' : 'Continue journey' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+            <button id="journey-continue-button" class="btn btn-primary continue-button" (click)="continueTrip()">{{ trip.stage === 'returning' && trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive in Vienna' : trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive at base camp' : 'Continue journey' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
           }
           <div class="journey-route-list"><span class="kicker">Journey route</span>@for (leg of trip.legs; track $index; let index = $index) { <span [class.is-current]="index === trip.currentLegIndex">{{ leg.from }} → {{ leg.to }}</span> }</div>
         </section>
@@ -338,9 +339,8 @@
             <div class="section-head">
               <div class="section-head-copy">
                 <span class="kicker">Field day · {{ tripDestination()?.name }}</span>
-                <h1>Expedition trail</h1>
+                <h1 id="expedition-title" tabindex="-1">Expedition trail</h1>
                 <p class="page-subtitle">{{ fieldPhaseLabel() }} · {{ formatCount(expedition.hoursRemaining, 'field hour') }} left · Day {{ save().day }}</p>
-                <p class="travel-notes-status">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p>
               </div>
               <div class="expedition-resources" aria-label="Field-day resources">
                 <span><strong>{{ formatCount(trip.food, 'food ration') }}</strong></span>
@@ -350,7 +350,7 @@
             </div>
 
             <div class="expedition-layout">
-              <section class="trail-map-panel" aria-label="Expedition route map">
+              <section id="trail-map-panel" class="trail-map-panel" aria-label="Expedition route map" tabindex="-1">
                 <div class="trail-map-toolbar">
                   <button class="trail-map-legend-toggle" type="button" [attr.aria-expanded]="showTrailLegend()" (click)="toggleTrailLegend()">
                     <svg class="trail-map-legend-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg>
@@ -392,7 +392,7 @@
                         }
                       </g>
                       @for (node of mapLayout.nodes; track node.node.id) {
-                        <g class="trail-map-node" [class.is-visited]="node.state === 'visited'" [class.is-current]="node.state === 'current'" [class.is-reachable]="node.state === 'reachable'" [class.is-future]="node.state === 'future'" [class.is-unreachable]="node.state === 'unreachable'" [attr.data-node-id]="node.node.id" [attr.transform]="'translate(' + node.x + ' ' + node.y + ')'" [attr.role]="node.state === 'reachable' ? 'button' : 'img'" [attr.tabindex]="node.state === 'reachable' ? 0 : null" [attr.aria-current]="node.state === 'current' ? 'step' : null" [attr.aria-disabled]="node.state === 'reachable' ? 'false' : null" [attr.aria-label]="node.node.label + ': ' + (node.state === 'current' ? 'you are here' : node.state === 'reachable' ? 'choose next' : node.state === 'visited' ? 'walked' : node.state === 'future' ? 'future trail' : 'out of reach')" (click)="selectTrailMapNode(node)" (keydown)="handleTrailMapNodeKeydown($event, node)">
+                        <g class="trail-map-node" [class.is-visited]="node.state === 'visited'" [class.is-current]="node.state === 'current'" [class.is-reachable]="node.state === 'reachable'" [class.is-future]="node.state === 'future'" [class.is-unreachable]="node.state === 'unreachable'" [attr.id]="'trail-map-node-' + node.node.id" [attr.data-node-id]="node.node.id" [attr.transform]="'translate(' + node.x + ' ' + node.y + ')'" [attr.role]="node.state === 'reachable' ? 'button' : 'img'" [attr.tabindex]="node.state === 'reachable' ? 0 : null" [attr.aria-current]="node.state === 'current' ? 'step' : null" [attr.aria-disabled]="node.state === 'reachable' ? 'false' : null" [attr.aria-label]="node.node.label + ': ' + (node.state === 'current' ? 'you are here' : node.state === 'reachable' ? 'choose next' : node.state === 'visited' ? 'walked' : node.state === 'future' ? 'future trail' : 'out of reach')" (click)="selectTrailMapNode(node)" (keydown)="handleTrailMapNodeKeydown($event, node)">
                           <circle class="trail-map-node-halo" r="24"></circle>
                           <circle class="trail-map-node-marker" r="19"></circle>
                           <svg class="trail-map-node-icon" x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="trailIconId(node.node.type)"></use></svg>
@@ -405,7 +405,7 @@
                 }
               </section>
 
-              <aside id="field-event-panel" class="expedition-side-panel" aria-label="Current field observation">
+              <aside id="field-event-panel" class="expedition-side-panel" aria-label="Current field observation" tabindex="-1">
                 @if (expedition.pendingEncounter; as animal) {
                   <article class="field-event-card encounter-card">
                     <div class="encounter-photo">
@@ -472,7 +472,7 @@
         @if (trip.expedition?.summary; as summary) {
           <section class="page-section field-summary-page">
             <div class="section-head">
-              <div class="section-head-copy"><span class="kicker">Field day complete · Day {{ summary.dayStarted }}</span><h1>Day summary</h1><p class="page-subtitle">Your observations are saved as unpublished field notes.</p><p class="travel-notes-status">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p></div>
+              <div class="section-head-copy"><span class="kicker">Field day complete · Day {{ summary.dayStarted }}</span><h1 id="field-summary-title" tabindex="-1">Day summary</h1><p class="page-subtitle">Your observations are saved as unpublished field notes.</p></div>
               <span class="pill pill-sm">Field site · {{ tripDestination()?.name }}</span>
             </div>
             <article class="field-summary-card">
@@ -483,20 +483,19 @@
               <div class="field-summary-metrics"><span>Research data gained <strong>{{ formatCount(summary.researchPointsGained, 'point') }}</strong></span><span>Resources used <strong>{{ resourceUsageLabel(summary.resourcesUsed) }}</strong></span></div>
               <p class="field-return-message">{{ summary.returnMessage }}</p>
             </article>
-            <button class="btn btn-primary" (click)="returnToBasecamp()">Continue to base camp <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+            <button id="summary-continue-button" class="btn btn-primary" (click)="returnToBasecamp()">Continue to base camp <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
           </section>
         }
       }
     } @else if (activeView() === 'basecamp') {
       @if (currentTrip(); as trip) {
         <section class="page-section basecamp-page">
-          <div class="section-head"><div class="section-head-copy"><span class="kicker">Arrival · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">You have arrived in {{ tripDestination()?.name }}.</p></div><span class="pill pill-sm">Field site</span></div>
+          <div class="section-head"><div class="section-head-copy">@if (trip.expedition) { <span class="kicker">Base camp · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">Back at base camp in {{ tripDestination()?.name }}.</p> } @else { <span class="kicker">Arrival · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">You have arrived in {{ tripDestination()?.name }}.</p> }</div><span class="pill pill-sm">Field site</span></div>
           <div class="basecamp-grid">
             <article class="basecamp-card"><span class="kicker">Field briefing</span><h2>{{ tripDestination()?.name }}</h2><p>{{ formatCount(tripAnimalCount(), 'matching animal', 'matching animals') }} live in this destination’s records.</p><div class="journey-resources" aria-label="Remaining resources"><span><strong>{{ formatCount(trip.food, 'food ration') }}</strong></span><span><strong>{{ formatCount(trip.energy, 'energy point', 'energy points') }}</strong></span><span><strong>{{ formatCount(trip.batteries, 'battery', 'batteries') }}</strong></span></div></article>
             <article class="basecamp-card"><span class="kicker">Your backpack</span><h2>Field gear</h2><div class="packed-gear-list">@for (name of packedGearNames(); track name) { <span class="pill pill-sm">{{ name }}</span> } @empty { <p>No gear packed.</p> }</div><p>Institute gear remains yours when you return.</p></article>
           </div>
-          <p class="basecamp-notes">Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}. Papers are written back at the institute in Vienna.</p>
-          <div class="basecamp-actions"><div class="start-field-day"><button class="btn btn-secondary" [disabled]="trip.food < fieldDayFoodCost" (click)="startFieldDay()">Start expedition · use {{ formatCount(fieldDayFoodCost, 'food ration') }}</button>@if (trip.food < fieldDayFoodCost) { <small class="choice-disabled-reason">No food left. Pack more rations before another field day.</small> }</div><button class="btn btn-primary" (click)="returnToVienna()">Return to Vienna · {{ tripDestination()?.returnCost | currency:'EUR':'symbol':'1.0-0' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button></div>
+          <div class="basecamp-actions"><div class="start-field-day"><button id="start-field-day-button" class="btn" [class.btn-primary]="trip.food >= fieldDayFoodCost" [class.btn-secondary]="trip.food < fieldDayFoodCost" [disabled]="trip.food < fieldDayFoodCost" (click)="startFieldDay()">Start expedition · use {{ formatCount(fieldDayFoodCost, 'food ration') }}</button>@if (trip.food < fieldDayFoodCost) { <small class="choice-disabled-reason">No food left. Pack more rations before another field day.</small> }</div><button id="return-to-vienna-button" class="btn" [class.btn-primary]="trip.food < fieldDayFoodCost" [class.btn-secondary]="trip.food >= fieldDayFoodCost" (click)="returnToVienna()">Return to Vienna · {{ tripDestination()?.returnCost | currency:'EUR':'symbol':'1.0-0' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button></div>
         </section>
       }
     } @else {
