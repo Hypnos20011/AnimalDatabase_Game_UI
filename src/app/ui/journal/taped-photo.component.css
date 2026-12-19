@@ -72,6 +72,17 @@
   text-transform: uppercase;
 }
 
+.taped-photo.is-wide {
+  width: 100%;
+  margin: 0;
+}
+
+.taped-photo.is-wide img,
+.taped-photo.is-wide .photo-placeholder {
+  height: auto;
+  aspect-ratio: 1.45 / 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tilt-left,
   .tilt-right,

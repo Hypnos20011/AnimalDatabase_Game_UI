@@ -1,4 +1,4 @@
-<figure class="taped-photo" [class.tilt-left]="tilt === 'left'" [class.tilt-right]="tilt === 'right'" [attr.aria-label]="!src && !caption ? alt : null">
+<figure class="taped-photo" [class.tilt-left]="tilt === 'left'" [class.tilt-right]="tilt === 'right'" [class.is-wide]="wide" [attr.aria-label]="!src && !caption ? alt : null">
   <span class="tape" aria-hidden="true"></span>
   @if (src) {
     <img [src]="src" [alt]="alt" />

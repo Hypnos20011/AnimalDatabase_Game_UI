@@ -55,6 +55,7 @@ import { IndexCardComponent } from './ui/journal/index-card.component';
 import { InkStampComponent } from './ui/journal/ink-stamp.component';
 import { ResourceTabComponent } from './ui/journal/resource-tab.component';
 import { SectionLabelComponent } from './ui/journal/section-label.component';
+import { StampButtonDirective } from './ui/journal/stamp-button.directive';
 import { TapedPhotoComponent } from './ui/journal/taped-photo.component';
 import { IntroCardsComponent } from './ui/intro-cards/intro-cards.component';
 import { NextStepBarComponent } from './ui/next-step-bar/next-step-bar.component';
@@ -115,7 +116,7 @@ const destinationPhotoHabitats: Record<string, string> = {
 };
 
 @Component({
-  imports: [CurrencyPipe, ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, TapedPhotoComponent, TripSummaryComponent],
+  imports: [CurrencyPipe, ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
@@ -421,6 +422,22 @@ export class App {
   protected readonly currentLeg = computed(() => {
     const journey = this.currentTrip();
     return journey?.legs[journey.currentLegIndex] ?? null;
+  });
+  protected readonly journeyStops = computed(() => {
+    const journey = this.currentTrip();
+    const leg = this.currentLeg();
+    if (!journey?.legs.length || !leg) {
+      return [];
+    }
+    const names = [journey.legs[0].from, ...journey.legs.map((item) => item.to)];
+    let marked = false;
+    return names.map((name) => {
+      const current = !marked && name === leg.from;
+      if (current) {
+        marked = true;
+      }
+      return { name, current };
+    });
   });
   protected readonly currentJourneyEvent = computed(() => {
     const eventId = this.currentTrip()?.pendingEventId;

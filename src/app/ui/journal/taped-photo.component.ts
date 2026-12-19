@@ -12,4 +12,5 @@ export class TapedPhotoComponent {
   @Input() caption = '';
   @Input() label = '';
   @Input() tilt: 'left' | 'right' | 'none' = 'none';
+  @Input() wide = false;
 }

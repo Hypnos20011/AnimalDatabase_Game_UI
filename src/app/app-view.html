@@ -23,6 +23,13 @@
     <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"></path></symbol>
     <symbol id="icon-external-link" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9"></path><path d="M18 13v5H5V6h5"></path></symbol>
     <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.6 9A7 7 0 0 1 17.5 6L20 12M4 12l2.5 6a7 7 0 0 0 11.9-3"></path></symbol>
+    <symbol id="icon-food" viewBox="0 0 24 24"><path d="M8 4h8v3H8zM7 7h10v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7Z"></path><path d="M7 11h10"></path></symbol>
+    <symbol id="icon-energy" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7Z"></path></symbol>
+    <symbol id="icon-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"></rect><path d="M19 10h2v4h-2M6 10v4M9.5 10v4M13 10v4"></path></symbol>
+    <symbol id="icon-gear-binoculars" viewBox="0 0 24 24"><circle cx="7" cy="14" r="3.2"></circle><circle cx="17" cy="14" r="3.2"></circle><path d="M10.2 14h3.6M7 10.8 9 6h6l2 4.8"></path></symbol>
+    <symbol id="icon-gear-field-guide" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4Z"></path><path d="M6 18h13M9 8h6M9 12h6"></path></symbol>
+    <symbol id="icon-gear-headlamp" viewBox="0 0 24 24"><path d="M8 14a4 4 0 1 1 8 0v2H8v-2Z"></path><path d="M12 6v2M5 9l1.5 1.5M19 9l-1.5 1.5M9 20h6"></path></symbol>
+    <symbol id="icon-gear-snorkel" viewBox="0 0 24 24"><path d="M8 14a5 5 0 0 0 10 0V8H8v6Z"></path><path d="M18 8h2a2 2 0 0 1 2 2v3M9 20c2 1.2 4 1.2 6 0"></path></symbol>
     <filter id="journal-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"></feTurbulence></filter>
   </svg>
   <div class="journal-desk">
@@ -219,62 +226,76 @@
           <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
         </article>
       </section>
-    } @else {
-      <div class="journal-page journal-page-span">
-        @if (nextStep(); as step) {
-          <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
-        }
-        @if (activeView() === 'map' || activeView() === 'plan') {
-      <section class="page-section expedition-choice-page">
+    } @else if (activeView() === 'map' || activeView() === 'plan') {
+      <section class="journal-page journal-page-left page-section expedition-choice-page">
         <div class="section-head map-heading">
           <div class="section-head-copy">
-            <span class="kicker">Expedition destinations</span>
-            <h1 id="expedition-card-grid-title" tabindex="-1">Choose an expedition</h1>
+            <span class="kicker">Expedition cards</span>
+            <h1 id="expedition-card-grid-title" tabindex="-1">Pick an expedition</h1>
             <p class="page-subtitle">Choose a field site and how long you will stay.</p>
           </div>
         </div>
-        <div class="expedition-choice-layout">
-          <app-expedition-card-grid
-            [cards]="expeditionCards()"
-            [disabled]="!!currentTrip()"
-            (destinationSelected)="selectDestination($event)"
-          ></app-expedition-card-grid>
-          @if (selectedDestination(); as destination) {
-            <app-packing-preset-picker
-              [destination]="destination"
-              [selectedPreset]="selectedPreset()"
-              [selectedGearIds]="selectedGearIds()"
-              [ownedGearIds]="save().ownedGearIds"
-              [budget]="save().budget"
-              [disabled]="!!currentTrip()"
-              (presetSelected)="selectPreset($event)"
-              (extraToggled)="toggleExtra($event)"
-              (departRequested)="depart()"
-            ></app-packing-preset-picker>
-          }
-        </div>
+        <app-expedition-card-grid
+          [cards]="expeditionCards()"
+          [disabled]="!!currentTrip()"
+          (destinationSelected)="selectDestination($event)"
+        ></app-expedition-card-grid>
         @if (currentTrip()) { <p class="destination-footnote">Finish your current journey before planning another trip.</p> }
         @if (isLoadingAnimals()) { <p class="api-status">Syncing the animal database…</p> }
         @else if (animalsUnavailable()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
       </section>
+      <section class="journal-page journal-page-right">
+        @if (selectedDestination(); as destination) {
+          <app-packing-preset-picker
+            [destination]="destination"
+            [selectedPreset]="selectedPreset()"
+            [selectedGearIds]="selectedGearIds()"
+            [ownedGearIds]="save().ownedGearIds"
+            [budget]="save().budget"
+            [disabled]="!!currentTrip()"
+            (presetSelected)="selectPreset($event)"
+            (extraToggled)="toggleExtra($event)"
+            (departRequested)="depart()"
+          ></app-packing-preset-picker>
+        }
+        @if (nextStep(); as step) {
+          <app-next-step-bar variant="sticky" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+        }
+      </section>
     } @else if (activeView() === 'journey') {
       @if (currentTrip(); as trip) {
-        <section class="page-section journey-page">
+        <section class="journal-page journal-page-left page-section journey-page">
           <div class="section-head">
             <div class="section-head-copy">
               <span class="kicker">{{ trip.stage === 'returning' ? 'Return journey' : 'On the way' }} · {{ currentLeg()?.from ?? tripDestination()?.name }}</span>
               <h1 id="journey-title" tabindex="-1">{{ trip.stage === 'returning' ? 'Homeward bound' : 'The journey' }}</h1>
               <p class="page-subtitle">{{ tripDestination()?.name }} · Day {{ save().day }}</p>
             </div>
-            <span class="pill pill-sm">{{ budgetLabel() }} remaining</span>
+          </div>
+          <div class="journey-resources" aria-label="Remaining resources">
+            <app-resource-tab icon="#icon-food" label="Food" [value]="formatCount(trip.food, 'food ration')"></app-resource-tab>
+            <app-resource-tab icon="#icon-energy" label="Energy" [value]="formatCount(trip.energy, 'energy point', 'energy points')"></app-resource-tab>
+            <app-resource-tab icon="#icon-battery" label="Batteries" [value]="formatCount(trip.batteries, 'battery', 'batteries')"></app-resource-tab>
           </div>
           @if (currentLeg(); as leg) {
             <div class="route-card">
-              <span class="kicker">On the way · {{ leg.transportType }}</span>
+              <span class="kicker">{{ trip.stage === 'returning' ? 'Return journey' : 'On the way' }} · {{ leg.transportType }}</span>
               <h2>{{ leg.from }} <span aria-hidden="true">→</span> {{ leg.to }}</h2>
               <p>{{ formatCount(leg.days, 'travel day') }} to {{ leg.to }}</p>
-              <div class="journey-resources" aria-label="Remaining resources"><span><strong>{{ formatCount(trip.food, 'food ration') }}</strong></span><span><strong>{{ formatCount(trip.energy, 'energy point', 'energy points') }}</strong></span><span><strong>{{ formatCount(trip.batteries, 'battery', 'batteries') }}</strong></span></div>
+              <ol class="journey-stops">
+                @for (stop of journeyStops(); track $index) {
+                  <li class="journey-stop" [class.is-current]="stop.current" [attr.aria-current]="stop.current ? 'step' : null">
+                    <span class="journey-stop-name">{{ stop.name }}</span>
+                    @if (stop.current) { <span class="journey-stop-here">You are here</span> }
+                  </li>
+                }
+              </ol>
             </div>
+          }
+        </section>
+        <section class="journal-page journal-page-right">
+          @if (nextStep(); as step) {
+            <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
           }
           @if (currentJourneyEvent(); as event) {
             <article class="journey-event-card">
@@ -284,15 +305,19 @@
               <div class="event-choices">@for (choice of event.choices; track choice.label; let index = $index) { <button class="btn btn-secondary" (click)="chooseJourneyEvent(index)">{{ choice.label }}</button> }</div>
             </article>
           } @else if (trip.selectedEventEffect) {
-            <article class="event-result-card"><span class="kicker">Decision made</span><h2>Effects</h2><p>{{ eventEffectLabel() }}</p></article>
+            <article class="event-result-card"><span class="kicker">Decision made</span><h2>Effects</h2><app-handwritten-note [text]="eventEffectLabel()"></app-handwritten-note></article>
           }
           @if (!trip.pendingEventId) {
-            <button id="journey-continue-button" class="btn btn-primary continue-button" (click)="continueTrip()">{{ trip.stage === 'returning' && trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive in Vienna' : trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive at base camp' : 'Continue journey' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+            <button id="journey-continue-button" appStampButton class="btn btn-primary continue-button" (click)="continueTrip()">{{ trip.stage === 'returning' && trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive in Vienna' : trip.currentLegIndex === trip.legs.length - 1 ? 'Arrive at base camp' : 'Continue journey' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
           }
-          <div class="journey-route-list"><span class="kicker">Journey route</span>@for (leg of trip.legs; track $index; let index = $index) { <span [class.is-current]="index === trip.currentLegIndex">{{ leg.from }} → {{ leg.to }}</span> }</div>
         </section>
       }
-    } @else if (activeView() === 'expedition') {
+    } @else {
+      <div class="journal-page journal-page-span">
+        @if (nextStep(); as step) {
+          <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+        }
+        @if (activeView() === 'expedition') {
       @if (currentTrip(); as trip) {
         @if (currentFieldDay(); as expedition) {
           <section class="page-section expedition-page">
