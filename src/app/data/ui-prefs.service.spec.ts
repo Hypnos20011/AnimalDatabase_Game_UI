@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { createInitialSave, SAVE_KEY, SAVE_SCHEMA_VERSION, SaveStorage } from './game-save.service';
+import { createOutboundJourney } from './trip-system';
+import { DESTINATIONS } from './game-data';
+import { defaultUiPrefs, isFreshGame, loadUiPrefs, saveShowsProgress, UI_PREFS_KEY, UiPrefs } from './ui-prefs.service';
+
+class MemoryStorage implements SaveStorage {
+  private readonly values = new Map<string, string>();
+
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+}
+
+const progressSave = () => ({
+  ...createInitialSave(),
+  day: 4,
+  fieldNotes: {},
+});
+
+describe('ui preferences', () => {
+  it('keeps the save key and schema version unchanged', () => {
+    expect(SAVE_KEY).toBe('rexp.save.v1');
+    expect(SAVE_SCHEMA_VERSION).toBe(5);
+    expect(UI_PREFS_KEY).toBe('rexp.ui.v1');
+  });
+
+  it('defaults onboarding to false when no save exists', () => {
+    expect(loadUiPrefs(new MemoryStorage())).toEqual(defaultUiPrefs(null));
+    expect(defaultUiPrefs(null).onboardingDone).toBe(false);
+  });
+
+  it('defaults onboarding to true when an existing save already shows progress', () => {
+    const storage = new MemoryStorage();
+    const save = { ...createInitialSave(), ownedGearIds: ['binoculars'] };
+    storage.setItem(SAVE_KEY, JSON.stringify(save));
+
+    expect(saveShowsProgress(save)).toBe(true);
+    expect(loadUiPrefs(storage).onboardingDone).toBe(true);
+    expect(loadUiPrefs(storage).hintsCompact).toBe(false);
+    expect(loadUiPrefs(storage).firstFieldDayDone).toBe(false);
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+  });
+
+  it('treats a stored initial save as a fresh game', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, JSON.stringify(createInitialSave()));
+
+    expect(isFreshGame(createInitialSave())).toBe(true);
+    expect(loadUiPrefs(storage).onboardingDone).toBe(false);
+  });
+
+  it('falls back to defaults when the preference JSON cannot be read', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(UI_PREFS_KEY, '{not json');
+
+    expect(loadUiPrefs(storage)).toEqual(defaultUiPrefs(null));
+  });
+
+  it('keeps valid fields when the preference record is only partly valid', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, JSON.stringify(progressSave()));
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: 'yes',
+      hintsCompact: true,
+      firstFieldDayDone: false,
+      tripLog: { destinationId: 4 },
+    }));
+
+    expect(loadUiPrefs(storage)).toEqual({
+      onboardingDone: true,
+      hintsCompact: true,
+      firstFieldDayDone: false,
+      tripLog: null,
+    });
+  });
+
+  it('counts a trip, notes, papers, gear, or a later day as progress', () => {
+    const destination = DESTINATIONS[0];
+    expect(saveShowsProgress({ ...createInitialSave(), journey: createOutboundJourney(destination, [], 1, 0, 1) })).toBe(true);
+    expect(saveShowsProgress({ ...createInitialSave(), papers: [{ id: 'paper', day: 2, animals: [{ animalId: 1, level: 'sighted' }], grant: 1, reputation: 1 }] })).toBe(true);
+    expect(saveShowsProgress({ ...createInitialSave(), day: 2 })).toBe(true);
+    expect(saveShowsProgress({ ...createInitialSave(), budget: 10 })).toBe(false);
+  });
+
+  it('leaves onboarding in place when only the trip log is cleared', () => {
+    const prefs: UiPrefs = {
+      onboardingDone: true,
+      hintsCompact: true,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    };
+    const cleared: UiPrefs = { ...prefs, tripLog: null };
+
+    expect(cleared.onboardingDone).toBe(true);
+    expect(cleared.hintsCompact).toBe(true);
+    expect(cleared.firstFieldDayDone).toBe(true);
+  });
+});

@@ -346,6 +346,18 @@ export function resetGameSave(storage: SaveStorage): GameSave {
   return freshSave;
 }
 
+export function peekGameSave(storage: SaveStorage): GameSave | null {
+  try {
+    const saved = storage.getItem(SAVE_KEY);
+    if (saved === null) return null;
+    const parsed: unknown = JSON.parse(saved);
+    if (isGameSave(parsed)) return normalizeSavedMethodLabels(parsed);
+    return migrateLegacySave(parsed);
+  } catch {
+    return null;
+  }
+}
+
 export function readGameSave(storage: SaveStorage): GameSave {
   try {
     const saved = storage.getItem(SAVE_KEY);

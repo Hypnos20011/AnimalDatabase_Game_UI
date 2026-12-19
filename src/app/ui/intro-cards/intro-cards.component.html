@@ -1,0 +1,29 @@
+<div class="intro-scrim">
+  <div
+    #dialog
+    id="intro-dialog"
+    class="intro-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="intro-title"
+    tabindex="-1"
+  >
+    <svg class="intro-icon" viewBox="0 0 24 24" aria-hidden="true">
+      @switch (index()) {
+        @case (0) { <use href="#icon-camp"></use> }
+        @case (1) { <use href="#icon-animal"></use> }
+        @default { <use href="#icon-arrow-right"></use> }
+      }
+    </svg>
+    <h2 id="intro-title">{{ cardText() }}</h2>
+    <div class="intro-dots" aria-hidden="true">
+      @for (dot of [0, 1, 2]; track dot) {
+        <span class="intro-dot" [class.is-current]="index() === dot"></span>
+      }
+    </div>
+    <div class="intro-actions">
+      <button id="intro-skip" class="btn btn-secondary" type="button" (click)="skip()">{{ skipLabel }}</button>
+      <button #primaryAction id="intro-next" class="btn btn-primary" type="button" (click)="advance()">{{ isLast() ? startLabel : nextLabel }}</button>
+    </div>
+  </div>
+</div>

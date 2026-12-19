@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { createInitialSave } from './game-save.service';
+import { DESTINATIONS } from './game-data';
+import { FieldNote } from './game.models';
+import { createFieldDay } from './expedition-system';
+import { createOutboundJourney, createReturnJourney } from './trip-system';
+import { animalsFromUnloggedReturn } from './trip-log';
+
+const note = (animalId: number, day: number, destinationId: string): FieldNote => ({
+  animalId,
+  points: 1,
+  level: 'sighted',
+  firstDayMet: day,
+  lastResearchedDay: day,
+  destinationId,
+  methods: ['Field sign'],
+  publishedLevel: null,
+});
+
+describe('trip log fallback', () => {
+  it('uses notes from the return window and animals met, and omits an unknown departure', () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, [], 2, 0, 3),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 8, 3, destination.habitatTypes);
+    const finished = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        status: 'summary' as const,
+        animalsMet: [35],
+        summary: {
+          dayStarted: 8,
+          animalsMet: [35],
+          choicesMade: [],
+          researchPointsGained: 0,
+          resourcesUsed: { food: 1, energy: 0, batteries: 0 },
+          lastOutcome: null,
+          returnMessage: 'Back at camp.',
+        },
+      },
+    };
+    const journey = createReturnJourney(finished, destination);
+    const endDay = 12;
+    const save = {
+      ...createInitialSave(),
+      day: endDay,
+      fieldNotes: {
+        '35': note(35, 8, 'scottish-highlands'),
+        '36': note(36, 4, 'scottish-highlands'),
+        '33': note(33, 8, 'amazon'),
+        '34': note(34, 11, 'scottish-highlands'),
+      },
+    };
+
+    expect(animalsFromUnloggedReturn(save, journey, endDay).slice().sort((left, right) => left - right)).toEqual([34, 35]);
+  });
+});

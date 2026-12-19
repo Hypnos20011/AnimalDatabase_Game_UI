@@ -1,0 +1,47 @@
+<div class="trip-scrim">
+  <div
+    #dialog
+    id="trip-summary"
+    class="trip-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="trip-summary-title"
+    tabindex="-1"
+  >
+    <span class="trip-kicker">{{ kicker }}</span>
+    <h2 id="trip-summary-title">{{ title }}</h2>
+    <p class="trip-day-line">{{ dayLine() }}</p>
+    @if (animals.length === 0) {
+      <p>{{ noAnimals }}</p>
+    } @else {
+      <ul class="trip-animals">
+        @for (animal of animals; track animal.id) {
+          <li class="trip-animal">
+            @if (animal.thumbnailUrl) {
+              <img [src]="animal.thumbnailUrl" [alt]="animal.commonName" />
+            } @else {
+              <span class="trip-animal-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-animal"></use></svg></span>
+            }
+            <span class="trip-animal-copy">
+              <strong>{{ animal.commonName }}</strong>
+              @if (animal.scientificName) { <i>{{ animal.scientificName }}</i> }
+              @if (animal.levelLabel) { <span class="trip-level">{{ animal.levelLabel }}</span> }
+            </span>
+          </li>
+        }
+      </ul>
+    }
+    @if (daysAwayText(); as away) { <p>{{ away }}</p> }
+    @if (fundsText(); as spent) { <p>{{ spent }}</p> }
+    <p class="trip-closing">{{ hasNewFindings ? findings : noFindings }}</p>
+    <div class="trip-actions">
+      @if (hasNewFindings) {
+        <button #primaryAction id="trip-summary-primary" class="btn btn-primary" type="button" (click)="writePaper.emit()">{{ writePaperLabel }}</button>
+        <button id="trip-summary-secondary" class="btn btn-secondary" type="button" (click)="explore.emit()">{{ exploreLabel }}</button>
+      } @else {
+        <button #primaryAction id="trip-summary-primary" class="btn btn-primary" type="button" (click)="planTrip.emit()">{{ planLabel }}</button>
+        <button id="trip-summary-secondary" class="btn btn-secondary" type="button" (click)="closed.emit()">{{ closeLabel }}</button>
+      }
+    </div>
+  </div>
+</div>

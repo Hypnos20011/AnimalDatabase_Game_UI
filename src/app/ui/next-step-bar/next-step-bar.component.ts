@@ -9,6 +9,7 @@ import { NextStep, NextStepTarget } from '../../data/guidance';
 })
 export class NextStepBarComponent {
   @Input({ required: true }) step!: NextStep;
+  @Input() compact = false;
   @Output() stepAction = new EventEmitter<NextStepTarget>();
 
   protected get actionIsPrimary(): boolean {

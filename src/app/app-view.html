@@ -35,6 +35,12 @@
         <button class="nav-link" [class.is-active]="activeView() === 'catalogue'" (click)="showView('catalogue')">Catalogue</button>
         @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ activeView() === 'field-summary' ? 'Day summary' : currentFieldDay()?.status === 'active' ? 'Field day' : 'Base camp' }}</button> }
         <span class="pill pill-sm day-pill">{{ dayLabel() }}</span>
+        <app-settings-menu
+          [hintsCompact]="hintsCompact()"
+          (showIntro)="replayIntro()"
+          (hintsCompactChange)="setHintsCompact($event)"
+          (resetGame)="resetGame()"
+        ></app-settings-menu>
         <a class="nav-link back-link" href="/" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
       </nav>
     </div>
@@ -42,7 +48,7 @@
 
   <main class="container site-main">
     @if (nextStep(); as step) {
-      <app-next-step-bar [step]="step" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+      <app-next-step-bar [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
     }
     @if (activeView() === 'hub') {
       <section class="page-section hub-page">
@@ -109,6 +115,7 @@
                         <strong>{{ candidate.animal?.commonName ?? ('Animal #' + candidate.note.animalId) }}</strong>
                         @if (candidate.animal?.scientificName) { <i>{{ candidate.animal?.scientificName }}</i> }
                         <span><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(candidate.note.level) }}</span> · {{ formatCount(candidate.note.points, 'point') }}</span>
+                        @if (candidate.note.level !== 'fully documented') { <app-research-hint [encourage]="true"></app-research-hint> }
                         <small>First met in {{ candidate.destination?.name ?? candidate.note.destinationId }} · Day {{ candidate.note.firstDayMet }}</small>
                         <small>Methods: {{ candidate.note.methods.join(', ') }}</small>
                         @if (candidate.hasNewFindings) {
@@ -176,7 +183,6 @@
           </aside>
         </div>
 
-        <div class="hub-footer"><span class="kicker">The field is calling</span><button class="btn btn-secondary btn-sm" (click)="resetGame()">New game / Reset <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-reset"></use></svg></button></div>
       </section>
     } @else if (activeView() === 'map' || activeView() === 'plan') {
       <section class="page-section expedition-choice-page">
@@ -374,6 +380,7 @@
                     <span class="kicker">Field notes updated</span>
                     <p>{{ outcome.text }}</p>
                     <strong>{{ fieldEffectLabel(outcome.effects) }}</strong>
+                    <app-research-hint [line]="researchHint()"></app-research-hint>
                   </article>
                 }
               </aside>
@@ -393,7 +400,7 @@
               <h2>Your observations</h2>
               <div class="field-summary-section"><strong>Animals met</strong>@if (summary.animalsMet.length > 0) { <ul>@for (animalId of summary.animalsMet; track animalId) { <li>{{ animalName(animalId) }}</li> }</ul> } @else { <p>No animals were encountered this field day.</p> }</div>
               <div class="field-summary-section"><strong>Choices made</strong>@if (summary.choicesMade.length > 0) { <ul>@for (choice of summary.choicesMade; track $index) { <li>{{ choice }}</li> }</ul> } @else { <p>You returned before making a field choice.</p> }</div>
-              @if (summary.lastOutcome; as outcome) { <div class="field-summary-section"><strong>Last field outcome</strong><p>{{ outcome.text }}</p><small>{{ fieldEffectLabel(outcome.effects) }}</small></div> }
+              @if (summary.lastOutcome; as outcome) { <div class="field-summary-section"><strong>Last field outcome</strong><p>{{ outcome.text }}</p><small>{{ fieldEffectLabel(outcome.effects) }}</small><app-research-hint [line]="researchHint()"></app-research-hint></div> }
               <div class="field-summary-metrics"><span>Research data gained <strong>{{ formatCount(summary.researchPointsGained, 'point') }}</strong></span><span>Resources used <strong>{{ resourceUsageLabel(summary.resourcesUsed) }}</strong></span></div>
               <p class="field-return-message">{{ summary.returnMessage }}</p>
             </article>
@@ -464,6 +471,7 @@
                       <h2>{{ catalogueAnimalName(entry) }}</h2>
                       @if (entry.animal?.scientificName) { <p class="scientific-name"><i>{{ entry.animal?.scientificName }}</i></p> }
                       <div class="catalogue-badges"><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(entry.note.level) }}</span><span class="pill pill-sm">{{ isNotePublished(entry.note) ? 'Published' : 'Unpublished' }}</span></div>
+                      @if (entry.note.level !== 'fully documented') { <app-research-hint [encourage]="true"></app-research-hint> }
                     </div>
                   </div>
                   <dl class="catalogue-animal-details">
@@ -481,4 +489,22 @@
       </section>
     }
   </main>
+  @if (showIntro()) {
+    <app-intro-cards [destinationName]="recommendedDestinationName()" (finished)="completeIntro()" (skipped)="completeIntro()"></app-intro-cards>
+  }
+  @if (tripSummaryOpen()) {
+    <app-trip-summary
+      [destinationName]="summaryDestinationName()"
+      [startDay]="summaryStartDay()"
+      [endDay]="save().day"
+      [daysAway]="summaryDaysAway()"
+      [fundsSpent]="summaryFundsSpent()"
+      [animals]="tripSummaryAnimals()"
+      [hasNewFindings]="summaryHasFindings()"
+      (writePaper)="writePaperFromSummary()"
+      (explore)="exploreFromSummary()"
+      (planTrip)="exploreFromSummary()"
+      (closed)="closeTripSummary()"
+    ></app-trip-summary>
+  }
 </div>
