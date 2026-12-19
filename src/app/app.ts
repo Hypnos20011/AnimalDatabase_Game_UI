@@ -319,7 +319,7 @@ export class App {
   });
   protected readonly tripSummaryOpen = computed(() => {
     const log = this.uiPrefs.prefs().tripLog;
-    return this.activeView() === 'hub' && !this.showIntro() && log !== null && !log.shown;
+    return this.activeView() === 'hub' && !this.showIntro() && log !== null && !log.shown && this.save().journey === null;
   });
   protected readonly currentFieldDayPart = computed(() => {
     const expedition = this.currentFieldDay();

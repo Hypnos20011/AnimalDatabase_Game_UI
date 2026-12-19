@@ -1108,6 +1108,29 @@ describe('App', () => {
       .toEqual([false, false, false]);
   });
 
+  it('keeps the trip summary closed when Institute is opened during an active journey', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey: createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const institute = Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'Institute') as HTMLButtonElement;
+    institute.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(false);
+  });
+
   it('shows Back in Vienna once, with the observed animal, days away and funds spent', async () => {
     const journey = returningHome();
     const departDay = 1;
