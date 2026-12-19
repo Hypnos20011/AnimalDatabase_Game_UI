@@ -363,6 +363,7 @@ export class App {
       ? createTrailMapLayout(expedition, this.availableTrailNodes().map((node) => node.id))
       : null;
   });
+  protected readonly animalsSeenToday = computed(() => (this.currentFieldDay()?.animalsMet ?? []).map((id) => this.animalPhoto(id)));
   protected readonly selectedEncounterChoice = signal<'approach' | 'photo' | 'wait' | 'handle' | 'leave' | null>(null);
   protected readonly showTrailLegend = signal(false);
   protected readonly showIntro = signal(false);
@@ -692,6 +693,72 @@ export class App {
       case 'quiet-spot': return '#icon-quiet-spot';
     }
     return '#icon-field-sign';
+  }
+
+  protected fieldPanelOpen(): boolean {
+    const expedition = this.currentFieldDay();
+    return Boolean(expedition && (expedition.pendingEncounter || expedition.pendingWeather || expedition.lastOutcome));
+  }
+
+  protected trailShowsHabitat(kind: 'trees' | 'river' | 'path'): boolean {
+    const habitats = (this.tripDestination()?.habitatTypes ?? []).map((habitat) => habitat.toLowerCase());
+    const matches = (needles: readonly string[]) => habitats.some((habitat) => needles.some((needle) => habitat.includes(needle)));
+    if (kind === 'trees') return matches(['forest', 'woodland', 'jungle', 'mangrove']);
+    if (kind === 'river') return matches(['freshwater', 'wetland', 'river', 'lake', 'swamp', 'stream', 'mangrove']);
+    return matches(['grassland', 'savanna', 'scrub', 'desert', 'mountain', 'forest', 'trail', 'path', 'woodland']);
+  }
+
+  protected trailDecorPath(layout: { nodes: { node: TrailNode; x: number; y: number }[] }): string {
+    const start = layout.nodes.find((node) => node.node.type === 'trailhead');
+    const camp = layout.nodes.find((node) => node.node.type === 'return');
+    if (!start || !camp) return '';
+    const midY = (start.y + camp.y) / 2;
+    return `M ${start.x} ${start.y} C ${start.x} ${midY}, ${camp.x} ${midY}, ${camp.x} ${camp.y}`;
+  }
+
+  protected trailMarginNotes(): string[] {
+    const layout = this.trailMapLayout();
+    if (!layout) return [];
+    const notes: string[] = [];
+    const current = layout.nodes.find((node) => node.state === 'current');
+    if (current) {
+      notes.push(current.node.label);
+      const description = current.node.type === 'trailhead' || current.node.type === 'return'
+        ? null
+        : EXPEDITION_CONFIG.nodes[current.node.type].description;
+      if (description) notes.push(description);
+      else notes.push(this.phaseLabel(current.node.phase));
+    }
+    if (layout.nodes.some((node) => node.node.type === 'return')) notes.push('back before dark');
+    return notes.slice(0, 3);
+  }
+
+  protected animalPhoto(animalId: number): { id: number; name: string; src: string } {
+    const animal = this.animals().find((item) => item.id === animalId) ?? null;
+    return { id: animalId, name: animal?.commonName ?? `Animal #${animalId}`, src: animal?.thumbnailUrl ?? '' };
+  }
+
+  protected encounterCaption(): string {
+    const habitat = this.tripDestination()?.habitatTypes[0] ?? '';
+    const time = this.phaseLabel(this.currentFieldDayPart());
+    return [habitat, time].filter((part) => part.length > 0).join(' · ');
+  }
+
+  protected encounterAnnotations(animal: GameAnimal): string[] {
+    const notes: string[] = [];
+    if (animal.activityPattern === 'Nocturnal') notes.push('active at night');
+    else if (animal.activityPattern === 'Diurnal') notes.push('active by day');
+    else if (animal.activityPattern === 'Crepuscular') notes.push('active at dusk');
+    else if (animal.activityPattern === 'Cathemeral') notes.push('active day and night');
+    notes.push(`Skittishness: ${animal.skittishness}`);
+    const habitat = animal.habitatTypes[0] ?? animal.habitat;
+    if (habitat) notes.push(habitat);
+    return notes;
+  }
+
+  protected encounterResearchLabel(animal: GameAnimal): string | null {
+    const note = this.save().fieldNotes[String(animal.id)];
+    return note ? this.researchLevelLabel(note.level) : null;
   }
 
   protected timeIconId(): string {

@@ -2738,4 +2738,352 @@ button.btn.stamp-button:active:not(:disabled) {
   button.btn.stamp-button:active:not(:disabled) {
     transform: none;
   }
+
+  app-root .encounter-card .field-choice-card,
+  app-root .encounter-card .field-choice-card:hover:not(:disabled),
+  app-root .encounter-card .field-choice-card.is-selected,
+  app-root .ink-stamp,
+  app-root .choice-reason-stamp {
+    transform: none;
+  }
+}
+
+app-root .expedition-layout {
+  display: contents;
+}
+
+app-root .expedition-side-panel.journal-page {
+  position: relative;
+  top: auto;
+  grid-area: auto;
+  max-height: none;
+  overflow: visible;
+  align-self: stretch;
+}
+
+app-root .expedition-page {
+  position: relative;
+}
+
+app-root .expedition-page h1,
+app-root .field-summary-page h1,
+app-root .basecamp-page h1,
+app-root .catalogue-page h1 {
+  font-family: var(--font-display);
+}
+
+app-root .trail-compass {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  fill: none;
+  stroke: var(--journal-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+app-root .trail-resource-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.8rem;
+}
+
+app-root .trail-resource-tabs .stat-card {
+  min-height: 0;
+  padding: 0.45rem 0.55rem 0.55rem;
+  background: var(--journal-paper-bright);
+}
+
+app-root .trail-margin-notes {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.4rem;
+}
+
+app-root .trail-margin-note {
+  margin: 0;
+  color: var(--journal-terracotta);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+app-root .trail-ground {
+  fill: rgba(93, 107, 85, 0.18);
+}
+
+app-root .trail-tree {
+  fill: var(--journal-leaf);
+  stroke: var(--journal-ink);
+  stroke-width: 1.2;
+  opacity: 0.45;
+}
+
+app-root .trail-river {
+  fill: none;
+  stroke: #6f8f9a;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+app-root .trail-path {
+  fill: none;
+  stroke: rgba(86, 58, 40, 0.4);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+}
+
+app-root .trail-camp {
+  fill: none;
+  stroke: var(--journal-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+app-root .trail-terrain {
+  pointer-events: none;
+}
+
+app-root .trail-map-node-marker {
+  fill: var(--journal-paper-bright);
+  stroke: var(--journal-ink);
+}
+
+app-root .trail-map-node-icon,
+app-root .trail-map-node.is-visited .trail-map-node-icon,
+app-root .trail-map-node.is-current .trail-map-node-icon {
+  color: var(--journal-ink);
+}
+
+app-root .trail-map-node.is-current .trail-map-node-marker {
+  fill: var(--journal-paper-bright);
+  stroke: var(--journal-terracotta);
+  stroke-width: 3;
+}
+
+app-root .trail-map-node.is-current .trail-map-node-halo {
+  stroke: var(--journal-terracotta);
+}
+
+app-root .trail-map-legend {
+  background: var(--journal-paper-bright);
+  box-shadow: 0 0.2rem 0 rgba(66, 44, 29, 0.08);
+}
+
+app-root .seen-today {
+  margin-top: 0.8rem;
+}
+
+app-root .seen-today-label,
+app-root .seen-today-empty,
+app-root .handwritten-choices,
+app-root .encounter-annotations {
+  margin: 0;
+  color: var(--journal-terracotta);
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+app-root .seen-today-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-root .encounter-photo {
+  display: grid;
+  height: auto;
+  gap: 0.4rem;
+  padding: 0.8rem 0.8rem 0;
+  background: transparent;
+}
+
+app-root .encounter-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+app-root .encounter-annotations {
+  margin: 0.35rem 0 0.6rem;
+  padding-left: 1.1rem;
+}
+
+app-root .encounter-card .scientific-name {
+  margin: 0;
+  font-family: var(--font-body);
+}
+
+app-root .weather-card,
+app-root .field-outcome-card {
+  border: 1px dashed rgba(47, 58, 86, 0.28);
+  background: var(--journal-paper-bright);
+}
+
+app-root .field-choice-card {
+  position: relative;
+  border-color: rgba(47, 58, 86, 0.22);
+  background: var(--journal-paper-bright);
+}
+
+app-root .field-choice-card.is-selected {
+  border: 2px solid var(--journal-terracotta);
+  background: var(--journal-paper);
+}
+
+app-root .field-choice-card.is-selected::after {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  right: 0.7rem;
+  width: 0.55rem;
+  height: 1.05rem;
+  border: 2px solid var(--journal-ink);
+  border-bottom: 0;
+  border-radius: 0.45rem 0.45rem 0 0;
+  pointer-events: none;
+}
+
+app-root .choice-reason-stamp {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.35rem;
+  max-width: 7rem;
+  padding: 0.1rem 0.25rem;
+  border: 2px solid var(--journal-stamp);
+  color: var(--journal-stamp);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+app-root .field-choice-card:disabled {
+  color: var(--journal-muted);
+  background: rgba(239, 227, 198, 0.55);
+}
+
+app-root .publishing-desk .paper-animal-option {
+  background: var(--journal-paper-bright);
+  box-shadow: 0 0.15rem 0 rgba(66, 44, 29, 0.06);
+}
+
+app-root .paper-note-photo {
+  width: 3.2rem;
+  height: 3.2rem;
+  object-fit: cover;
+  border: 1px solid rgba(47, 58, 86, 0.18);
+  box-shadow: 0 0.45rem 0 rgba(239, 225, 192, 0.95);
+  transform: rotate(-2deg);
+}
+
+app-root .publishing-desk .paper-preview-card {
+  border: 2px dashed var(--journal-stamp);
+  background: var(--journal-paper-bright);
+}
+
+app-root .catalogue-filters {
+  align-items: end;
+}
+
+app-root .catalogue-filters label span,
+app-root .catalogue-search span {
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+app-root .catalogue-thumbnail {
+  border: 1px solid rgba(47, 58, 86, 0.18);
+  box-shadow: 0 0.4rem 0 rgba(239, 225, 192, 0.95);
+  transform: rotate(-1.5deg);
+}
+
+app-root .catalogue-animal-card,
+app-root .basecamp-card,
+app-root .field-summary-card {
+  background: var(--journal-paper-bright);
+}
+
+app-root .handwritten-choices {
+  list-style: disc;
+}
+
+@media (max-width: 1023px) {
+  app-root .trail-margin-notes {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  app-root .trail-resource-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  app-root .encounter-card .field-choice-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    max-width: 100%;
+    gap: 0.35rem;
+  }
+
+  app-root .encounter-card .field-choice-card {
+    width: 6.15rem;
+    min-height: 11.5rem;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    transform-origin: center bottom;
+  }
+
+  app-root .encounter-card .field-choice-card:nth-child(1) { transform: rotate(-8deg) translateY(0.45rem); }
+  app-root .encounter-card .field-choice-card:nth-child(2) { transform: rotate(-4deg) translateY(0.15rem); }
+  app-root .encounter-card .field-choice-card:nth-child(3) { transform: rotate(0deg); }
+  app-root .encounter-card .field-choice-card:nth-child(4) { transform: rotate(4deg) translateY(0.15rem); }
+  app-root .encounter-card .field-choice-card:nth-child(5) { transform: rotate(8deg) translateY(0.45rem); }
+
+  app-root .encounter-card .field-choice-card:hover:not(:disabled) {
+    transform: rotate(0deg) translateY(-0.35rem);
+  }
+
+  app-root .encounter-card .field-choice-card.is-selected {
+    transform: rotate(-1deg) translateY(-0.15rem);
+  }
+
+  app-root .encounter-card .choice-cost {
+    justify-self: center;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-root .encounter-card .field-choice-card,
+  app-root .encounter-card .field-choice-card:nth-child(1),
+  app-root .encounter-card .field-choice-card:nth-child(2),
+  app-root .encounter-card .field-choice-card:nth-child(3),
+  app-root .encounter-card .field-choice-card:nth-child(4),
+  app-root .encounter-card .field-choice-card:nth-child(5),
+  app-root .encounter-card .field-choice-card:hover:not(:disabled),
+  app-root .encounter-card .field-choice-card.is-selected {
+    transform: none;
+  }
 }
