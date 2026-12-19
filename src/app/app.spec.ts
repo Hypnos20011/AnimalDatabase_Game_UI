@@ -125,7 +125,7 @@ describe('App', () => {
   it('should show the institute hub', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The Institute');
     expect(compiled.querySelector('.next-step-bar')?.getAttribute('role')).toBe('region');
     expect(compiled.querySelector('.next-step-bar')?.getAttribute('aria-live')).toBe('polite');
     expect(compiled.querySelector('.next-step-bar .kicker')?.textContent).toBe('Next step');
@@ -1126,7 +1126,7 @@ describe('App', () => {
     institute.click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The Institute');
     expect(compiled.querySelector('#trip-summary')).toBeNull();
     expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(false);
   });
@@ -1312,5 +1312,20 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.trail-map-legend-toggle')?.getAttribute('aria-expanded')).toBe('false');
     expect(compiled.querySelector('.trail-map-legend')).toBeNull();
+  });
+
+  it('marks the institute tab, shows resource values, and keeps the next-step action', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const tabs = Array.from(compiled.querySelectorAll('.journal-tab'), (tab) => tab.textContent?.trim());
+    expect(tabs).toEqual(['Institute', 'World map', 'Archive', 'Field notes']);
+    expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('.journal-tab-world')?.hasAttribute('aria-current')).toBe(false);
+    const resources = Array.from(compiled.querySelectorAll('app-resource-tab'), (tab) => tab.textContent ?? '');
+    expect(resources[0]).toContain('2,400');
+    expect(resources[1]).toContain('0 reputation points');
+    expect(resources[2]).toContain('1 day');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('The Scottish Highlands are close and affordable');
+    expect(compiled.querySelector('#next-step-bar-action')?.textContent?.trim()).not.toBe('');
   });
 });

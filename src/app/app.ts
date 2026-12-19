@@ -50,6 +50,12 @@ import {
 } from './data/publishing-system';
 import { GEAR, JOURNEY_EVENTS } from './data/trip-data';
 import { ExpeditionCardGridComponent, ExpeditionCardView } from './ui/expedition-card-grid/expedition-card-grid.component';
+import { HandwrittenNoteComponent } from './ui/journal/handwritten-note.component';
+import { IndexCardComponent } from './ui/journal/index-card.component';
+import { InkStampComponent } from './ui/journal/ink-stamp.component';
+import { ResourceTabComponent } from './ui/journal/resource-tab.component';
+import { SectionLabelComponent } from './ui/journal/section-label.component';
+import { TapedPhotoComponent } from './ui/journal/taped-photo.component';
 import { IntroCardsComponent } from './ui/intro-cards/intro-cards.component';
 import { NextStepBarComponent } from './ui/next-step-bar/next-step-bar.component';
 import { PackingPresetPickerComponent } from './ui/packing-preset-picker/packing-preset-picker.component';
@@ -71,6 +77,19 @@ interface CatalogueEntry {
   note: FieldNote;
   animal: GameAnimal | null;
   destination: Destination | null;
+}
+
+interface JournalPhoto {
+  id: number;
+  src: string;
+  alt: string;
+  caption: string;
+  label: string;
+}
+
+interface RecentPage {
+  day: number;
+  text: string;
 }
 
 const destinationWildlifeLabels: Record<string, string> = {
@@ -96,7 +115,7 @@ const destinationPhotoHabitats: Record<string, string> = {
 };
 
 @Component({
-  imports: [CurrencyPipe, ExpeditionCardGridComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, ResearchHintComponent, SettingsMenuComponent, TripSummaryComponent],
+  imports: [CurrencyPipe, ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, TapedPhotoComponent, TripSummaryComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
@@ -215,6 +234,53 @@ export class App {
         unaffordable: save.budget < lightPrice,
       };
     });
+  });
+  protected readonly suggestedCard = computed(() => this.expeditionCards().find((card) => card.suggested) ?? null);
+  protected readonly visitedDestinationIds = computed(() => new Set(Object.values(this.save().fieldNotes).map((note) => note.destinationId)));
+  protected readonly viennaLeft = 54.53;
+  protected readonly viennaTop = 23.22;
+  protected readonly fieldNotesCurrent = computed(() => {
+    const view = this.activeView();
+    return view === 'basecamp' || view === 'expedition' || view === 'field-summary' || view === 'journey';
+  });
+  protected readonly journalPlace = computed(() => {
+    const trip = this.currentTrip();
+    const view = this.activeView();
+    if (!trip || trip.stage === 'complete' || view === 'hub' || view === 'map' || view === 'plan' || view === 'catalogue') {
+      return 'Vienna';
+    }
+    return this.destinations.find((destination) => destination.id === trip.destinationId)?.name ?? 'the field';
+  });
+  protected readonly journalPhotos = computed<JournalPhoto[]>(() => Object.values(this.save().fieldNotes)
+    .sort((left, right) => right.lastResearchedDay - left.lastResearchedDay)
+    .slice(0, 2)
+    .map((note) => {
+      const animal = this.animals().find((item) => item.id === note.animalId) ?? null;
+      const name = animal?.commonName ?? `Animal #${note.animalId}`;
+      return {
+        id: note.animalId,
+        src: animal?.thumbnailUrl ?? '',
+        alt: name,
+        caption: name,
+        label: this.researchLevelLabel(note.level),
+      };
+    }));
+  protected readonly recentPages = computed<RecentPage[]>(() => {
+    const save = this.save();
+    const pages: RecentPage[] = save.papers.map((paper) => {
+      const names = paper.animals.map((animal) => this.animals().find((item) => item.id === animal.animalId)?.commonName ?? `Animal #${animal.animalId}`).join(', ');
+      return { day: paper.day, text: `Day ${paper.day} · Paper on ${names} accepted` };
+    });
+    const latestByDestination = new Map<string, number>();
+    for (const note of Object.values(save.fieldNotes)) {
+      const current = latestByDestination.get(note.destinationId) ?? 0;
+      if (note.lastResearchedDay > current) latestByDestination.set(note.destinationId, note.lastResearchedDay);
+    }
+    for (const [destinationId, day] of latestByDestination) {
+      const name = this.destinations.find((destination) => destination.id === destinationId)?.name ?? destinationId;
+      pages.push({ day, text: `Day ${day} · Notes from ${name}` });
+    }
+    return pages.sort((left, right) => right.day - left.day).slice(0, 4);
   });
   protected readonly selectedPaperAnimalIds = signal<number[]>([]);
   protected readonly selectedPaperAnimals = computed<PaperSelection[]>(() => this.selectedPaperAnimalIds()
@@ -467,6 +533,37 @@ export class App {
   protected showCurrentField(): void {
     const status = this.currentFieldDay()?.status;
     this.activeView.set(status === 'active' ? 'expedition' : status === 'summary' ? 'field-summary' : 'basecamp');
+  }
+
+  protected showFieldNotes(): void {
+    const stage = this.currentTrip()?.stage;
+    if (stage === 'basecamp') {
+      this.showCurrentField();
+      return;
+    }
+    if (stage && stage !== 'complete') {
+      this.activeView.set('journey');
+      return;
+    }
+    this.showView('hub');
+    this.focusAfterRender('paper-section-title');
+  }
+
+  protected pinLeft(destination: Destination): number {
+    return (destination.mapX / 1024) * 100;
+  }
+
+  protected pinTop(destination: Destination): number {
+    return (destination.mapY / 512) * 100;
+  }
+
+  protected money(amount: number): string {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
+  }
+
+  protected paperStampDetail(text: string, grant: number): string {
+    const journal = text.match(/accepted by the (.+)\.$/)?.[1];
+    return journal ? `${journal} · ${this.money(grant)}` : text;
   }
 
   protected returnToBasecamp(): void {
@@ -873,9 +970,10 @@ export class App {
 
   private focusAfterRender(id: string): void {
     if (typeof document === 'undefined') return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     window.setTimeout(() => {
       const element = document.getElementById(id);
-      element?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      element?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       element?.focus();
     }, 0);
   }

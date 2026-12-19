@@ -1,0 +1,85 @@
+:host {
+  display: block;
+}
+
+.taped-photo {
+  position: relative;
+  display: grid;
+  width: min(100%, 11rem);
+  gap: 0.25rem;
+  margin: 0.6rem 0;
+  padding: 0.45rem 0.45rem 0.55rem;
+  border: 1px solid var(--journal-border);
+  background: var(--journal-paper-bright);
+  box-shadow: 0 8px 16px rgba(66, 44, 29, 0.12);
+}
+
+.tilt-left {
+  transform: rotate(-2.5deg);
+}
+
+.tilt-right {
+  transform: rotate(2.5deg);
+}
+
+.tape {
+  position: absolute;
+  top: -0.45rem;
+  left: 50%;
+  width: 2.4rem;
+  height: 0.85rem;
+  transform: translateX(-50%) rotate(-2deg);
+  background: var(--journal-tape);
+}
+
+.taped-photo img,
+.photo-placeholder {
+  width: 100%;
+  height: 7rem;
+  object-fit: cover;
+  background: var(--journal-paper-deep);
+}
+
+.photo-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--journal-muted);
+}
+
+.photo-placeholder svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+.photo-label,
+.taped-photo figcaption {
+  margin: 0;
+  color: var(--journal-ink);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.photo-label {
+  color: var(--journal-muted);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-left,
+  .tilt-right,
+  .tape {
+    transform: none;
+  }
+
+  .tape {
+    left: 0.6rem;
+  }
+}

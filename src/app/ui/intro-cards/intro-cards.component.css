@@ -9,7 +9,7 @@
   display: grid;
   padding: var(--space-4);
   place-items: center;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(66, 44, 29, 0.55);
 }
 
 .intro-dialog {
@@ -17,12 +17,14 @@
   width: min(32rem, 100%);
   gap: var(--space-4);
   padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-tile);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--journal-border-strong);
+  border-radius: var(--journal-radius);
+  background:
+    repeating-linear-gradient(transparent, transparent 1.7rem, rgba(47, 58, 86, 0.05) 1.75rem),
+    var(--journal-paper);
+  color: var(--journal-ink);
+  font-family: var(--font-body);
+  box-shadow: var(--journal-shadow);
 }
 
 .intro-icon {
@@ -37,10 +39,11 @@
 
 .intro-dialog h2 {
   margin: 0;
-  font-size: 1.35rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.35;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 620;
+  letter-spacing: 0;
+  line-height: 1.15;
 }
 
 .intro-dots {

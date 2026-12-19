@@ -1,0 +1,7 @@
+<article class="index-card">
+  @if (icon) {
+    <svg class="index-card-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="icon"></use></svg>
+  }
+  <h3>{{ title }}</h3>
+  @if (cost) { <p>{{ cost }}</p> }
+</article>
