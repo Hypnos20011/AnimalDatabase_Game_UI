@@ -1,0 +1,10 @@
+<figure class="taped-photo" [class.tilt-left]="tilt === 'left'" [class.tilt-right]="tilt === 'right'" [attr.aria-label]="!src && !caption ? alt : null">
+  <span class="tape" aria-hidden="true"></span>
+  @if (src) {
+    <img [src]="src" [alt]="alt" />
+  } @else {
+    <span class="photo-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-photo"></use></svg></span>
+  }
+  @if (label) { <span class="photo-label">{{ label }}</span> }
+  @if (caption) { <figcaption>{{ caption }}</figcaption> }
+</figure>

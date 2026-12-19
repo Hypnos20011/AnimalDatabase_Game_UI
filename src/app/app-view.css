@@ -2347,3 +2347,343 @@
     font-size: 0.7rem;
   }
 }
+
+app-root .game-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+app-root .journal-desk {
+  position: relative;
+  flex: 1;
+  min-height: 100vh;
+  padding: 1.25rem 0.75rem 2rem;
+  background:
+    radial-gradient(ellipse at center, transparent 42%, rgba(66, 44, 29, 0.22) 100%),
+    linear-gradient(180deg, var(--journal-linen), var(--journal-linen-deep));
+}
+
+app-root .journal-desk-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+app-root .journal-book {
+  position: relative;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.85rem 0.85rem 2.4rem;
+  background:
+    linear-gradient(90deg, var(--journal-leather-deep), var(--journal-leather) 12%, var(--journal-leather-light) 50%, var(--journal-leather) 88%, var(--journal-leather-deep));
+  border-radius: 0.7rem 1.1rem 1.1rem 0.7rem;
+  box-shadow: var(--journal-shadow);
+}
+
+app-root .journal-stitch {
+  position: absolute;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  left: 0.35rem;
+  width: 0.28rem;
+  background: repeating-linear-gradient(to bottom, transparent 0 0.42rem, rgba(255, 253, 248, 0.45) 0.42rem 0.52rem, transparent 0.52rem 0.95rem);
+  pointer-events: none;
+}
+
+app-root .journal-ribbon {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 1.6rem;
+  width: 0.7rem;
+  height: 2.4rem;
+  background: var(--journal-stamp);
+}
+
+app-root .journal-page-edge {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.55rem;
+  left: 0.85rem;
+  height: 0.55rem;
+  background:
+    linear-gradient(#efe3c6, #efe3c6) 0 0 / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, #efe3c6 0 1px, transparent 1px 7px);
+  pointer-events: none;
+}
+
+app-root .journal-book .site-header {
+  position: relative;
+  z-index: 5;
+  background: transparent;
+  border: 0;
+}
+
+app-root .journal-book .site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+app-root .journal-tabs .journal-tab-institute { order: 1; background: var(--journal-terracotta); color: var(--journal-paper-bright); }
+app-root .journal-tabs .journal-tab-world { order: 2; background: var(--journal-sage); color: var(--journal-paper-bright); }
+app-root .journal-tabs .journal-tab-notes { order: 3; background: var(--journal-sticky); color: #5c3d0c; }
+app-root .journal-tabs .journal-tab-archive { order: 4; background: var(--journal-ink); color: var(--journal-paper-bright); }
+app-root .journal-tabs .nav-link:not(.journal-tab) { order: 5; }
+app-root .journal-tabs app-settings-menu { order: 6; }
+
+app-root .journal-book .nav-link {
+  gap: 0.35rem;
+  border: 1px solid rgba(47, 58, 86, 0.18);
+  font-family: var(--font-body);
+}
+
+app-root .journal-book .nav-link.is-active {
+  box-shadow: inset 0 0 0 2px var(--journal-paper-bright);
+}
+
+app-root .journal-tab-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+app-root .journal-date {
+  margin: 0.35rem 0.4rem 0.7rem;
+  background: transparent;
+  color: var(--journal-terracotta);
+  font-family: var(--font-hand);
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+app-root .journal-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0;
+}
+
+app-root .journal-page {
+  position: relative;
+  min-width: 0;
+  padding: 1.1rem 1rem 1.4rem;
+  background:
+    radial-gradient(circle at 18% 86%, rgba(168, 67, 47, 0.07), transparent 18%),
+    radial-gradient(circle at 82% 12%, rgba(90, 60, 30, 0.06), transparent 16%),
+    repeating-linear-gradient(transparent, transparent 1.65rem, rgba(47, 58, 86, 0.045) 1.7rem),
+    var(--journal-paper);
+  color: var(--journal-ink);
+}
+
+app-root .journal-page-right::after,
+app-root .journal-page-span::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  background: linear-gradient(135deg, transparent 50%, rgba(66, 44, 29, 0.16) 50%);
+  pointer-events: none;
+}
+
+app-root .journal-page .kicker,
+app-root .journal-page h1,
+app-root .journal-page h2,
+app-root .journal-page h3 {
+  color: var(--journal-ink);
+}
+
+app-root .journal-page .page-subtitle,
+app-root .recent-pages {
+  color: var(--journal-muted);
+}
+
+app-root .recent-pages {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+app-root .journal-photo-row,
+app-root .glance-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+app-root .glance-row > * {
+  flex: 1 1 7rem;
+}
+
+app-root .journal-page .map-feature-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  padding: 0;
+  border: 0;
+  background: var(--journal-sea);
+  cursor: pointer;
+}
+
+app-root .journal-page .map-feature-art img {
+  object-fit: fill;
+}
+
+app-root .map-pin {
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid var(--journal-paper-bright);
+  border-radius: 50%;
+  background: var(--journal-sage-deep);
+  transform: translate(-50%, -50%);
+}
+
+app-root .map-pin.is-suggested {
+  background: var(--journal-terracotta);
+}
+
+app-root .map-pin.is-vienna {
+  background: var(--journal-ink);
+  border-radius: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+app-root .map-pin-label {
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  color: var(--journal-ink);
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+app-root .map-pin.is-vienna .map-pin-label {
+  transform: translateX(-50%) rotate(-45deg);
+}
+
+app-root .journal-cover-link {
+  display: inline-flex;
+  margin: 0.8rem 0.4rem 0;
+  color: var(--journal-paper-bright);
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  text-decoration: underline;
+}
+
+app-root .journal-cover-link .back-link-full {
+  display: inline;
+}
+
+app-root .journal-cover-link .back-link-mobile {
+  display: none;
+}
+
+button.btn.stamp-button,
+button.btn.btn-secondary.stamp-button,
+button.btn.btn-primary.stamp-button {
+  border: 2px dashed rgba(255, 253, 248, 0.72);
+  border-radius: 0.2rem;
+  background: var(--journal-terracotta);
+  color: var(--journal-paper-bright);
+  font-family: var(--font-display);
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.28);
+}
+
+button.btn.stamp-button:hover:not(:disabled),
+button.btn.btn-secondary.stamp-button:hover:not(:disabled),
+button.btn.btn-primary.stamp-button:hover:not(:disabled) {
+  background: var(--journal-terracotta-deep);
+  color: var(--journal-paper-bright);
+}
+
+button.btn.stamp-button:active:not(:disabled) {
+  transform: rotate(-1deg);
+}
+
+@media (min-width: 1024px) {
+  app-root .journal-desk {
+    padding-right: 5.75rem;
+  }
+
+  app-root .journal-spread {
+    grid-template-columns: 1fr 1fr;
+    background: var(--journal-paper);
+    box-shadow:
+      6px 8px 0 #e7d7b8,
+      11px 13px 0 #ddcba8,
+      0 16px 24px rgba(66, 44, 29, 0.16);
+  }
+
+  app-root .journal-page-span {
+    grid-column: 1 / -1;
+  }
+
+  app-root .journal-spread:has(.journal-page-left)::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1.4rem;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, var(--journal-gutter), transparent);
+    pointer-events: none;
+  }
+
+  app-root .journal-book .site-header {
+    position: absolute;
+    top: 4.5rem;
+    right: auto;
+    left: 100%;
+    width: auto;
+  }
+
+  app-root .journal-book .site-nav {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  app-root .journal-book .journal-tab,
+  app-root .journal-book .site-nav > .nav-link {
+    justify-content: flex-end;
+    width: 2.5rem;
+    min-height: 6.5rem;
+    padding: 0.6rem 0.3rem;
+    writing-mode: sideways-lr;
+    border-radius: 0 0.45rem 0.45rem 0;
+  }
+
+  app-root .journal-book .journal-tab:focus-visible,
+  app-root .journal-book .site-nav > .nav-link:focus-visible,
+  app-root .journal-book .settings-button:focus-visible {
+    outline: 3px solid var(--journal-paper-bright);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.btn.stamp-button:active:not(:disabled) {
+    transform: none;
+  }
+}

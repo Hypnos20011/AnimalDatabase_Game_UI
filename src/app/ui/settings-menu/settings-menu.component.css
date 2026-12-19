@@ -7,13 +7,13 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--button-h-sm);
-  padding: 0.4rem 0.65rem;
-  border: 0;
-  border-radius: var(--radius-tile);
-  background: transparent;
-  color: var(--color-muted);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px dashed var(--journal-border-strong);
+  border-radius: 999px;
+  background: var(--journal-paper-bright);
+  color: var(--journal-ink);
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -24,16 +24,32 @@
   color: var(--color-text);
 }
 
+@media (min-width: 1024px) {
+  :host {
+    display: flex;
+  }
+
+  .settings-button {
+    justify-content: flex-end;
+    width: 2.5rem;
+    min-height: 6.5rem;
+    padding: 0.6rem 0.3rem;
+    border-radius: 0 0.45rem 0.45rem 0;
+    writing-mode: sideways-lr;
+  }
+}
+
 .settings-panel {
   position: fixed;
   z-index: 70;
   display: grid;
   width: min(16rem, calc(100vw - 1rem));
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-tile);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--journal-border-strong);
+  border-radius: var(--journal-radius);
+  background: var(--journal-paper-bright);
+  color: var(--journal-ink);
+  box-shadow: var(--journal-shadow);
 }
 
 .settings-item {

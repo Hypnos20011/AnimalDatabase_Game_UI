@@ -1,18 +1,31 @@
-<section id="next-step-bar" class="next-step-bar" role="region" aria-live="polite" aria-labelledby="next-step-bar-label" tabindex="-1">
-  <div class="next-step-bar-copy">
-    <span class="kicker" id="next-step-bar-label">{{ step.label }}</span>
-    @if (!compact || step.stuck) {
-      <p>{{ step.text }}</p>
+@if (variant === 'sticky') {
+  <app-sticky-note>
+    <ng-container *ngTemplateOutlet="bar"></ng-container>
+  </app-sticky-note>
+} @else {
+  <app-ribbon-banner>
+    <ng-container *ngTemplateOutlet="bar"></ng-container>
+  </app-ribbon-banner>
+}
+
+<ng-template #bar>
+  <section id="next-step-bar" class="next-step-bar" [class.is-ribbon]="variant !== 'sticky'" role="region" aria-live="polite" aria-labelledby="next-step-bar-label" tabindex="-1">
+    <div class="next-step-bar-copy">
+      <span class="kicker" id="next-step-bar-label">{{ step.label }}</span>
+      @if (!compact || step.stuck) {
+        <p>{{ step.text }}</p>
+      }
+    </div>
+    @if (step.actionLabel && step.target) {
+      <button
+        id="next-step-bar-action"
+        appStampButton
+        class="btn next-step-bar-action"
+        [class.btn-primary]="actionIsPrimary"
+        [class.btn-secondary]="!actionIsPrimary"
+        type="button"
+        (click)="emitAction()"
+      >{{ step.actionLabel }}</button>
     }
-  </div>
-  @if (step.actionLabel && step.target) {
-    <button
-      id="next-step-bar-action"
-      class="btn next-step-bar-action"
-      [class.btn-primary]="actionIsPrimary"
-      [class.btn-secondary]="!actionIsPrimary"
-      type="button"
-      (click)="emitAction()"
-    >{{ step.actionLabel }}</button>
-  }
-</section>
+  </section>
+</ng-template>

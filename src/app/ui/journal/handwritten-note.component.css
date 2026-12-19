@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+.handwritten-note {
+  margin: 0;
+  color: var(--journal-ink);
+  font-family: var(--font-hand);
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.tone-terracotta {
+  color: var(--journal-terracotta);
+}

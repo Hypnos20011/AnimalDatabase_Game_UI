@@ -1,33 +1,35 @@
+@import './styles/journal-tokens.css';
+
 :root {
-  --color-primary: #2bb3ac;
-  --color-primary-hover: #3fc7c0;
-  --color-primary-soft: #12292a;
-  --color-accent: #2bb3ac;
-  --color-accent-hover: #3fc7c0;
-  --color-accent-soft: #12292a;
-  --color-accent-border: #1f5f5c;
-  --color-on-accent: #061615;
-  --color-bg: #0e1012;
-  --color-surface: #16191c;
-  --color-surface-muted: #1c2024;
-  --color-border: #262b30;
-  --color-border-strong: #5f686e;
-  --color-text: #f2f4f5;
-  --color-muted: #9aa3a8;
-  --color-dim: #858e94;
-  --color-placeholder: #808990;
-  --color-danger: #ff7b70;
-  --color-danger-fill: #b8322a;
-  --color-danger-hover: #a02a23;
-  --color-danger-soft: #2a1513;
-  --color-danger-border: #6a2b26;
-  --color-warning-soft: #241f10;
-  --color-warning-border: #6b5a26;
-  --color-warning-text: #f0d58c;
-  --color-status-ok: #2bb3ac;
-  --color-status-warn: #f0b44c;
-  --color-status-bad: #ff6b5e;
-  --focus-ring: 0 0 0 3px rgba(43, 179, 172, 0.35);
+  --color-primary: var(--journal-terracotta);
+  --color-primary-hover: var(--journal-terracotta-deep);
+  --color-primary-soft: #f3e0d4;
+  --color-accent: var(--journal-terracotta);
+  --color-accent-hover: var(--journal-terracotta-deep);
+  --color-accent-soft: #f3e0d4;
+  --color-accent-border: var(--journal-stamp);
+  --color-on-accent: var(--journal-paper-bright);
+  --color-bg: var(--journal-linen);
+  --color-surface: var(--journal-paper);
+  --color-surface-muted: var(--journal-paper-deep);
+  --color-border: var(--journal-border);
+  --color-border-strong: var(--journal-border-strong);
+  --color-text: var(--journal-ink);
+  --color-muted: var(--journal-muted);
+  --color-dim: var(--journal-muted-soft);
+  --color-placeholder: var(--journal-muted-soft);
+  --color-danger: var(--journal-stamp);
+  --color-danger-fill: var(--journal-terracotta-deep);
+  --color-danger-hover: #6d2418;
+  --color-danger-soft: #f6e4dc;
+  --color-danger-border: var(--journal-stamp);
+  --color-warning-soft: var(--journal-sticky);
+  --color-warning-border: var(--journal-mustard);
+  --color-warning-text: #5c3d0c;
+  --color-status-ok: var(--journal-leaf);
+  --color-status-warn: var(--journal-mustard);
+  --color-status-bad: var(--journal-stamp);
+  --focus-ring: var(--journal-focus);
   --radius: 6px;
   --radius-sm: 4px;
   --radius-lg: 16px;
@@ -46,11 +48,11 @@
   --color-heart: var(--color-primary);
   --control-h: 2.25rem;
   --control-h-sm: 2rem;
-  --color-tile: #222930;
-  --color-tile-hover: #2b333a;
-  --color-tile-active: #343d45;
-  --color-accent-active: #25a09a;
-  --color-on-danger: #fff;
+  --color-tile: #efe6d2;
+  --color-tile-hover: #e7dcc4;
+  --color-tile-active: #ddd0b4;
+  --color-accent-active: var(--journal-terracotta-deep);
+  --color-on-danger: var(--journal-paper-bright);
   --radius-tile: 10px;
   --radius-pill: 999px;
   --button-h: 2.75rem;
@@ -63,9 +65,9 @@
   --search-pad-right: 0.4rem;
   --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239aa3a8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
   --header-height: 60px;
-  --font-sans: 'Inter Tight', 'Segoe UI', Arial, sans-serif;
+  --font-sans: var(--font-body);
   --transition: 120ms ease;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @media (pointer: coarse) {
@@ -120,6 +122,98 @@
     U+A720-A7FF;
 }
 
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/game/fonts/fraunces/fraunces-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/game/fonts/fraunces/fraunces-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('/game/fonts/caveat/caveat-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('/game/fonts/caveat/caveat-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/game/fonts/nunito/nunito-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/game/fonts/nunito/nunito-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/game/fonts/nunito/nunito-latin-wght-italic.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/game/fonts/nunito/nunito-latin-ext-wght-italic.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 *,
 *::before,
 *::after {
@@ -161,7 +255,9 @@ h1,
 h2,
 h3 {
   color: var(--color-text);
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-weight: 620;
+  line-height: 1.15;
 }
 
 p {

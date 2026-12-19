@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  margin-bottom: var(--space-4);
+  color: var(--journal-paper-bright);
+}
+
+.ribbon-banner {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  background: var(--journal-stamp);
+  box-shadow: 0 8px 0 rgba(66, 44, 29, 0.08);
+}
+
+.ribbon-label {
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ribbon-body {
+  min-width: 0;
+}

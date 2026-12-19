@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.resource-tab {
+  min-height: 0;
+  border-style: dashed;
+  background:
+    linear-gradient(180deg, rgba(255, 253, 248, 0.55), transparent 40%),
+    var(--journal-paper-bright);
+}

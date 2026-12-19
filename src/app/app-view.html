@@ -23,49 +23,65 @@
     <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"></path></symbol>
     <symbol id="icon-external-link" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9"></path><path d="M18 13v5H5V6h5"></path></symbol>
     <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.6 9A7 7 0 0 1 17.5 6L20 12M4 12l2.5 6a7 7 0 0 0 11.9-3"></path></symbol>
+    <filter id="journal-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"></feTurbulence></filter>
   </svg>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#home" (click)="$event.preventDefault(); showView('hub')">
-        <h1>Research Expeditions</h1>
-      </a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <button class="nav-link" [class.is-active]="activeView() === 'hub'" (click)="showView('hub')">Institute</button>
-        <button class="nav-link" [class.is-active]="activeView() === 'map' || activeView() === 'plan'" (click)="showView('map')">World map</button>
-        <button class="nav-link" [class.is-active]="activeView() === 'catalogue'" (click)="showView('catalogue')">Catalogue</button>
-        @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ activeView() === 'field-summary' ? 'Day summary' : currentFieldDay()?.status === 'active' ? 'Field day' : 'Base camp' }}</button> }
-        <span class="pill pill-sm day-pill">{{ dayLabel() }}</span>
-        <app-settings-menu
-          [hintsCompact]="hintsCompact()"
-          (showIntro)="replayIntro()"
-          (hintsCompactChange)="setHintsCompact($event)"
-          (resetGame)="resetGame()"
-        ></app-settings-menu>
-        <a class="nav-link back-link" href="/" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container site-main">
-    @if (nextStep(); as step) {
-      <app-next-step-bar [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
-    }
+  <div class="journal-desk">
+    <svg class="journal-desk-grain" aria-hidden="true" focusable="false"><rect width="100%" height="100%" filter="url(#journal-grain)"></rect></svg>
+    <div class="journal-book">
+      <span class="journal-stitch" aria-hidden="true"></span>
+      <span class="journal-ribbon" aria-hidden="true"></span>
+      <span class="journal-page-edge" aria-hidden="true"></span>
+      <header class="site-header">
+        <nav class="site-nav journal-tabs" aria-label="Main navigation">
+          <button class="nav-link journal-tab journal-tab-institute" type="button" [class.is-active]="activeView() === 'hub'" [attr.aria-current]="activeView() === 'hub' ? 'page' : null" (click)="showView('hub')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11"></path><path d="M9 20v-6h6v6"></path></svg>Institute</button>
+          <button class="nav-link journal-tab journal-tab-world" type="button" [class.is-active]="activeView() === 'map' || activeView() === 'plan'" [attr.aria-current]="activeView() === 'map' || activeView() === 'plan' ? 'page' : null" (click)="showView('map')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"></path></svg>World map</button>
+          <button class="nav-link journal-tab journal-tab-archive" type="button" [class.is-active]="activeView() === 'catalogue'" [attr.aria-current]="activeView() === 'catalogue' ? 'page' : null" (click)="showView('catalogue')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"></path><path d="M4 10h16M8 6v4"></path></svg>Archive</button>
+          <button class="nav-link journal-tab journal-tab-notes" type="button" [class.is-active]="fieldNotesCurrent()" [attr.aria-current]="fieldNotesCurrent() ? 'page' : null" (click)="showFieldNotes()"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"></path><path d="M15 3v5h5M9 13h6M9 17h4"></path></svg>Field notes</button>
+          @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link" type="button" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ activeView() === 'field-summary' ? 'Day summary' : currentFieldDay()?.status === 'active' ? 'Field day' : 'Base camp' }}</button> }
+          <app-settings-menu
+            [hintsCompact]="hintsCompact()"
+            (showIntro)="replayIntro()"
+            (hintsCompactChange)="setHintsCompact($event)"
+            (resetGame)="resetGame()"
+          ></app-settings-menu>
+        </nav>
+      </header>
+      <p class="journal-date day-pill">Day {{ save().day }} · {{ journalPlace() }}</p>
+      <main class="site-main journal-spread">
     @if (activeView() === 'hub') {
-      <section class="page-section hub-page">
+      <section class="page-section hub-page journal-page journal-page-left">
         <div class="section-head">
           <div class="section-head-copy">
-            <span class="kicker">Research Institute</span>
-            <h1>The institute</h1>
+            <span class="kicker">Research Expeditions · Field journal</span>
+            <h1>The Institute</h1>
             <p class="page-subtitle">A world of remarkable wildlife is waiting to be understood.</p>
           </div>
-          <span class="pill pill-sm">Field season 01</span>
         </div>
 
         <div class="stat-grid">
-          <article class="stat-card"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-budget"></use></svg></span><span class="stat-label kicker">Available funds</span><strong>{{ budgetLabel() }}</strong><small>Research budget</small></article>
-          <article class="stat-card"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-reputation"></use></svg></span><span class="stat-label kicker">Reputation</span><strong>{{ formatCount(save().reputation, 'reputation point', 'reputation points') }}</strong></article>
-          <article class="stat-card"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-calendar"></use></svg></span><span class="stat-label kicker">Current day</span><strong>{{ formatCount(save().day, 'day') }}</strong><small>Since the institute opened</small></article>
+          <app-resource-tab icon="#icon-budget" label="Available funds" [value]="budgetLabel()"></app-resource-tab>
+          <app-resource-tab icon="#icon-reputation" label="Reputation" [value]="formatCount(save().reputation, 'reputation point', 'reputation points')"></app-resource-tab>
+          <app-resource-tab icon="#icon-calendar" label="Current day" [value]="formatCount(save().day, 'day')"></app-resource-tab>
         </div>
+
+        @if (journalPhotos().length === 0) {
+          <app-handwritten-note text="A fresh page" tone="terracotta"></app-handwritten-note>
+        } @else {
+          <div class="journal-photo-row">
+            @for (photo of journalPhotos(); track photo.id; let index = $index) {
+              <app-taped-photo [src]="photo.src" [alt]="photo.alt" [caption]="photo.caption" [label]="photo.label" [tilt]="index === 0 ? 'left' : 'right'"></app-taped-photo>
+            }
+          </div>
+        }
+        @if (paperResult(); as result) {
+          <app-ink-stamp title="Paper accepted" [detail]="paperStampDetail(result.text, result.paper.grant)" ink="red" shape="round"></app-ink-stamp>
+        }
+        @if (recentPages().length > 0) {
+          <app-section-label text="Recent pages"></app-section-label>
+          <ul class="recent-pages">
+            @for (page of recentPages(); track page.text) { <li>{{ page.text }}</li> }
+          </ul>
+        }
 
         @if (baseStipendAvailable()) {
           <article class="paper-locked-card base-stipend-card" aria-labelledby="base-stipend-title">
@@ -151,40 +167,64 @@
           </section>
         }
 
-        <div class="hub-grid">
-          <article class="map-feature">
-            <div class="map-feature-art"><img src="assets/maps/world.svg" alt="World map showing research destinations" /></div>
-            <div class="feature-copy">
-              <div>
-                <span class="kicker">Out there, life is different</span>
-                <h2>{{ instituteProgress().heading }}</h2>
-                <p>{{ instituteProgress().body }}</p>
-              </div>
-              <button id="hub-map-action" class="btn" [class.btn-primary]="nextStep()?.id === 'H1' || nextStep()?.id === 'H4'" [class.btn-secondary]="nextStep()?.id !== 'H1' && nextStep()?.id !== 'H4'" (click)="showView('map')">Explore the world <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-            </div>
-          </article>
-
-          <aside class="hub-side-column">
-            <article class="briefing-card">
-              <span class="kicker">Institute briefing</span>
-              <h2>{{ instituteProgress().briefingHeading }}</h2>
-              <p>{{ instituteProgress().prompt }}</p>
-              <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
-            </article>
-            <article class="catalogue-teaser">
-              <div class="teaser-copy">
-                <span class="kicker">Your records</span>
-                <h3>Animal catalogue</h3>
-                <p>{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</p>
-                <p>Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}</p>
-              </div>
-              <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-            </article>
-          </aside>
-        </div>
-
+        <article class="briefing-card">
+          <span class="kicker">Institute briefing</span>
+          <h2>{{ instituteProgress().briefingHeading }}</h2>
+          <p>{{ instituteProgress().prompt }}</p>
+          <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
+        </article>
       </section>
-    } @else if (activeView() === 'map' || activeView() === 'plan') {
+      <section class="journal-page journal-page-right">
+        <app-section-label text="Where next?"></app-section-label>
+        <app-handwritten-note text="pick a field site" tone="terracotta"></app-handwritten-note>
+        <article class="map-feature">
+          <button type="button" class="map-feature-art journal-map" (click)="showView('map')">
+            <img src="assets/maps/world.svg" alt="World map showing research destinations" />
+            <span class="map-pin is-vienna" [style.left.%]="viennaLeft" [style.top.%]="viennaTop" aria-hidden="true"><span class="map-pin-label">Vienna</span></span>
+            @for (destination of destinations; track destination.id) {
+              @if (visitedDestinationIds().has(destination.id) || destination.id === suggestedCard()?.destination.id) {
+                <span class="map-pin" [class.is-suggested]="destination.id === suggestedCard()?.destination.id" [class.is-visited]="visitedDestinationIds().has(destination.id)" [style.left.%]="pinLeft(destination)" [style.top.%]="pinTop(destination)" aria-hidden="true">
+                  @if (visitedDestinationIds().has(destination.id)) { <span class="map-pin-label">{{ destination.name }}</span> }
+                </span>
+              }
+            }
+          </button>
+          <div class="feature-copy">
+            <div>
+              <h2>{{ instituteProgress().heading }}</h2>
+              <app-handwritten-note [text]="instituteProgress().body"></app-handwritten-note>
+            </div>
+            <button id="hub-map-action" class="btn" [class.btn-primary]="nextStep()?.id === 'H1' || nextStep()?.id === 'H4'" [class.btn-secondary]="nextStep()?.id !== 'H1' && nextStep()?.id !== 'H4'" (click)="showView('map')">Explore the world <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+          </div>
+        </article>
+        @if (suggestedCard(); as card) {
+          <app-taped-photo [src]="card.imageAnimal?.thumbnailUrl ?? ''" [alt]="card.imageAnimal?.commonName ?? card.destination.name" [caption]="card.imageAnimal?.commonName ?? card.wildlifeLabel" [label]="card.destination.name" tilt="right"></app-taped-photo>
+          <app-section-label text="At a glance"></app-section-label>
+          <div class="glance-row">
+            <app-index-card title="Travel" icon="#icon-budget" [cost]="money(card.destination.travelCost)"></app-index-card>
+            <app-index-card title="Permit" icon="#icon-reputation" [cost]="card.destination.permitPrice ? money(card.destination.permitPrice) : 'None'"></app-index-card>
+            <app-index-card title="Light preset" icon="#icon-calendar" [cost]="money(card.lightPrice)"></app-index-card>
+          </div>
+        }
+        @if (nextStep(); as step) {
+          <app-next-step-bar variant="sticky" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+        }
+        <article class="catalogue-teaser">
+          <div class="teaser-copy">
+            <span class="kicker">Your records</span>
+            <h3>Animal catalogue</h3>
+            <p>{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</p>
+            <p>Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}</p>
+          </div>
+          <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+        </article>
+      </section>
+    } @else {
+      <div class="journal-page journal-page-span">
+        @if (nextStep(); as step) {
+          <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+        }
+        @if (activeView() === 'map' || activeView() === 'plan') {
       <section class="page-section expedition-choice-page">
         <div class="section-head map-heading">
           <div class="section-head-copy">
@@ -487,8 +527,13 @@
           }
         }
       </section>
+        }
+      </div>
     }
   </main>
+      <a class="back-link journal-cover-link" href="/" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
+    </div>
+  </div>
   @if (showIntro()) {
     <app-intro-cards [destinationName]="recommendedDestinationName()" (finished)="completeIntro()" (skipped)="completeIntro()"></app-intro-cards>
   }
