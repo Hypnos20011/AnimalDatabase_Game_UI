@@ -1,7 +1,9 @@
 <section id="next-step-bar" class="next-step-bar" role="region" aria-live="polite" aria-labelledby="next-step-bar-label" tabindex="-1">
   <div class="next-step-bar-copy">
     <span class="kicker" id="next-step-bar-label">{{ step.label }}</span>
-    <p>{{ step.text }}</p>
+    @if (!compact || step.stuck) {
+      <p>{{ step.text }}</p>
+    }
   </div>
   @if (step.actionLabel && step.target) {
     <button

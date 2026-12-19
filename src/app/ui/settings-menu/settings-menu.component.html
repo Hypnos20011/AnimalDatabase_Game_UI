@@ -1,0 +1,36 @@
+<div class="settings-menu">
+  <button
+    #menuButton
+    id="settings-button"
+    class="settings-button"
+    type="button"
+    aria-haspopup="menu"
+    aria-controls="settings-menu-panel"
+    [attr.aria-expanded]="open"
+    (click)="toggle()"
+  >{{ label }}</button>
+  @if (open) {
+    <div
+      id="settings-menu-panel"
+      class="settings-panel"
+      role="menu"
+      aria-labelledby="settings-button"
+      [style.top.px]="panelTop"
+      [style.right.px]="panelRight"
+    >
+      <button #firstItem id="settings-show-intro" class="settings-item" type="button" role="menuitem" (click)="replayIntro()">{{ showIntroLabel }}</button>
+      <button
+        id="settings-fewer-hints"
+        class="settings-item"
+        type="button"
+        role="menuitemcheckbox"
+        [attr.aria-checked]="hintsCompact"
+        (click)="toggleHints()"
+      >
+        <span>{{ fewerHintsLabel }}</span>
+        <span class="settings-switch" [class.is-on]="hintsCompact" aria-hidden="true"></span>
+      </button>
+      <button id="settings-reset" class="settings-item" type="button" role="menuitem" (click)="requestReset()">{{ resetLabel }}</button>
+    </div>
+  }
+</div>

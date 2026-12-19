@@ -5,6 +5,7 @@ import { EXPEDITION_CONFIG } from './expedition-data';
 import { JOURNEY_EVENTS } from './trip-data';
 import { PUBLISHING_CONFIG } from './publishing-data';
 import { NextStepInput, nextStep } from './guidance';
+import { ONBOARDING_COPY } from './onboarding-copy';
 
 function exportedStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value];
@@ -33,6 +34,7 @@ describe('player-facing copy', () => {
       ...exportedStrings(EXPEDITION_CONFIG),
       ...exportedStrings(JOURNEY_EVENTS),
       ...exportedStrings(PUBLISHING_CONFIG),
+      ...ONBOARDING_COPY,
     ];
 
     expect(copy.filter((text) => /\blegs?\b/i.test(text))).toEqual([]);

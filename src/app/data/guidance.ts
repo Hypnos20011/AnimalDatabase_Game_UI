@@ -57,7 +57,7 @@ const countWords: Record<number, string> = {
   10: 'Ten',
 };
 
-function recommendedFirstDestination(): Destination {
+export function recommendedFirstDestination(): Destination {
   return DESTINATIONS
     .filter((destination) => !destination.permitPrice)
     .reduce((cheapest, destination) => (

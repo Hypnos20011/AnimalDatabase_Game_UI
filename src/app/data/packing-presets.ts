@@ -39,6 +39,12 @@ export function packingPresetPrice(
   return calculateTripTotal(destination, createPresetTripPlan(destination, presetId, gearIds, ownedGearIds));
 }
 
+export function presetForFreshSuggestedCard(budget: number, destination: Destination): PackingPresetId | null {
+  if (packingPresetPrice(destination, 'standard') <= budget) return 'standard';
+  if (packingPresetPrice(destination, 'light') <= budget) return 'light';
+  return null;
+}
+
 export function cheapestLightPresetPrice(destinations: readonly Destination[] = DESTINATIONS): number {
   return Math.min(...destinations.map((destination) => packingPresetPrice(destination, 'light')));
 }

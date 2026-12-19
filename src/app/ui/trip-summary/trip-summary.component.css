@@ -1,0 +1,120 @@
+:host {
+  display: contents;
+}
+
+.trip-scrim {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  padding: var(--space-4);
+  place-items: center;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.trip-dialog {
+  display: grid;
+  width: min(36rem, 100%);
+  max-height: min(40rem, calc(100vh - 2rem));
+  gap: var(--space-3);
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-card);
+}
+
+.trip-kicker {
+  color: var(--color-accent);
+  font-size: var(--font-size-kicker);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.trip-dialog h2,
+.trip-dialog p {
+  margin: 0;
+}
+
+.trip-dialog h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.trip-day-line,
+.trip-closing {
+  color: var(--color-muted);
+}
+
+.trip-animals {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-animal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.trip-animal img,
+.trip-animal-placeholder {
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--color-surface-muted);
+}
+
+.trip-animal-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+}
+
+.trip-animal-placeholder svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+.trip-animal-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.trip-animal-copy i {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.trip-level {
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.trip-actions .btn {
+  flex: 1 1 10rem;
+}

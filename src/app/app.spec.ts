@@ -4,10 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { createInitialSave, SAVE_KEY } from './data/game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
-import { FieldNote } from './data/game.models';
+import { FieldNote, TrailNode } from './data/game.models';
+import { recommendedFirstDestination } from './data/guidance';
 import { createFieldDay } from './data/expedition-system';
-import { createOutboundJourney, journeyLegCountForDestination } from './data/trip-system';
+import { createOutboundJourney, createReturnJourney, journeyLegCountForDestination } from './data/trip-system';
 import { packingPresetPrice } from './data/packing-presets';
+import { UI_PREFS_KEY } from './data/ui-prefs.service';
 
 const animalRecords = [
   { id: 33, commonName: 'Bonin petrel', scientificName: 'Pterodroma hypoleuca', iucnStatus: 'Vulnerable', habitatTypes: ['ocean'], rangeAreas: ['pacific ocean'], thumbnailUrl: 'https://example.test/bonin-petrel.jpg' },
@@ -27,13 +29,70 @@ const fieldNote = (animalId: number, level: FieldNote['level'], publishedLevel: 
   publishedLevel,
 });
 
-async function initializeApp(records: typeof animalRecords = animalRecords) {
+async function initializeApp(records: typeof animalRecords = animalRecords, options?: { intro?: 'show' | 'skip' }) {
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
   TestBed.inject(HttpTestingController).expectOne('/api/animals').flush(records);
   await fixture.whenStable();
   fixture.detectChanges();
+  if (options?.intro !== 'show') {
+    const skip = (fixture.nativeElement as HTMLElement).querySelector('#intro-skip') as HTMLButtonElement | null;
+    skip?.click();
+    fixture.detectChanges();
+  }
   return fixture;
+}
+
+function laterFieldDayPrefs() {
+  return JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: false, tripLog: null });
+}
+
+function clickElement(element: Element): void {
+  element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+
+function fieldSignJourney() {
+  const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+  const camp = {
+    ...createOutboundJourney(destination, [], 2, 0, 11),
+    stage: 'basecamp' as const,
+    pendingEventId: null,
+  };
+  const day = createFieldDay(camp, 4, 19, destination.habitatTypes);
+  const sign: TrailNode = { id: 'sign-1', type: 'field-sign', label: 'Fresh tracks', row: 0, phase: 'morning', connectsTo: [] };
+  const start = { ...day.expedition!.trail.startNode, connectsTo: ['sign-1'] };
+  return {
+    ...day,
+    expedition: {
+      ...day.expedition!,
+      trail: { startNode: start, rows: [[sign]], backToCamp: day.expedition!.trail.backToCamp },
+      currentNodeId: start.id,
+      visitedNodeIds: [start.id],
+      hoursRemaining: 12,
+      energy: 100,
+    },
+  };
+}
+
+function returningHome() {
+  const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+  const camp = {
+    ...createOutboundJourney(destination, [], 1, 0, 4),
+    stage: 'basecamp' as const,
+    pendingEventId: null,
+  };
+  const returning = createReturnJourney(camp, destination);
+  return { ...returning, currentLegIndex: returning.legs.length - 1, pendingEventId: null };
+}
+
+function activeHighlandsFieldDay() {
+  const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+  const camp = {
+    ...createOutboundJourney(destination, ['headlamp'], 3, 2, 123),
+    stage: 'basecamp' as const,
+    pendingEventId: null,
+  };
+  return createFieldDay(camp, 4, 731, destination.habitatTypes);
 }
 
 function basecampJourney(food: number) {
@@ -47,6 +106,7 @@ function basecampJourney(food: number) {
 describe('App', () => {
   beforeEach(async () => {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(UI_PREFS_KEY);
     sessionStorage.removeItem('rexp.animals.session.v1');
     await TestBed.configureTestingModule({
       imports: [App],
@@ -58,6 +118,7 @@ describe('App', () => {
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(UI_PREFS_KEY);
     sessionStorage.removeItem('rexp.animals.session.v1');
   });
 
@@ -76,7 +137,7 @@ describe('App', () => {
     expect(Array.from(compiled.querySelectorAll('.stat-icon svg use'), (icon) => icon.getAttribute('href')))
       .toEqual(['#icon-budget', '#icon-reputation', '#icon-calendar']);
     expect(Array.from(compiled.querySelectorAll('.btn .inline-icon use'), (icon) => icon.getAttribute('href')))
-      .toEqual(['#icon-arrow-right', '#icon-arrow-right', '#icon-reset']);
+      .toEqual(['#icon-arrow-right', '#icon-arrow-right']);
   });
 
   it('shows all eight cards, preselects the recommended Highlands, and uses a matching API thumbnail', async () => {
@@ -99,7 +160,8 @@ describe('App', () => {
       .toContain('Binoculars: observe wildlife from a respectful distance.');
   });
 
-  it('moves from M2 to N0, chooses Standard, and keeps Depart as the only primary trip action', async () => {
+  it('moves from M2 to N0 on a later game, chooses Standard, and keeps Depart as the only primary trip action', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 2 }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
 
@@ -269,8 +331,8 @@ describe('App', () => {
     expect(compiled.querySelector('.packing-total')?.textContent).toContain('Light + Binoculars');
   });
 
-  it('allows the N0 action to fall back to Light when Standard is unaffordable', async () => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 300 }));
+  it('allows the N0 action to fall back to Light when Standard is unaffordable on a later game', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 300, day: 2 }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
@@ -538,7 +600,9 @@ describe('App', () => {
     const originalConfirm = window.confirm;
     window.confirm = () => true;
     try {
-      (compiled.querySelector('.hub-footer button') as HTMLButtonElement).click();
+      (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (compiled.querySelector('#settings-reset') as HTMLButtonElement).click();
     } finally {
       window.confirm = originalConfirm;
     }
@@ -689,6 +753,7 @@ describe('App', () => {
     };
     const fieldDay = createFieldDay(baseCamp, 8, 731);
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8, journey: fieldDay }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: true, tripLog: null }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     const legendButton = compiled.querySelector('.trail-map-legend-toggle') as HTMLButtonElement;
@@ -879,5 +944,373 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelector('.thumbnail-placeholder svg use')?.getAttribute('href')).toBe('#icon-photo');
+  });
+
+  it('shows the intro on a fresh browser and walks the three cards', async () => {
+    const fixture = await initializeApp(animalRecords, { intro: 'show' });
+    const compiled = fixture.nativeElement as HTMLElement;
+    const dialog = compiled.querySelector('#intro-dialog');
+
+    expect(dialog?.getAttribute('role')).toBe('dialog');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.getAttribute('aria-labelledby')).toBe('intro-title');
+    expect(dialog?.textContent).toContain('Welcome to the Vienna institute. You plan expeditions here and publish what you learn.');
+    expect(dialog?.textContent).not.toMatch(/\b\d+\s+of\s+\d+\b/i);
+    (compiled.querySelector('#intro-next') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(dialog?.textContent).toContain('Every expedition: pack, travel, walk the trail, observe animals, come home, publish a paper.');
+    (compiled.querySelector('#intro-next') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(dialog?.textContent).toContain(`Start with the ${recommendedFirstDestination().name}.`);
+    expect(compiled.querySelector('#intro-next')?.textContent).toBe('Start');
+    (compiled.querySelector('#intro-next') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#intro-dialog')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').onboardingDone).toBe(true);
+  });
+
+  it('keeps the intro closed when onboarding is already done', async () => {
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: false, tripLog: null }));
+    const fixture = await initializeApp();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#intro-dialog')).toBeNull();
+  });
+
+  it('closes the intro with Skip and records that onboarding is done', async () => {
+    const fixture = await initializeApp(animalRecords, { intro: 'show' });
+    (fixture.nativeElement as HTMLElement).querySelector('#intro-skip')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#intro-dialog')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').onboardingDone).toBe(true);
+  });
+
+  it('closes the intro with Escape and records that onboarding is done', async () => {
+    const fixture = await initializeApp(animalRecords, { intro: 'show' });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#intro-dialog')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').onboardingDone).toBe(true);
+  });
+
+  it('opens settings, replays the intro, and shortens ordinary hints', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.hub-footer')).toBeNull();
+    expect(compiled.textContent).not.toContain('The field is calling');
+
+    (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#settings-button')?.getAttribute('aria-expanded')).toBe('true');
+    (compiled.querySelector('#settings-show-intro') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#intro-dialog')).not.toBeNull();
+    (compiled.querySelector('#intro-skip') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#settings-fewer-hints') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#settings-fewer-hints')?.getAttribute('aria-checked')).toBe('true');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Next step');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Open the world map');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).not.toContain('The Scottish Highlands are close and affordable');
+    document.body.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#settings-menu-panel')).toBeNull();
+  });
+
+  it('keeps the full text of a stuck hint when fewer hints is on', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 0, day: 2 }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: true, firstFieldDayDone: false, tripLog: null }));
+    const fixture = await initializeApp();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.next-step-bar')?.textContent)
+      .toContain("Your funds do not cover another useful trip. Accept the institute's base stipend to keep going.");
+  });
+
+  it('asks for confirmation before resetting and keeps onboarding done', async () => {
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const originalConfirm = window.confirm;
+    window.confirm = () => false;
+    try {
+      (compiled.querySelector('#settings-reset') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').budget).toBe(2400);
+    expect(compiled.querySelector('#trip-summary')).not.toBeNull();
+
+    window.confirm = () => true;
+    try {
+      (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (compiled.querySelector('#settings-reset') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#intro-dialog')).toBeNull();
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null')).toMatchObject({ onboardingDone: true, tripLog: null });
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({ budget: 2400, day: 1, papers: [] });
+  });
+
+  it('preselects Standard on a fresh suggested card', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((compiled.querySelector('#packing-preset-standard') as HTMLInputElement).checked).toBe(true);
+    expect(Array.from(compiled.querySelectorAll('.packing-extra-option'), (button) => button.getAttribute('aria-pressed')))
+      .toEqual(['false', 'false', 'false']);
+    expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Ready to go: food for 2 field days.');
+  });
+
+  it('preselects Light when only Light fits a fresh suggested card', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 300 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((compiled.querySelector('#packing-preset-light') as HTMLInputElement).checked).toBe(true);
+    expect((compiled.querySelector('#packing-preset-standard') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('preselects no preset when a fresh game cannot afford Light', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: 200 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(compiled.querySelectorAll('input[name="packing-preset"]'), (input) => (input as HTMLInputElement).checked))
+      .toEqual([false, false, false]);
+  });
+
+  it('leaves the packing preset empty on a later game', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 2 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(compiled.querySelectorAll('input[name="packing-preset"]'), (input) => (input as HTMLInputElement).checked))
+      .toEqual([false, false, false]);
+  });
+
+  it('keeps the trip summary closed when Institute is opened during an active journey', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey: createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const institute = Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'Institute') as HTMLButtonElement;
+    institute.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The institute');
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(false);
+  });
+
+  it('shows Back in Vienna once, with the observed animal, days away and funds spent', async () => {
+    const journey = returningHome();
+    const departDay = 1;
+    const endDay = 4 + journey.legs[journey.currentLegIndex].days;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      budget: 2000,
+      journey,
+      fieldNotes: { '35': fieldNote(35, 'studied', null, 5, 'scottish-highlands') },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: departDay, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const summary = compiled.querySelector('#trip-summary');
+    expect(summary?.textContent).toContain('Trip complete');
+    expect(summary?.textContent).toContain('Back in Vienna');
+    expect(summary?.textContent).toContain(`Scottish Highlands · Day ${departDay} to Day ${endDay}`);
+    expect(summary?.textContent).toContain('Chamois');
+    expect(summary?.textContent).toContain('Rupicapra rupicapra');
+    expect(summary?.textContent).toContain('Studied');
+    expect(summary?.textContent).toContain(`Days away: ${endDay - departDay}`);
+    expect(summary?.textContent).toContain('Funds spent: EUR 400');
+    expect(summary?.textContent).toContain('Your new findings are ready for a paper.');
+    (compiled.querySelector('#trip-summary-primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(document.activeElement).toBe(compiled.querySelector('#paper-section-title'));
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(true);
+  });
+
+  it('uses the plan-another-trip summary when nothing new was found', async () => {
+    const journey = returningHome();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, budget: 2000, journey }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#trip-summary')?.textContent).toContain('No animals were observed on this trip.');
+    expect(compiled.querySelector('#trip-summary')?.textContent).toContain('No new findings this time. Plan another trip when you are ready.');
+    expect(compiled.querySelector('#trip-summary-primary')?.textContent).toBe('Plan another trip');
+  });
+
+  it('builds the summary from field notes when the trip log is missing and omits unknown figures', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      budget: 2000,
+      journey: returningHome(),
+      fieldNotes: { '35': fieldNote(35, 'sighted', null, 5, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const summary = compiled.querySelector('#trip-summary');
+    expect(summary?.textContent).toContain('Chamois');
+    expect(summary?.textContent).toContain('Sighted');
+    expect(summary?.textContent).not.toContain('Days away');
+    expect(summary?.textContent).not.toContain('Funds spent');
+  });
+
+  it('names the new research level after a first field sign', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: fieldSignJourney() }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    clickElement(compiled.querySelector('[data-node-id="sign-1"]') as Element);
+    fixture.detectChanges();
+    const hint = compiled.querySelector('.research-hint')?.textContent ?? '';
+    expect(hint).toBe('Chamois: now Sighted.');
+    expect(hint).not.toMatch(/\d|%|point/);
+  });
+
+  it('says the animal is closer when research does not change the level', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: fieldSignJourney(),
+      fieldNotes: { '35': { ...fieldNote(35, 'sighted', null, 5, 'scottish-highlands'), points: 2 } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    clickElement(compiled.querySelector('[data-node-id="sign-1"]') as Element);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.research-hint')?.textContent).toBe('Chamois: closer to Studied.');
+  });
+
+  it('says the animal is fully documented without asking for more', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: fieldSignJourney(),
+      fieldNotes: { '35': fieldNote(35, 'fully documented', null, 5, 'scottish-highlands') },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    clickElement(compiled.querySelector('[data-node-id="sign-1"]') as Element);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.research-hint')?.textContent).toBe('Chamois: fully documented.');
+  });
+
+  it('records a left animal without a research hint', async () => {
+    const animal = normalizeGameAnimal(animalRecords[2]);
+    const pending = fieldSignJourney();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...pending, expedition: { ...pending.expedition!, pendingEncounter: animal, animalsMet: [35] } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: false,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Leave it be')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.research-hint')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.animalIds).toEqual([35]);
+  });
+
+  it('asks for another observation on paper cards below fully documented', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: {
+        '35': fieldNote(35, 'sighted', null, 5, 'scottish-highlands'),
+        '34': fieldNote(34, 'fully documented', null, 5, 'amazon'),
+      },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: true, tripLog: null }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const paperCards = Array.from(compiled.querySelectorAll('.paper-animal-option'));
+    expect(paperCards.find((card) => card.textContent?.includes('Chamois'))?.textContent).toContain('Observe again to learn more');
+    expect(paperCards.find((card) => card.textContent?.includes('Blue whale'))?.textContent).not.toContain('Observe again to learn more');
+
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const catalogueCards = Array.from(compiled.querySelectorAll('.catalogue-animal-card'));
+    expect(catalogueCards.find((card) => card.textContent?.includes('Chamois'))?.textContent).toContain('Observe again to learn more');
+    expect(catalogueCards.find((card) => card.textContent?.includes('Blue whale'))?.textContent).not.toContain('Observe again to learn more');
+  });
+
+  it('opens the trail legend on the first field day', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: activeHighlandsFieldDay() }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.trail-map-legend-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(compiled.querySelector('.trail-map-legend')).not.toBeNull();
+  });
+
+  it('leaves the trail legend closed after the first field day', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: activeHighlandsFieldDay() }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: true, tripLog: null }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.trail-map-legend-toggle')?.getAttribute('aria-expanded')).toBe('false');
+    expect(compiled.querySelector('.trail-map-legend')).toBeNull();
   });
 });

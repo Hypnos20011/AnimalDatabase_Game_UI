@@ -5,6 +5,7 @@ import { journeyLegCountForDestination } from './trip-system';
 import {
   cheapestLightPresetPrice,
   createPresetTripPlan,
+  presetForFreshSuggestedCard,
   outboundTravelStepCount,
   packingPresetPrice,
   PACKING_PRESETS,
@@ -61,5 +62,12 @@ describe('expedition packing presets', () => {
 
   it('uses the cheapest Light preset as the useful-trip floor', () => {
     expect(cheapestLightPresetPrice()).toBe(288);
+  });
+
+  it('preselects Standard, then Light, then nothing as the fresh-game budget shrinks', () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    expect(presetForFreshSuggestedCard(2400, highlands)).toBe('standard');
+    expect(presetForFreshSuggestedCard(300, highlands)).toBe('light');
+    expect(presetForFreshSuggestedCard(200, highlands)).toBeNull();
   });
 });
