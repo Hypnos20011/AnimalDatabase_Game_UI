@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { StampButtonDirective } from '../journal/stamp-button.directive';
 import {
   TRIP_CLOSE,
   TRIP_EXPLORE,
@@ -25,6 +26,7 @@ export interface TripSummaryAnimal {
 @Component({
   selector: 'app-trip-summary',
   standalone: true,
+  imports: [StampButtonDirective],
   templateUrl: './trip-summary.component.html',
   styleUrl: './trip-summary.component.css',
 })

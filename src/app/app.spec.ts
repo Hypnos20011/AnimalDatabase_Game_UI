@@ -1352,6 +1352,89 @@ describe('App', () => {
     expect(compiled.querySelector('.trail-map-legend')).toBeNull();
   });
 
+  it('draws one sketch for every trail node and lists who was seen today', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    const withAnimals = {
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, animalsMet: [35] },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: withAnimals }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const trail = withAnimals.expedition!.trail;
+    const graphNodes = [trail.startNode, ...trail.rows.flat(), trail.backToCamp];
+    expect(compiled.querySelectorAll('.trail-map-node')).toHaveLength(graphNodes.length);
+    graphNodes.forEach((node) => {
+      const sketch = compiled.querySelector(`.trail-map-node[data-node-id="${node.id}"] .trail-node-sketch`);
+      expect(sketch?.getAttribute('data-sketch')).toBe(node.type);
+      expect(sketch?.getAttribute('href') ?? '').toMatch(/^#icon-/);
+    });
+    expect(compiled.querySelector('.seen-today')?.textContent).toContain('Chamois');
+    expect(compiled.querySelector('.seen-today-empty')).toBeNull();
+  });
+
+  it('shows a handwritten empty note when nothing was seen today', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: activeHighlandsFieldDay() }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.seen-today-empty')?.textContent).toContain('Nothing seen yet today.');
+  });
+
+  function encounterCard(root: HTMLElement, label: string): HTMLButtonElement {
+    return Array.from(root.querySelectorAll('.field-choice-card'))
+      .find((card) => card.querySelector('.choice-copy strong')?.textContent?.trim() === label) as HTMLButtonElement;
+  }
+
+  async function renderEncounter(animal: ReturnType<typeof normalizeGameAnimal>): Promise<HTMLElement> {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal } },
+    }));
+    const fixture = await initializeApp();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('fans five encounter cards and disables close handling of a dangerous animal', async () => {
+    const compiled = await renderEncounter(normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Dangerous', handlingOk: false }));
+    expect(compiled.querySelectorAll('.field-choice-card')).toHaveLength(5);
+    expect(encounterCard(compiled, 'Approach slowly').disabled).toBe(true);
+    expect(encounterCard(compiled, 'Approach slowly').querySelector('.choice-copy small')?.textContent).toBe('Too risky to get close');
+    expect(encounterCard(compiled, 'Yoink it').disabled).toBe(true);
+    expect(encounterCard(compiled, 'Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+  });
+
+  it('disables handling a venomous animal and still allows a slow approach', async () => {
+    const compiled = await renderEncounter(normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Venomous', handlingOk: false }));
+    expect(encounterCard(compiled, 'Yoink it').disabled).toBe(true);
+    expect(encounterCard(compiled, 'Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+    expect(encounterCard(compiled, 'Approach slowly').disabled).toBe(false);
+  });
+
+  it('allows handling a harmless animal when the record says handling is ok', async () => {
+    const compiled = await renderEncounter(normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Harmless', handlingOk: true }));
+    expect(encounterCard(compiled, 'Yoink it').disabled).toBe(false);
+  });
+
+  it('renders catalogue entries as field records', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: {
+        '33': fieldNote(33, 'studied', null, 12, 'amazon'),
+        '35': fieldNote(35, 'sighted', null, 10, 'scottish-highlands'),
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const cards = Array.from(compiled.querySelectorAll('.catalogue-animal-card'));
+    expect(cards).toHaveLength(2);
+    expect(cards.some((card) => card.textContent?.includes('Bonin petrel') && card.textContent?.includes('Pterodroma hypoleuca'))).toBe(true);
+    expect(cards.some((card) => card.textContent?.includes('Chamois') && card.textContent?.includes('Scottish Highlands'))).toBe(true);
+  });
+
   it('marks the institute tab, shows resource values, and keeps the next-step action', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;

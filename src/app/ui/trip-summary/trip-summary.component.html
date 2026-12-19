@@ -36,10 +36,10 @@
     <p class="trip-closing">{{ hasNewFindings ? findings : noFindings }}</p>
     <div class="trip-actions">
       @if (hasNewFindings) {
-        <button #primaryAction id="trip-summary-primary" class="btn btn-primary" type="button" (click)="writePaper.emit()">{{ writePaperLabel }}</button>
+        <button #primaryAction id="trip-summary-primary" class="btn btn-primary" appStampButton type="button" (click)="writePaper.emit()">{{ writePaperLabel }}</button>
         <button id="trip-summary-secondary" class="btn btn-secondary" type="button" (click)="explore.emit()">{{ exploreLabel }}</button>
       } @else {
-        <button #primaryAction id="trip-summary-primary" class="btn btn-primary" type="button" (click)="planTrip.emit()">{{ planLabel }}</button>
+        <button #primaryAction id="trip-summary-primary" class="btn btn-primary" appStampButton type="button" (click)="planTrip.emit()">{{ planLabel }}</button>
         <button id="trip-summary-secondary" class="btn btn-secondary" type="button" (click)="closed.emit()">{{ closeLabel }}</button>
       }
     </div>

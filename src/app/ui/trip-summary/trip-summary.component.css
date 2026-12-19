@@ -14,17 +14,33 @@
 
 .trip-dialog {
   display: grid;
-  width: min(36rem, 100%);
+  width: min(52rem, 100%);
   max-height: min(40rem, calc(100vh - 2rem));
   gap: var(--space-3);
   padding: var(--space-5);
   overflow: auto;
   border: 1px solid var(--journal-border-strong);
   border-radius: var(--journal-radius);
-  background: var(--journal-paper);
+  background:
+    repeating-linear-gradient(transparent, transparent 1.65rem, rgba(47, 58, 86, 0.045) 1.7rem),
+    var(--journal-paper);
   color: var(--journal-ink);
   font-family: var(--font-body);
   box-shadow: var(--journal-shadow);
+}
+
+@media (min-width: 720px) {
+  .trip-dialog {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trip-kicker,
+  .trip-dialog h2,
+  .trip-day-line,
+  .trip-closing,
+  .trip-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 .trip-kicker {
@@ -71,12 +87,16 @@
 
 .trip-animal img,
 .trip-animal-placeholder {
-  width: 3rem;
-  height: 3rem;
+  position: relative;
+  width: 3.4rem;
+  height: 3.4rem;
   flex: 0 0 auto;
-  border-radius: var(--radius-sm);
+  border: 1px solid rgba(47, 58, 86, 0.2);
+  border-radius: 0.15rem;
   object-fit: cover;
-  background: var(--color-surface-muted);
+  background: var(--journal-paper-bright);
+  box-shadow: 0 0.35rem 0 rgba(239, 225, 192, 0.9);
+  transform: rotate(-2deg);
 }
 
 .trip-animal-placeholder {
