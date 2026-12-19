@@ -1,13 +1,19 @@
 <section class="packing-preset-picker" aria-labelledby="packing-preset-title">
-  <span class="kicker">Choose one packing preset</span>
-  <h2 id="packing-preset-title">{{ destination.name }} expedition</h2>
-  <p class="packing-preset-question">How long will you stay?</p>
+  <div class="packing-preset-head">
+    <div>
+      <p class="packing-hand-name" id="packing-preset-title">{{ destination.name }} expedition</p>
+      <h2 class="packing-preset-question">How long will you stay?</h2>
+    </div>
+    <p class="packing-funds">funds {{ fundsLabel() }}</p>
+  </div>
+
+  <app-section-label text="Choose one packing preset"></app-section-label>
 
   <fieldset id="packing-preset-group" class="packing-preset-group" tabindex="-1" [disabled]="disabled">
     <legend class="packing-preset-legend">Choose one packing preset</legend>
     <div class="packing-preset-options">
       @for (preset of presets; track preset.id) {
-        <label class="packing-preset-option" [class.is-selected]="selectedPreset === preset.id">
+        <label class="packing-preset-option" [class.is-selected]="selectedPreset === preset.id" [class.is-over-budget]="presetOverBudget(preset.id)">
           <input
             type="radio"
             name="packing-preset"
@@ -22,6 +28,14 @@
             <strong>{{ preset.name }}</strong>
             <span>{{ preset.fieldDays }} {{ preset.fieldDays === 1 ? 'field day' : 'field days' }}</span>
           </span>
+          <span class="packing-tins" aria-hidden="true">
+            @for (tin of tinCount(preset.fieldDays); track tin) {
+              <svg viewBox="0 0 16 16"><path d="M3 6.2c0-.8 2.2-1.7 5-1.7s5 .9 5 1.7v6.2c0 .8-2.2 1.6-5 1.6s-5-.8-5-1.6Z"></path><path d="M3 6.2c0 .8 2.2 1.6 5 1.6s5-.8 5-1.6"></path></svg>
+            }
+          </span>
+          @if (selectedPreset === preset.id) {
+            <span class="packing-preset-check" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"></circle><path d="m4.8 8.2 2.1 2.1 4.3-4.6"></path></svg></span>
+          }
           <span class="packing-preset-option-price"><small>all-in price</small><strong>EUR {{ presetPrice(preset.id) }}</strong></span>
         </label>
       }
@@ -45,6 +59,7 @@
           type="button"
           (click)="extraToggled.emit(item.id)"
         >
+          <svg class="packing-extra-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="gearIcon(item.id)"></use></svg>
           <span><strong>{{ item.name }}</strong><small>{{ isOwned(item) ? 'Owned' : item.description }}</small></span>
           <span class="packing-extra-price">EUR {{ extraPrice(item) }}</span>
         </button>
@@ -53,18 +68,21 @@
   </section>
 
   @if (selectedPreset; as presetId) {
-    <details class="packing-breakdown">
-      <summary>What {{ selectedPresetName() }} includes</summary>
-      <ul>
-        <li><span>Travel from Vienna, {{ travelDays }} travel days</span><strong>EUR {{ destination.travelCost }}</strong></li>
-        <li><span>Food: {{ travelSteps }} rations for the journey + {{ fieldDaysFor(presetId) }} for field days, at EUR {{ foodPrice }}</span><strong>EUR {{ (travelSteps + fieldDaysFor(presetId)) * foodPrice }}</strong></li>
-        <li><span>Camera batteries, 2 at EUR {{ batteryPrice }}</span><strong>EUR {{ batteryPrice * 2 }}</strong></li>
-        <li><span>Permit</span><strong>{{ destination.permitPrice ? 'EUR ' + destination.permitPrice : 'Not needed' }}</strong></li>
-        @if (selectedGearIds.length > 0) {
-          <li><span>Extras</span><strong>EUR {{ extrasPrice() }}</strong></li>
-        }
-      </ul>
-    </details>
+    <div class="packing-fold">
+      <details class="packing-breakdown">
+        <summary>What {{ selectedPresetName() }} includes</summary>
+        <ul>
+          <li><span>Travel from Vienna, {{ travelDays }} travel days</span><strong>EUR {{ destination.travelCost }}</strong></li>
+          <li><span>Food: {{ travelSteps }} rations for the journey + {{ fieldDaysFor(presetId) }} for field days, at EUR {{ foodPrice }}</span><strong>EUR {{ (travelSteps + fieldDaysFor(presetId)) * foodPrice }}</strong></li>
+          <li><span>Camera batteries, 2 at EUR {{ batteryPrice }}</span><strong>EUR {{ batteryPrice * 2 }}</strong></li>
+          <li><span>Permit</span><strong>{{ destination.permitPrice ? 'EUR ' + destination.permitPrice : 'Not needed' }}</strong></li>
+          @if (selectedGearIds.length > 0) {
+            <li><span>Extras</span><strong>EUR {{ extrasPrice() }}</strong></li>
+          }
+        </ul>
+      </details>
+      <p class="packing-small-print">small print</p>
+    </div>
 
     <section class="packing-total" aria-live="polite" aria-label="Trip total">
       <div class="packing-total-title"><span>Total</span><strong>{{ totalLabel() }}</strong></div>
@@ -76,11 +94,12 @@
 
   <button
     id="depart-button"
+    appStampButton
     class="btn packing-depart-button"
     [class.btn-primary]="canDepart()"
     [class.btn-secondary]="!canDepart()"
     [disabled]="!canDepart()"
     type="button"
     (click)="departRequested.emit()"
-  >Depart for {{ destination.name }}</button>
+  >Depart for {{ destination.name }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
 </section>

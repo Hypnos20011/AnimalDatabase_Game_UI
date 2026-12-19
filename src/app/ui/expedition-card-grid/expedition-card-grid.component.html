@@ -10,14 +10,17 @@
       [attr.aria-pressed]="card.selected"
       (click)="destinationSelected.emit(card.destination.id)"
     >
-      <span class="expedition-card-image">
-        @if (card.imageAnimal?.thumbnailUrl; as thumbnailUrl) {
-          <img [src]="thumbnailUrl" [alt]="card.imageAnimal?.commonName ?? ''" loading="lazy" />
-        } @else {
+      @if (card.imageAnimal?.thumbnailUrl; as thumbnailUrl) {
+        <app-taped-photo [src]="thumbnailUrl" [alt]="card.imageAnimal?.commonName ?? ''" [wide]="true"></app-taped-photo>
+      } @else {
+        <span class="expedition-card-image">
           <span class="expedition-card-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-animal"></use></svg></span>
-        }
-        @if (card.suggested) { <span class="expedition-card-suggested">Suggested</span> }
-      </span>
+        </span>
+      }
+      @if (card.suggested) { <span class="expedition-card-suggested">Suggested</span> }
+      @if (card.selected) {
+        <span class="expedition-card-pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.2c-3.1 0-5.2 2.4-5.2 5.3 0 4 5.2 10.3 5.2 10.3s5.2-6.3 5.2-10.3c0-2.9-2.1-5.3-5.2-5.3Z"></path><circle cx="12" cy="7.4" r="1.7"></circle></svg></span>
+      }
       <span class="expedition-card-content">
         <strong class="expedition-card-title">{{ card.destination.name }}</strong>
         <span class="expedition-card-chips">

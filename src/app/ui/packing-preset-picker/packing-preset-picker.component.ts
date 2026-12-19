@@ -3,10 +3,13 @@ import { Destination, GearItem } from '../../data/game.models';
 import { PACKING_PRESETS, PackingPresetId, outboundTravelStepCount, packingPresetPrice } from '../../data/packing-presets';
 import { GEAR, SUPPLIES } from '../../data/trip-data';
 import { travelDaysForDestination } from '../../data/trip-system';
+import { SectionLabelComponent } from '../journal/section-label.component';
+import { StampButtonDirective } from '../journal/stamp-button.directive';
 
 @Component({
   selector: 'app-packing-preset-picker',
   standalone: true,
+  imports: [SectionLabelComponent, StampButtonDirective],
   templateUrl: './packing-preset-picker.component.html',
   styleUrl: './packing-preset-picker.component.css',
 })
@@ -109,5 +112,21 @@ export class PackingPresetPickerComponent {
     const action = this.isSelected(item) ? 'Remove' : 'Add';
     const ownership = this.isOwned(item) ? 'owned, EUR 0' : `EUR ${item.price}`;
     return `${action} ${item.name} as an extra, ${ownership}`;
+  }
+
+  protected fundsLabel(): string {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(this.budget);
+  }
+
+  protected gearIcon(id: string): string {
+    return `#icon-gear-${id}`;
+  }
+
+  protected tinCount(count: number): number[] {
+    return Array.from({ length: count }, (_, index) => index);
+  }
+
+  protected presetOverBudget(presetId: PackingPresetId): boolean {
+    return this.presetPrice(presetId) > this.budget;
   }
 }

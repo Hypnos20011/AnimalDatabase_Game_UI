@@ -147,7 +147,7 @@ describe('App', () => {
     (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.expedition-choice-page h1')?.textContent).toBe('Choose an expedition');
+    expect(compiled.querySelector('.expedition-choice-page h1')?.textContent).toBe('Pick an expedition');
     expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.getAttribute('aria-pressed')).toBe('true');
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('Suggested');
@@ -521,7 +521,45 @@ describe('App', () => {
     expect(compiled.querySelector('.journey-page .section-head .kicker')?.textContent).toBe('On the way · Vienna');
     expect(compiled.querySelector('.route-card .kicker')?.textContent).toBe('On the way · flight');
     expect(compiled.querySelector('.route-card p')?.textContent).toBe('1 travel day to London');
+    expect(Array.from(compiled.querySelectorAll('.journey-stop-name'), (stop) => stop.textContent?.trim()))
+      .toEqual([journey.legs[0].from, ...journey.legs.map((item) => item.to)]);
+    expect(compiled.querySelector('.journey-stop.is-current .journey-stop-name')?.textContent?.trim()).toBe(journey.legs[0].from);
+    expect(compiled.querySelector('.journey-stop.is-current')?.textContent).toContain('You are here');
     expect(compiled.textContent).not.toMatch(/\blegs?\b/i);
+  });
+
+  it('renders every expedition card with its name and chips, preset prices, and a breakdown without route jargon', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
+    for (const destination of DESTINATIONS) {
+      const card = compiled.querySelector(`#expedition-card-${destination.id}`);
+      expect(card?.textContent).toContain(destination.name);
+      expect(card?.textContent).toContain('from EUR');
+      expect(card?.querySelectorAll('.expedition-card-chip').length).toBeGreaterThan(0);
+    }
+
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar')!;
+    (compiled.querySelector('#expedition-card-madagascar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(compiled.querySelectorAll('.packing-preset-option'), (option) => option.textContent?.replace(/\s+/g, '')))
+      .toEqual([
+        `Light1fielddayall-inpriceEUR${packingPresetPrice(madagascar, 'light')}`,
+        `Standard2fielddaysall-inpriceEUR${packingPresetPrice(madagascar, 'standard')}`,
+        `Long4fielddaysall-inpriceEUR${packingPresetPrice(madagascar, 'long')}`,
+      ]);
+
+    (compiled.querySelector('#packing-preset-standard') as HTMLInputElement).click();
+    fixture.detectChanges();
+    const details = compiled.querySelector('.packing-breakdown') as HTMLDetailsElement;
+    (details.querySelector('summary') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(details.textContent).toContain('travel days');
+    expect(details.textContent).toContain('for the journey');
+    expect(details.textContent).not.toMatch(/\blegs?\b/i);
   });
 
   it('welcomes field notes back to Vienna before the first paper is published', async () => {
