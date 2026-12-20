@@ -51,6 +51,22 @@ function clickElement(element: Element): void {
   element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 }
 
+function revealExpeditionCard(compiled: HTMLElement, fixture: { detectChanges(): void }, id: string): void {
+  if (compiled.querySelector(`#expedition-card-${id}`)) return;
+  const next = compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement | null;
+  const previous = compiled.querySelector('[aria-label="Previous page"]') as HTMLButtonElement | null;
+  const control = next && !next.disabled ? next : previous;
+  control?.click();
+  fixture.detectChanges();
+}
+
+function openFieldNotes(compiled: HTMLElement, fixture: { detectChanges(): void }): void {
+  const button = Array.from(compiled.querySelectorAll('.site-nav button'))
+    .find((item) => item.textContent?.includes('Field notes')) as HTMLButtonElement;
+  button.click();
+  fixture.detectChanges();
+}
+
 function fieldSignJourney() {
   const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
   const camp = {
@@ -148,16 +164,87 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelector('.expedition-choice-page h1')?.textContent).toBe('Pick an expedition');
-    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.getAttribute('aria-pressed')).toBe('true');
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('Suggested');
     expect(compiled.querySelector('#expedition-card-scottish-highlands img')?.getAttribute('src')).toBe('https://example.test/chamois.jpg');
-    expect(compiled.querySelector('#expedition-card-great-barrier-reef img')?.getAttribute('alt')).toBe('Red-lipped batfish');
     expect(compiled.querySelector('#expedition-card-borneo .expedition-card-placeholder')).not.toBeNull();
+    revealExpeditionCard(compiled, fixture, 'great-barrier-reef');
+    expect(compiled.querySelector('#expedition-card-great-barrier-reef img')?.getAttribute('alt')).toBe('Red-lipped batfish');
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
     expect(Array.from(compiled.querySelectorAll('.packing-extra-option strong'), (label) => label.textContent?.trim()))
       .toEqual(['Binoculars', 'Field guide', 'Headlamp']);
     expect(compiled.querySelector('.packing-extras')?.textContent)
       .toContain('Binoculars: observe wildlife from a respectful distance.');
+  });
+
+  it('keeps four expedition cards on a page, the suggested card on page 1, and the packing panel while turning', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('Suggested');
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 1');
+    expect(compiled.textContent).not.toMatch(/Page\s+\d+\s+of|\b1\s*\/\s*2\b/);
+    const packingTitle = compiled.querySelector('#packing-preset-title')?.textContent;
+    (compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')).toBeNull();
+    expect(compiled.querySelector('#expedition-card-great-barrier-reef')).not.toBeNull();
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 2');
+    expect(compiled.querySelector('#packing-preset-title')?.textContent).toBe(packingTitle);
+    expect(compiled.querySelector('#depart-button, #packing-preset-group')).not.toBeNull();
+  });
+
+  it('paginates the archive and returns to the first page when a filter changes', async () => {
+    const fieldNotes = Object.fromEntries([101, 102, 103, 104, 105, 106, 107, 108, 109].map((id) => [
+      String(id),
+      fieldNote(id, 'sighted', null, id, id <= 105 ? 'amazon' : 'borneo'),
+    ]));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), fieldNotes }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (Array.from(compiled.querySelectorAll('.site-nav button')).find((button) => button.textContent?.includes('Archive')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(4);
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 1');
+    (compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 3');
+    expect(compiled.textContent).not.toMatch(/Page\s+\d+\s+of/);
+
+    const destination = compiled.querySelectorAll('.catalogue-filters select')[2] as HTMLSelectElement;
+    destination.value = 'amazon';
+    destination.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 1');
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(4);
+    expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Animal #101');
+  });
+
+  it('opens the field notes page and focuses the paper title', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: { '33': fieldNote(33, 'sighted') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#paper-section-title')).toBeNull();
+    openFieldNotes(compiled, fixture);
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 2');
+    expect(document.activeElement).toBe(compiled.querySelector('#paper-section-title'));
+    expect(compiled.textContent).not.toMatch(/Page\s+\d+\s+of/);
   });
 
   it('moves from M2 to N0 on a later game, chooses Standard, and keeps Depart as the only primary trip action', async () => {
@@ -192,13 +279,14 @@ describe('App', () => {
     (Array.from(compiled.querySelectorAll('.site-nav button'))
       .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
     fixture.detectChanges();
+    expect(compiled.querySelector('#expedition-card-madagascar')?.textContent).not.toContain('permit EUR');
+    revealExpeditionCard(compiled, fixture, 'great-barrier-reef');
     (compiled.querySelector('#expedition-card-great-barrier-reef') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(compiled.querySelector('#packing-preset-title')?.textContent).toBe('Great Barrier Reef expedition');
     expect(compiled.querySelector('#expedition-card-great-barrier-reef')?.textContent).toContain('permit EUR 180');
     expect(compiled.querySelector('#expedition-card-galapagos')?.textContent).toContain('permit EUR 250');
-    expect(compiled.querySelector('#expedition-card-madagascar')?.textContent).not.toContain('permit EUR');
     expect(Array.from(compiled.querySelectorAll('input[name="packing-preset"]'), (input) => input.getAttribute('aria-checked')))
       .toEqual(['false', 'false', 'false']);
     expect(Array.from(compiled.querySelectorAll('.packing-preset-option'), (option) => option.textContent?.replace(/\s+/g, '').trim()))
@@ -232,9 +320,11 @@ describe('App', () => {
 
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('visited');
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('not enough funds');
+    revealExpeditionCard(compiled, fixture, 'great-barrier-reef');
     expect(compiled.querySelector('#expedition-card-great-barrier-reef')?.textContent).toContain('not enough funds');
     expect(compiled.querySelector('#expedition-card-galapagos')?.textContent).toContain('permit EUR 250');
     for (const id of ['amazon', 'madagascar', 'borneo', 'australian-outback', 'scottish-highlands', 'east-african-savanna']) {
+      revealExpeditionCard(compiled, fixture, id);
       expect(compiled.querySelector(`#expedition-card-${id}`)?.textContent).not.toContain('permit EUR');
     }
     expect(compiled.querySelector('.next-step-bar')?.textContent)
@@ -247,6 +337,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
     fixture.detectChanges();
+    revealExpeditionCard(compiled, fixture, 'great-barrier-reef');
     (compiled.querySelector('#expedition-card-great-barrier-reef') as HTMLButtonElement).click();
     fixture.detectChanges();
 
@@ -438,6 +529,7 @@ describe('App', () => {
     expect(compiled.querySelector('.next-step-bar')?.textContent)
       .toContain('Publish your findings. Three animals have new findings ready for a paper.');
     expect((compiled.querySelector('.feature-copy button') as HTMLButtonElement).classList.contains('btn-secondary')).toBe(true);
+    openFieldNotes(compiled, fixture);
     expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
       .toEqual(['Publish paper']);
     (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
@@ -504,7 +596,10 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelector('.expedition-card-grid')).not.toBeNull();
-    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
+    (compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
     expect(compiled.querySelector('.map-canvas')).toBeNull();
   });
 
@@ -534,8 +629,9 @@ describe('App', () => {
     (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(8);
+    expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
     for (const destination of DESTINATIONS) {
+      revealExpeditionCard(compiled, fixture, destination.id);
       const card = compiled.querySelector(`#expedition-card-${destination.id}`);
       expect(card?.textContent).toContain(destination.name);
       expect(card?.textContent).toContain('from EUR');
@@ -543,6 +639,7 @@ describe('App', () => {
     }
 
     const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar')!;
+    revealExpeditionCard(compiled, fixture, 'madagascar');
     (compiled.querySelector('#expedition-card-madagascar') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(Array.from(compiled.querySelectorAll('.packing-preset-option'), (option) => option.textContent?.replace(/\s+/g, '')))
@@ -598,6 +695,7 @@ describe('App', () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
     const checkbox = compiled.querySelector('.paper-animal-option input') as HTMLInputElement;
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change', { bubbles: true }));
@@ -627,6 +725,7 @@ describe('App', () => {
     }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
     const checkbox = compiled.querySelector('.paper-animal-option input') as HTMLInputElement;
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change', { bubbles: true }));
@@ -661,6 +760,7 @@ describe('App', () => {
     }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
     expect((compiled.querySelector('.paper-animal-option input') as HTMLInputElement).disabled).toBe(true);
     expect(compiled.querySelector('.paper-animal-option')?.textContent).toContain('No new findings since your last paper');
     expect((compiled.querySelector('.paper-preview-card button') as HTMLButtonElement).disabled).toBe(true);
@@ -1390,6 +1490,7 @@ describe('App', () => {
     localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: true, tripLog: null }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
     const paperCards = Array.from(compiled.querySelectorAll('.paper-animal-option'));
     expect(paperCards.find((card) => card.textContent?.includes('Chamois'))?.textContent).toContain('Observe again to learn more');
     expect(paperCards.find((card) => card.textContent?.includes('Blue whale'))?.textContent).not.toContain('Observe again to learn more');
