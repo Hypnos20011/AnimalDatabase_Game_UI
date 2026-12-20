@@ -583,6 +583,7 @@ app-root .site-main {
   }
 
   app-root .journal-date.day-pill {
+    margin-left: 2.25rem;
     padding-inline: 0;
     color: var(--journal-paper);
     font-family: var(--font-hand);
