@@ -1093,7 +1093,7 @@ export class App {
                               : step?.id === 'T5'
                                 ? 'next-step-bar-action'
                                 : step?.id === 'D1'
-                                  ? 'summary-continue-button'
+                                  ? 'next-step-bar-action'
                                   : 'next-step-bar';
     this.focusAfterRender(targetId);
   }

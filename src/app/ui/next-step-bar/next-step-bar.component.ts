@@ -19,7 +19,7 @@ export class NextStepBarComponent {
   @Output() stepAction = new EventEmitter<NextStepTarget>();
 
   protected get actionIsPrimary(): boolean {
-    return this.step.id === 'T5';
+    return this.step.id === 'T5' || this.step.id === 'D1';
   }
 
   protected emitAction(): void {

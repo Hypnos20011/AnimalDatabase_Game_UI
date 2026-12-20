@@ -716,9 +716,18 @@ describe('App', () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
     const summaryLists = compiled.querySelectorAll('.field-summary-section ul');
-    expect(summaryLists).toHaveLength(2);
+    expect(summaryLists).toHaveLength(1);
+    expect(summaryLists[0].classList.contains('handwritten-choices')).toBe(true);
     expect(summaryLists[0].querySelectorAll('li')).toHaveLength(2);
-    expect(summaryLists[1].querySelectorAll('li')).toHaveLength(2);
+    const photos = compiled.querySelectorAll('.field-summary-section .seen-today-list app-taped-photo');
+    expect(photos).toHaveLength(2);
+    expect(photos[0].querySelector('img')?.getAttribute('alt')).toBe('Bonin petrel');
+    expect(photos[1].querySelector('img')?.getAttribute('alt')).toBe('Blue whale');
+    expect(photos[0].textContent).toContain('Bonin petrel');
+    expect(compiled.querySelector('.field-summary-section ul')).not.toBeNull();
+    expect(Array.from(compiled.querySelectorAll('button'), (button) => button.textContent?.includes('Continue to base camp')).filter(Boolean)).toHaveLength(1);
+    expect(compiled.querySelector('#summary-continue-button')).toBeNull();
+    expect(compiled.querySelector('#next-step-bar-action')?.textContent).toContain('Continue to base camp');
     expect(compiled.querySelector('.field-summary-page')?.textContent).not.toContain('Papers are written back at the institute in Vienna.');
     expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Field day done. Continue to base camp to plan the next day.');
     expect(compiled.querySelector('.field-summary-metrics')?.textContent).toContain('1 food · 12 energy · 1 battery');
@@ -733,6 +742,63 @@ describe('App', () => {
     expect(compiled.querySelector('.basecamp-page .page-subtitle')?.textContent).toContain('Back at base camp in Amazon Rainforest.');
     expect(compiled.querySelector('.basecamp-page .page-subtitle')?.textContent).not.toContain('You have arrived');
     expect(compiled.querySelector('.basecamp-page')?.textContent).not.toContain('Papers are written back at the institute in Vienna.');
+  });
+
+  it('keeps a single continue action when fewer hints hides the day summary sentence', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731);
+    const summaryJourney = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        status: 'summary' as const,
+        animalsMet: [33],
+        choicesMade: ['Wait and observe · Bonin petrel'],
+        summary: {
+          dayStarted: 8,
+          animalsMet: [33],
+          choicesMade: ['Wait and observe · Bonin petrel'],
+          researchPointsGained: 2,
+          resourcesUsed: { food: 1, energy: 4, batteries: 0 },
+          lastOutcome: null,
+          returnMessage: 'You return to camp with the day’s observations ready to record.',
+        },
+      },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8, journey: summaryJourney }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: true, firstFieldDayDone: true, tripLog: null }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('#summary-continue-button')).toBeNull();
+    expect(compiled.querySelector('#next-step-bar-action')?.textContent).toContain('Continue to base camp');
+    expect(compiled.querySelector('.next-step-bar')?.textContent).not.toContain('Field day done. Continue to base camp to plan the next day.');
+    expect(compiled.querySelector('.seen-today-list app-taped-photo img')?.getAttribute('alt')).toBe('Bonin petrel');
+  });
+
+  it('focuses the day summary continue action after the field day ends', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731);
+    fieldDay.expedition!.currentNodeId = 'missing-node';
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8, journey: fieldDay }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('#next-step-bar-action')?.textContent).toContain('Back to camp');
+    (compiled.querySelector('#next-step-bar-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1));
+    fixture.detectChanges();
+    expect(compiled.querySelector('#field-summary-title')).not.toBeNull();
+    expect(document.activeElement).toBe(compiled.querySelector('#next-step-bar-action'));
+    expect(compiled.querySelector('#summary-continue-button')).toBeNull();
   });
 
   it('renders every graph node and connection in the expedition route map', async () => {
@@ -1448,5 +1514,18 @@ describe('App', () => {
     expect(resources[2]).toContain('1 day');
     expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('The Scottish Highlands are close and affordable');
     expect(compiled.querySelector('#next-step-bar-action')?.textContent?.trim()).not.toBe('');
+  });
+
+  it('renders the settings menu items with their roles and ids', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#settings-menu-panel')?.getAttribute('role')).toBe('menu');
+    expect(compiled.querySelector('#settings-show-intro')?.getAttribute('role')).toBe('menuitem');
+    const fewerHints = compiled.querySelector('#settings-fewer-hints');
+    expect(fewerHints?.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(fewerHints?.getAttribute('aria-checked')).toBe('false');
+    expect(compiled.querySelector('#settings-reset')?.getAttribute('role')).toBe('menuitem');
   });
 });
