@@ -54,6 +54,7 @@ import { HandwrittenNoteComponent } from './ui/journal/handwritten-note.componen
 import { IndexCardComponent } from './ui/journal/index-card.component';
 import { InkStampComponent } from './ui/journal/ink-stamp.component';
 import { ResourceTabComponent } from './ui/journal/resource-tab.component';
+import { PageTurnerComponent } from './ui/journal/page-turner.component';
 import { SectionLabelComponent } from './ui/journal/section-label.component';
 import { StampButtonDirective } from './ui/journal/stamp-button.directive';
 import { TapedPhotoComponent } from './ui/journal/taped-photo.component';
@@ -116,7 +117,7 @@ const destinationPhotoHabitats: Record<string, string> = {
 };
 
 @Component({
-  imports: [CurrencyPipe, ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
+  imports: [CurrencyPipe, ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, PageTurnerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
@@ -237,6 +238,40 @@ export class App {
     });
   });
   protected readonly suggestedCard = computed(() => this.expeditionCards().find((card) => card.suggested) ?? null);
+  private readonly expeditionPageSize = 4;
+  private readonly cataloguePageSize = 4;
+  private readonly paperPageSize = 4;
+  protected readonly expeditionPage = signal(1);
+  protected readonly cataloguePage = signal(1);
+  protected readonly hubPage = signal(1);
+  protected readonly paperPage = signal(1);
+  protected readonly orderedExpeditionCards = computed(() => {
+    const cards = this.expeditionCards();
+    const suggestedIndex = cards.findIndex((card) => card.suggested);
+    if (suggestedIndex <= 0) return cards;
+    const suggested = cards[suggestedIndex];
+    return [suggested, ...cards.slice(0, suggestedIndex), ...cards.slice(suggestedIndex + 1)];
+  });
+  protected readonly expeditionPageCount = computed(() => Math.max(1, Math.ceil(this.orderedExpeditionCards().length / this.expeditionPageSize)));
+  protected readonly shownExpeditionPage = computed(() => Math.min(Math.max(this.expeditionPage(), 1), this.expeditionPageCount()));
+  protected readonly visibleExpeditionCards = computed(() => {
+    const start = (this.shownExpeditionPage() - 1) * this.expeditionPageSize;
+    return this.orderedExpeditionCards().slice(start, start + this.expeditionPageSize);
+  });
+  protected readonly hubPageCount = computed(() => this.canWritePaper() && this.hasAnyFieldNotes() ? 2 : 1);
+  protected readonly shownHubPage = computed(() => Math.min(Math.max(this.hubPage(), 1), this.hubPageCount()));
+  protected readonly paperPageCount = computed(() => Math.max(1, Math.ceil(this.paperCandidates().length / this.paperPageSize)));
+  protected readonly shownPaperPage = computed(() => Math.min(Math.max(this.paperPage(), 1), this.paperPageCount()));
+  protected readonly visiblePaperCandidates = computed(() => {
+    const start = (this.shownPaperPage() - 1) * this.paperPageSize;
+    return this.paperCandidates().slice(start, start + this.paperPageSize);
+  });
+  protected readonly cataloguePageCount = computed(() => Math.max(1, Math.ceil(this.filteredCatalogueEntries().length / this.cataloguePageSize)));
+  protected readonly shownCataloguePage = computed(() => Math.min(Math.max(this.cataloguePage(), 1), this.cataloguePageCount()));
+  protected readonly visibleCatalogueEntries = computed(() => {
+    const start = (this.shownCataloguePage() - 1) * this.cataloguePageSize;
+    return this.filteredCatalogueEntries().slice(start, start + this.cataloguePageSize);
+  });
   protected readonly visitedDestinationIds = computed(() => new Set(Object.values(this.save().fieldNotes).map((note) => note.destinationId)));
   protected readonly viennaLeft = 54.53;
   protected readonly viennaTop = 23.22;
@@ -487,8 +522,32 @@ export class App {
       this.selectedDestinationId.set(destinationId);
       this.selectedGearIds.set([]);
       this.selectedPreset.set(this.autoPreset(destinationId));
+      this.revealExpedition(destinationId);
     }
     this.activeView.set(view);
+  }
+
+  protected setExpeditionPage(page: number): void {
+    this.expeditionPage.set(Math.min(Math.max(page, 1), this.expeditionPageCount()));
+  }
+
+  protected setHubPage(page: number): void {
+    this.hubPage.set(Math.min(Math.max(page, 1), this.hubPageCount()));
+  }
+
+  protected setPaperPage(page: number): void {
+    this.paperPage.set(Math.min(Math.max(page, 1), this.paperPageCount()));
+  }
+
+  protected setCataloguePage(page: number): void {
+    this.cataloguePage.set(Math.min(Math.max(page, 1), this.cataloguePageCount()));
+  }
+
+  private revealExpedition(destinationId: string | null): void {
+    if (!destinationId) return;
+    const index = this.orderedExpeditionCards().findIndex((card) => card.destination.id === destinationId);
+    if (index < 0) return;
+    this.expeditionPage.set(Math.floor(index / this.expeditionPageSize) + 1);
   }
 
   protected handleNextStepAction(target: NextStepTarget): void {
@@ -499,10 +558,13 @@ export class App {
         this.selectedDestinationId.set(destinationId);
         this.selectedGearIds.set([]);
         this.selectedPreset.set(this.autoPreset(destinationId));
+        this.revealExpedition(destinationId);
         this.focusAfterRender(`expedition-card-${destinationId ?? ''}`);
         break;
       }
       case 'write-paper':
+        this.hubPage.set(2);
+        if (this.activeView() !== 'hub') this.showView('hub');
         this.focusAfterRender('paper-section-title');
         break;
       case 'accept-base-stipend':
@@ -563,6 +625,7 @@ export class App {
       this.activeView.set('journey');
       return;
     }
+    this.hubPage.set(2);
     this.showView('hub');
     this.focusAfterRender('paper-section-title');
   }
@@ -865,18 +928,22 @@ export class App {
 
   protected setCatalogueSearch(value: string): void {
     this.catalogueSearch.set(value);
+    this.cataloguePage.set(1);
   }
 
   protected setCatalogueLevelFilter(value: string): void {
     this.catalogueLevelFilter.set(value === 'sighted' || value === 'studied' || value === 'fully documented' ? value : 'all');
+    this.cataloguePage.set(1);
   }
 
   protected setCataloguePublicationFilter(value: string): void {
     this.cataloguePublicationFilter.set(value === 'published' || value === 'unpublished' ? value : 'all');
+    this.cataloguePage.set(1);
   }
 
   protected setCatalogueDestinationFilter(value: string): void {
     this.catalogueDestinationFilter.set(value);
+    this.cataloguePage.set(1);
   }
 
   protected setCatalogueSort(value: string): void {
@@ -920,6 +987,7 @@ export class App {
       this.selectedGearIds.set([]);
       this.selectedPreset.set(this.autoPreset(destinationId));
     }
+    this.revealExpedition(destinationId);
     this.activeView.set('map');
   }
 
@@ -1154,6 +1222,10 @@ export class App {
       this.cataloguePublicationFilter.set('all');
       this.catalogueDestinationFilter.set('all');
       this.catalogueSort.set('name');
+      this.expeditionPage.set(1);
+      this.cataloguePage.set(1);
+      this.hubPage.set(1);
+      this.paperPage.set(1);
       this.selectedEncounterChoice.set(null);
       this.showTrailLegend.set(false);
       this.researchHint.set(null);
@@ -1205,6 +1277,8 @@ export class App {
 
   protected writePaperFromSummary(): void {
     this.closeTripSummary();
+    this.hubPage.set(2);
+    this.showView('hub');
     this.focusAfterRender('paper-section-title');
   }
 

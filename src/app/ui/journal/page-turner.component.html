@@ -1,0 +1,21 @@
+<div class="page-turner-sheet" [class.turn-alt]="motion === 'journal-page-turn-alt'">
+  <ng-content></ng-content>
+</div>
+@if (pageCount > 1) {
+  <footer class="page-turner-footer">
+    <button class="page-turner-button" type="button" aria-label="Previous page" [disabled]="page <= 1" (click)="turn(page - 1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"></path></svg>
+      Previous page
+    </button>
+    <p class="page-turner-label" aria-live="polite">Page {{ page }}</p>
+    <span class="page-turner-dots" aria-hidden="true">
+      @for (dot of dots; track dot) {
+        <span class="page-turner-dot" [class.is-current]="dot === page"></span>
+      }
+    </span>
+    <button class="page-turner-button" type="button" aria-label="Next page" [disabled]="page >= pageCount" (click)="turn(page + 1)">
+      Next page
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+    </button>
+  </footer>
+}

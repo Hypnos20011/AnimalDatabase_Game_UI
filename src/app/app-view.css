@@ -2417,7 +2417,7 @@ app-root .journal-desk {
 
 app-root .journal-desk::before {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -2430,7 +2430,7 @@ app-root .journal-desk::before {
 
 app-root .journal-desk::after {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
@@ -2734,22 +2734,97 @@ app-root .empty-catalogue p {
 
 @media (min-width: 1024px) {
   app-root .journal-desk {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     padding-left: 3.25rem;
     padding-right: 5.75rem;
   }
 
   app-root .journal-book {
+    display: flex;
+    flex-direction: column;
     width: min(92vw, 1360px, 100%);
     max-width: min(92vw, 1360px, 100%);
+    height: clamp(560px, calc(100vh - 4.5rem), 800px);
+    max-height: calc(100vh - 3rem);
+  }
+
+  app-root .journal-date,
+  app-root .journal-cover-link {
+    flex: 0 0 auto;
   }
 
   app-root .journal-spread {
+    flex: 1 1 auto;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
     background: var(--journal-paper);
     box-shadow:
       6px 8px 0 #e7d7b8,
       11px 13px 0 #ddcba8,
       0 16px 24px rgba(66, 44, 29, 0.16);
+  }
+
+  app-root .journal-page,
+  app-root .journal-page-span {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(66, 44, 29, 0.45) transparent;
+  }
+
+  app-root .journal-page:has(> app-page-turner),
+  app-root .journal-page-span:has(> app-page-turner),
+  app-root .journal-page-span:has(.catalogue-page),
+  app-root .catalogue-page:has(app-page-turner) {
+    overflow: hidden;
+  }
+
+  app-root .journal-page > app-page-turner,
+  app-root .journal-page-span > app-page-turner,
+  app-root .catalogue-page {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  app-root .catalogue-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  app-root .expedition-choice-page .taped-photo.is-wide img,
+  app-root .expedition-choice-page .taped-photo.is-wide .photo-placeholder {
+    max-height: 4.5rem;
+    aspect-ratio: 2.5 / 1;
+    object-fit: cover;
+  }
+
+  app-root .expedition-choice-page .expedition-card {
+    gap: 0.25rem;
+    padding: 0.28rem 0.32rem 0.4rem;
+  }
+
+  app-root .journal-page-right .packing-preset-picker {
+    gap: 0.4rem;
+  }
+
+  app-root .journal-page-right .packing-hand-name {
+    font-size: 1.35rem;
+  }
+
+  app-root .journal-page-right .packing-preset-question {
+    font-size: 1.15rem;
+  }
+
+  app-root .journal-page-right .packing-extra-option {
+    padding: 0.3rem 0.45rem;
   }
 
   app-root .journal-page-span {
@@ -2825,6 +2900,15 @@ app-root .expedition-side-panel.journal-page {
   max-height: none;
   overflow: visible;
   align-self: stretch;
+}
+
+@media (min-width: 1024px) {
+  app-root .expedition-side-panel.journal-page {
+    max-height: 100%;
+    padding: 0.65rem 0.8rem 0.5rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
 }
 
 app-root .expedition-page {
@@ -3103,36 +3187,92 @@ app-root .handwritten-choices {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  app-root .journal-page .encounter-card {
+    display: flow-root;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  app-root .journal-page-right app-next-step-bar,
+  app-root .journal-page-right app-ribbon-banner {
+    margin-bottom: 0.2rem;
+  }
+
+  app-root .journal-page-right .ribbon-banner {
+    padding: 0.4rem 0.7rem;
+  }
+
+  app-root .journal-page .encounter-photo {
+    float: left;
+    width: 7.2rem;
+    margin: 0 0.55rem 0.2rem 0;
+  }
+
+  app-root .journal-page .encounter-body {
+    display: contents;
+    padding: 0;
+  }
+
+  app-root .journal-page .encounter-card h2 {
+    margin: 0.05rem 0;
+    font-size: 1.35rem;
+  }
+
+  app-root .journal-page .encounter-photo .taped-photo {
+    width: min(100%, 8.5rem);
+    margin: 0.15rem 0;
+    padding: 0.3rem 0.3rem 0.35rem;
+  }
+
+  app-root .journal-page .encounter-photo img,
+  app-root .journal-page .encounter-photo .photo-placeholder {
+    height: 3.5rem;
+    max-height: 3.5rem;
+    object-fit: cover;
+  }
+
+  app-root .encounter-card .encounter-scene,
+  app-root .encounter-card .encounter-annotations {
+    margin-top: 0.15rem;
+    margin-bottom: 0.2rem;
+  }
+
+  app-root .encounter-card .choice-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  app-root .encounter-card .encounter-confirm-button {
+    margin-top: 0.35rem;
+  }
+
   app-root .encounter-card .field-choice-list {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: stretch;
-    justify-content: center;
     max-width: 100%;
     gap: 0.35rem;
   }
 
-  app-root .encounter-card .field-choice-card {
-    width: 6.15rem;
-    min-height: 11.5rem;
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-    transform-origin: center bottom;
+  app-root .encounter-card .field-choice-card,
+  app-root .encounter-card .field-choice-card:nth-child(1),
+  app-root .encounter-card .field-choice-card:nth-child(2),
+  app-root .encounter-card .field-choice-card:nth-child(3),
+  app-root .encounter-card .field-choice-card:nth-child(4),
+  app-root .encounter-card .field-choice-card:nth-child(5) {
+    width: 100%;
+    min-height: 0;
+    grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+    justify-items: stretch;
+    padding: 0.35rem 0.45rem;
+    text-align: left;
+    transform: none;
   }
 
-  app-root .encounter-card .field-choice-card:nth-child(1) { transform: rotate(-8deg) translateY(0.45rem); }
-  app-root .encounter-card .field-choice-card:nth-child(2) { transform: rotate(-4deg) translateY(0.15rem); }
-  app-root .encounter-card .field-choice-card:nth-child(3) { transform: rotate(0deg); }
-  app-root .encounter-card .field-choice-card:nth-child(4) { transform: rotate(4deg) translateY(0.15rem); }
-  app-root .encounter-card .field-choice-card:nth-child(5) { transform: rotate(8deg) translateY(0.45rem); }
-
-  app-root .encounter-card .field-choice-card:hover:not(:disabled) {
-    transform: rotate(0deg) translateY(-0.35rem);
-  }
-
+  app-root .encounter-card .field-choice-card:hover:not(:disabled),
   app-root .encounter-card .field-choice-card.is-selected {
-    transform: rotate(-1deg) translateY(-0.15rem);
+    transform: none;
   }
 
   app-root .encounter-card .choice-cost {
