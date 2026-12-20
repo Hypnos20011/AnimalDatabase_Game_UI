@@ -30,7 +30,7 @@
     <symbol id="icon-gear-field-guide" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4Z"></path><path d="M6 18h13M9 8h6M9 12h6"></path></symbol>
     <symbol id="icon-gear-headlamp" viewBox="0 0 24 24"><path d="M8 14a4 4 0 1 1 8 0v2H8v-2Z"></path><path d="M12 6v2M5 9l1.5 1.5M19 9l-1.5 1.5M9 20h6"></path></symbol>
     <symbol id="icon-gear-snorkel" viewBox="0 0 24 24"><path d="M8 14a5 5 0 0 0 10 0V8H8v6Z"></path><path d="M18 8h2a2 2 0 0 1 2 2v3M9 20c2 1.2 4 1.2 6 0"></path></symbol>
-    <filter id="journal-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"></feTurbulence></filter>
+    <filter id="journal-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.12 0.62" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="matrix" values="0.35 0.35 0.35 0 0.16  0.22 0.22 0.22 0 0.09  0.12 0.12 0.12 0 0.05  0 0 0 0.5 0"></feColorMatrix></filter>
   </svg>
   <div class="journal-desk">
     <svg class="journal-desk-grain" aria-hidden="true" focusable="false"><rect width="100%" height="100%" filter="url(#journal-grain)"></rect></svg>
@@ -511,7 +511,7 @@
             </div>
             <article class="field-summary-card">
               <h2>Your observations</h2>
-              <div class="field-summary-section"><strong>Animals met</strong>@if (summary.animalsMet.length > 0) { <div class="seen-today-list">@for (animalId of summary.animalsMet; track animalId) { <app-taped-photo [src]="animalPhoto(animalId).src" [alt]="animalPhoto(animalId).name" [caption]="animalPhoto(animalId).name" tilt="none"></app-taped-photo> }</div><ul>@for (animalId of summary.animalsMet; track animalId) { <li>{{ animalName(animalId) }}</li> }</ul> } @else { <p>No animals were encountered this field day.</p> }</div>
+              <div class="field-summary-section"><strong>Animals met</strong>@if (summary.animalsMet.length > 0) { <div class="seen-today-list">@for (animalId of summary.animalsMet; track animalId) { <app-taped-photo [src]="animalPhoto(animalId).src" [alt]="animalPhoto(animalId).name" [caption]="animalPhoto(animalId).name" tilt="none"></app-taped-photo> }</div> } @else { <p>No animals were encountered this field day.</p> }</div>
               <div class="field-summary-section"><strong>Choices made</strong>@if (summary.choicesMade.length > 0) { <ul class="handwritten-choices">@for (choice of summary.choicesMade; track $index) { <li>{{ choice }}</li> }</ul> } @else { <p>You returned before making a field choice.</p> }</div>
               @if (summary.lastOutcome; as outcome) { <div class="field-summary-section"><strong>Last field outcome</strong><p>{{ outcome.text }}</p><small>{{ fieldEffectLabel(outcome.effects) }}</small><app-research-hint [line]="researchHint()"></app-research-hint></div> }
               <div class="field-summary-metrics"><span>Research data gained <strong>{{ formatCount(summary.researchPointsGained, 'point') }}</strong></span><span>Resources used <strong>{{ resourceUsageLabel(summary.resourcesUsed) }}</strong></span></div>
@@ -522,7 +522,6 @@
             @if (nextStep(); as step) {
               <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
             }
-            <button id="summary-continue-button" class="btn btn-primary stamp-button" (click)="returnToBasecamp()">Continue to base camp <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
           </section>
         }
       }

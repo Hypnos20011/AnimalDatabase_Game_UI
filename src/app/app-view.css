@@ -2408,32 +2408,51 @@ app-root .game-shell {
 
 app-root .journal-desk {
   position: relative;
+  z-index: 0;
   flex: 1;
   min-height: 100vh;
   padding: 1.25rem 0.75rem 2rem;
+  background-color: var(--journal-desk-wood);
+  background-image:
+    repeating-linear-gradient(180deg, rgba(95, 66, 45, 0.34) 0 2px, transparent 2px 11px, rgba(42, 27, 18, 0.55) 11px 14px, transparent 14px 27px),
+    repeating-linear-gradient(180deg, transparent 0 18px, rgba(42, 27, 18, 0.42) 18px 21px, transparent 21px 44px, rgba(95, 66, 45, 0.28) 44px 47px, transparent 47px 71px),
+    repeating-linear-gradient(180deg, transparent 0 5px, rgba(78, 53, 37, 0.4) 5px 7px, transparent 7px 39px);
+  background-repeat: repeat;
+  background-size: 100% 97px, 100% 151px, 100% 83px;
+}
+
+app-root .journal-desk::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
   background:
-    radial-gradient(ellipse at center, transparent 42%, rgba(66, 44, 29, 0.22) 100%),
-    linear-gradient(180deg, var(--journal-linen), var(--journal-linen-deep));
+    radial-gradient(ellipse 68% 36% at 50% 12%, rgba(95, 66, 45, 0.62), rgba(95, 66, 45, 0) 72%),
+    radial-gradient(ellipse 130% 100% at 50% 40%, rgba(59, 40, 28, 0) 32%, rgba(22, 13, 8, 0.58) 100%);
 }
 
 app-root .journal-desk-grain {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
-  opacity: 0.18;
+  opacity: 0.34;
   pointer-events: none;
 }
 
 app-root .journal-book {
   position: relative;
-  max-width: 72rem;
+  z-index: 2;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   padding: 0.85rem 0.85rem 2.4rem;
   background:
     linear-gradient(90deg, var(--journal-leather-deep), var(--journal-leather) 12%, var(--journal-leather-light) 50%, var(--journal-leather) 88%, var(--journal-leather-deep));
   border-radius: 0.7rem 1.1rem 1.1rem 0.7rem;
-  box-shadow: var(--journal-shadow);
+  box-shadow: var(--journal-desk-shadow);
 }
 
 app-root .journal-stitch {
@@ -2514,11 +2533,12 @@ app-root .journal-tab-icon {
 app-root .journal-date {
   margin: 0.35rem 0.4rem 0.7rem;
   background: transparent;
-  color: var(--journal-terracotta);
+  color: var(--journal-paper);
   font-family: var(--font-hand);
   font-size: 1.7rem;
   font-weight: 600;
   line-height: 1;
+  text-shadow: 0 1px 1px rgba(26, 16, 10, 0.45);
 }
 
 app-root .journal-spread {
@@ -2672,9 +2692,23 @@ button.btn.stamp-button:active:not(:disabled) {
   transform: rotate(-1deg);
 }
 
+app-root .journal-page .page-subtitle,
+app-root .feature-copy p,
+app-root .briefing-card p,
+app-root .paper-section p,
+app-root .empty-catalogue p {
+  max-width: 62ch;
+}
+
 @media (min-width: 1024px) {
   app-root .journal-desk {
+    padding-left: 3.25rem;
     padding-right: 5.75rem;
+  }
+
+  app-root .journal-book {
+    width: min(92vw, 1360px, 100%);
+    max-width: min(92vw, 1360px, 100%);
   }
 
   app-root .journal-spread {

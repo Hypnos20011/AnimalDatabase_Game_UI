@@ -20,8 +20,13 @@
 
 .settings-button:hover,
 .settings-button[aria-expanded="true"] {
-  background: var(--color-tile);
-  color: var(--color-text);
+  background: var(--journal-paper);
+  color: var(--journal-ink);
+}
+
+.settings-button:focus-visible {
+  outline: 3px solid var(--journal-paper);
+  outline-offset: 2px;
 }
 
 @media (min-width: 1024px) {
@@ -45,11 +50,14 @@
   display: grid;
   width: min(16rem, calc(100vw - 1rem));
   padding: var(--space-2);
-  border: 1px solid var(--journal-border-strong);
+  border: 1px solid rgba(86, 58, 40, 0.55);
   border-radius: var(--journal-radius);
-  background: var(--journal-paper-bright);
+  background:
+    radial-gradient(circle at 16% 88%, rgba(168, 67, 47, 0.07), transparent 26%),
+    repeating-linear-gradient(transparent, transparent 1.55rem, rgba(47, 58, 86, 0.045) 1.6rem),
+    var(--journal-paper);
   color: var(--journal-ink);
-  box-shadow: var(--journal-shadow);
+  box-shadow: 0 12px 28px rgba(42, 27, 18, 0.32);
 }
 
 .settings-item {
@@ -63,8 +71,8 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-text);
-  font-family: var(--font-sans);
+  color: var(--journal-ink);
+  font-family: var(--font-body);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
@@ -72,34 +80,42 @@
 
 .settings-item:hover,
 .settings-item:focus-visible {
-  background: var(--color-tile);
+  background: var(--journal-paper-deep);
+  color: var(--journal-ink);
+}
+
+.settings-item:focus-visible {
+  outline: 3px solid var(--journal-terracotta);
+  outline-offset: 2px;
 }
 
 .settings-switch {
   flex: 0 0 auto;
   width: 1.8rem;
   height: 1rem;
+  border: 1px solid var(--journal-ink);
   border-radius: var(--radius-pill);
-  background: var(--color-border-strong);
+  background: var(--journal-ink-soft);
   position: relative;
 }
 
 .settings-switch::after {
   content: "";
   position: absolute;
-  top: 0.12rem;
-  left: 0.12rem;
-  width: 0.76rem;
-  height: 0.76rem;
+  top: 0.08rem;
+  left: 0.08rem;
+  width: 0.72rem;
+  height: 0.72rem;
   border-radius: 50%;
-  background: var(--color-text);
+  background: var(--journal-paper);
 }
 
 .settings-switch.is-on {
-  background: var(--color-accent);
+  background: var(--journal-terracotta);
+  border-color: var(--journal-terracotta-deep);
 }
 
 .settings-switch.is-on::after {
-  left: 0.9rem;
-  background: var(--color-on-accent);
+  left: 0.86rem;
+  background: var(--journal-paper);
 }
