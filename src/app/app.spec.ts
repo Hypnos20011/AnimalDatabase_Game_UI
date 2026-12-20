@@ -1516,6 +1516,66 @@ describe('App', () => {
     expect(compiled.querySelector('#next-step-bar-action')?.textContent?.trim()).not.toBe('');
   });
 
+  it('gives the inactive Base camp tab a journal surface', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey: basecampJourney(2) }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    let tab = compiled.querySelector('.journal-tab-field') as HTMLButtonElement;
+    expect(tab.classList.contains('journal-tab')).toBe(true);
+    expect(tab.textContent?.trim()).toBe('Base camp');
+    expect(tab.classList.contains('is-active')).toBe(true);
+    expect(tab.disabled).toBe(false);
+    expect(tab.getAttribute('aria-disabled')).toBeNull();
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    tab = compiled.querySelector('.journal-tab-field') as HTMLButtonElement;
+    expect(tab.textContent?.trim()).toBe('Base camp');
+    expect(tab.classList.contains('is-active')).toBe(false);
+    expect(tab.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('keeps the Field day tab inactive when the institute is open', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey: activeHighlandsFieldDay() }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const tab = compiled.querySelector('.journal-tab-field') as HTMLButtonElement;
+    expect(tab.textContent?.trim()).toBe('Field day');
+    expect(tab.classList.contains('journal-tab')).toBe(true);
+    expect(tab.classList.contains('is-active')).toBe(true);
+    (compiled.querySelector('.journal-tab-institute') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.journal-tab-field')?.textContent?.trim()).toBe('Field day');
+    expect(compiled.querySelector('.journal-tab-field')?.classList.contains('is-active')).toBe(false);
+  });
+
+  it('labels the field tab Day summary and clears it on the world map', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, status: 'summary' as const },
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    let tab = compiled.querySelector('.journal-tab-field') as HTMLButtonElement;
+    expect(tab.textContent?.trim()).toBe('Day summary');
+    expect(tab.classList.contains('is-active')).toBe(true);
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    tab = compiled.querySelector('.journal-tab-field') as HTMLButtonElement;
+    expect(tab.classList.contains('journal-tab')).toBe(true);
+    expect(tab.classList.contains('is-active')).toBe(false);
+    expect(tab.textContent?.trim()).toBe('Base camp');
+  });
+
   it('renders the settings menu items with their roles and ids', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
