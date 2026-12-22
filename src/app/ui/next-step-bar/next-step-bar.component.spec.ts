@@ -31,4 +31,15 @@ describe('next step bar hints', () => {
       expect(fixture.nativeElement.textContent).toContain('Full guidance text');
     }
   });
+
+  it('hides the action button when the page already has the matching control', async () => {
+    const fixture = TestBed.createComponent(NextStepBarComponent);
+    fixture.componentRef.setInput('step', step('N2', false));
+    fixture.componentRef.setInput('showAction', false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Full guidance text');
+    expect(fixture.nativeElement.textContent).not.toContain('Do the thing');
+    expect(fixture.nativeElement.querySelector('#next-step-bar-action')).toBeNull();
+  });
 });

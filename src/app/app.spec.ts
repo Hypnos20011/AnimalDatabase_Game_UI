@@ -7,7 +7,8 @@ import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
 import { FieldNote, TrailNode } from './data/game.models';
 import { recommendedFirstDestination } from './data/guidance';
 import { createFieldDay } from './data/expedition-system';
-import { createOutboundJourney, createReturnJourney, journeyLegCountForDestination } from './data/trip-system';
+import { createOutboundJourney, createReturnJourney, effectSummary, journeyLegCountForDestination } from './data/trip-system';
+import { JOURNEY_EVENTS } from './data/trip-data';
 import { packingPresetPrice } from './data/packing-presets';
 import { UI_PREFS_KEY } from './data/ui-prefs.service';
 
@@ -405,6 +406,30 @@ describe('App', () => {
       .toBe('Return to Vienna: EUR 270, paid when you return.');
   });
 
+  it('stops packing extras after four selections and still lets a packed extra be removed', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+
+    for (const name of ['Field guide', 'Headlamp', 'First aid kit', 'Rain gear']) {
+      (compiled.querySelector(`.packing-extra-option[aria-label^="Add ${name}"]`) as HTMLButtonElement).click();
+      fixture.detectChanges();
+    }
+
+    const extras = Array.from(compiled.querySelectorAll('.packing-extra-option')) as HTMLButtonElement[];
+    expect(extras.filter((button) => button.getAttribute('aria-pressed') === 'true')).toHaveLength(4);
+    expect(extras.filter((button) => button.disabled).map((button) => button.querySelector('strong')?.textContent?.trim()))
+      .toEqual(['Snorkel', 'Macro lens', 'Binoculars']);
+    expect((compiled.querySelector('.packing-extra-option[aria-label^="Remove Field guide"]') as HTMLButtonElement).disabled).toBe(false);
+
+    (compiled.querySelector('.packing-extra-option[aria-label^="Remove Field guide"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('keeps extras optional, prices them into the total, and moves to N1 when one exceeds funds', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), budget: packingPresetPrice(DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!, 'light') }));
     const fixture = await initializeApp();
@@ -454,6 +479,13 @@ describe('App', () => {
       budget: 2112,
       journey: { destinationId: 'scottish-highlands', food: 3, batteries: 2, gearIds: [] },
     });
+    expect(Array.from(compiled.querySelectorAll('.journey-resources app-resource-tab'), (tab) => tab.textContent ?? '').join(' '))
+      .toContain('Funds');
+    expect(compiled.querySelector('.journey-resources')?.textContent).toContain('EUR 2112');
+    const pendingEvent = JOURNEY_EVENTS.find((event) => event.id === JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.pendingEventId);
+    expect(pendingEvent).toBeTruthy();
+    expect(Array.from(compiled.querySelectorAll('.event-choices button small'), (cost) => cost.textContent?.trim()))
+      .toEqual(pendingEvent!.choices.map((choice) => effectSummary(choice.effect)));
 
     for (let step = 0; step < 12 && !compiled.querySelector('.basecamp-page'); step += 1) {
       const eventChoice = compiled.querySelector('.event-choices button') as HTMLButtonElement | null;
@@ -548,6 +580,14 @@ describe('App', () => {
     openFieldNotes(compiled, fixture);
     expect(compiled.querySelector('#paper-section-title')?.textContent).toBe('Write a paper');
     expect(compiled.textContent).toContain('No field notes are ready for a paper.');
+    expect(compiled.querySelector('.journal-tab-notes')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('.journal-tab-institute')?.hasAttribute('aria-current')).toBe(false);
+
+    (compiled.querySelector('.journal-tab-institute') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.hub-page h1')?.textContent).toContain('The Institute');
+    expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('#paper-section-title')).toBeNull();
   });
 
   it('uses the post-trip hub fallback and hides the empty paper workspace', async () => {

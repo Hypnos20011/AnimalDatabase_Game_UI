@@ -310,6 +310,122 @@ describe('field-day resources', () => {
     expect(result.day).toBe(9);
   });
 
+  it('records a named field sign in animals met and the day summary', () => {
+    const subject = animal(35, { commonName: 'Chamois' })!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const expedition = fieldDay.expedition!;
+    const firstNode = expedition.trail.rows[0][0];
+    const signDay = {
+      ...fieldDay,
+      expedition: {
+        ...expedition,
+        trail: {
+          ...expedition.trail,
+          rows: expedition.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'field-sign' as const } : node)),
+        },
+      },
+    };
+
+    const entered = enterTrailNode(signDay, firstNode.id, [subject], 8);
+    expect(entered.award).toMatchObject({ animal: subject, points: 1, method: 'field sign' });
+    expect(entered.journey.expedition?.animalsMet).toEqual([35]);
+    expect(entered.journey.expedition?.researchPointsGained).toBe(1);
+    expect(entered.journey.expedition?.lastOutcome?.text).toBe('The Chamois sign is recent, though the maker is nowhere in sight.');
+
+    const repeated = enterTrailNode({
+      ...entered.journey,
+      expedition: {
+        ...entered.journey.expedition!,
+        currentNodeId: expedition.trail.startNode.id,
+        currentRow: -1,
+        trail: {
+          ...entered.journey.expedition!.trail,
+          startNode: { ...expedition.trail.startNode, connectsTo: [firstNode.id] },
+        },
+      },
+    }, firstNode.id, [subject], 8);
+    expect(repeated.journey.expedition?.animalsMet).toEqual([35]);
+
+    const finished = finishFieldDay(entered.journey, 8);
+    expect(finished.journey.expedition?.summary?.animalsMet).toEqual([35]);
+  });
+
+  it('uses the empty field-sign fallback when no animal can leave a sign', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const expedition = fieldDay.expedition!;
+    const firstNode = expedition.trail.rows[0][0];
+    const signDay = {
+      ...fieldDay,
+      expedition: {
+        ...expedition,
+        trail: {
+          ...expedition.trail,
+          rows: expedition.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'field-sign' as const } : node)),
+        },
+      },
+    };
+
+    const entered = enterTrailNode(signDay, firstNode.id, [], 8);
+    expect(entered.award).toBeNull();
+    expect(entered.journey.expedition?.animalsMet).toEqual([]);
+    expect(entered.journey.expedition?.lastOutcome?.text).toBe(EXPEDITION_CONFIG.text.outcomes.nodes.emptyFallback);
+  });
+
+  it('softens mishap energy loss with a first-aid kit and names a sting without one', () => {
+    const mishapTexts = EXPEDITION_CONFIG.text.outcomes.nodes.mishaps;
+    const forceMishap = (gearIds: string[], randomState: number) => {
+      const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], gearIds, 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+      const fieldDay = createFieldDay(baseCamp, 8, 999);
+      const expedition = fieldDay.expedition!;
+      const firstNode = expedition.trail.rows[0][0];
+      return {
+        nodeId: firstNode.id,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            randomState,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'mishap' as const } : node)),
+            },
+          },
+        },
+      };
+    };
+
+    let stingState: number | null = null;
+    let slipState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && (stingState === null || slipState === null); randomState += 1) {
+      const { journey, nodeId } = forceMishap([], randomState);
+      const text = enterTrailNode(journey, nodeId, [], 8).journey.expedition?.lastOutcome?.text;
+      if (text === mishapTexts.stingWithoutKit) stingState = randomState;
+      if (text === mishapTexts.slip) slipState = randomState;
+    }
+    expect(stingState).not.toBeNull();
+    expect(slipState).not.toBeNull();
+
+    const stingWithoutKit = enterTrailNode(forceMishap([], stingState!).journey, forceMishap([], stingState!).nodeId, [], 8);
+    expect(stingWithoutKit.journey.expedition?.lastOutcome).toEqual({
+      text: mishapTexts.stingWithoutKit,
+      effects: { energy: -18 },
+    });
+    expect(stingWithoutKit.journey.energy).toBe(78);
+
+    const stingWithKit = enterTrailNode(forceMishap(['first-aid-kit'], stingState!).journey, forceMishap(['first-aid-kit'], stingState!).nodeId, [], 8);
+    expect(stingWithKit.journey.expedition?.lastOutcome).toEqual({
+      text: mishapTexts.sting,
+      effects: { energy: -9 },
+    });
+    expect(stingWithKit.journey.energy).toBe(87);
+
+    const slipWithKit = enterTrailNode(forceMishap(['first-aid-kit'], slipState!).journey, forceMishap(['first-aid-kit'], slipState!).nodeId, [], 8);
+    expect(slipWithKit.journey.expedition?.lastOutcome?.text).toBe(mishapTexts.slip);
+    expect(slipWithKit.journey.energy).toBe(87);
+  });
+
   it('only enters connected nodes and converts an empty-pool encounter into a quiet spot', () => {
     const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
     const fieldDay = createFieldDay(baseCamp, 8, 999);
