@@ -30,6 +30,9 @@
     <symbol id="icon-gear-field-guide" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4Z"></path><path d="M6 18h13M9 8h6M9 12h6"></path></symbol>
     <symbol id="icon-gear-headlamp" viewBox="0 0 24 24"><path d="M8 14a4 4 0 1 1 8 0v2H8v-2Z"></path><path d="M12 6v2M5 9l1.5 1.5M19 9l-1.5 1.5M9 20h6"></path></symbol>
     <symbol id="icon-gear-snorkel" viewBox="0 0 24 24"><path d="M8 14a5 5 0 0 0 10 0V8H8v6Z"></path><path d="M18 8h2a2 2 0 0 1 2 2v3M9 20c2 1.2 4 1.2 6 0"></path></symbol>
+    <symbol id="icon-gear-macro-lens" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"></circle><path d="m16 16 4 4M11 8v6M8 11h6"></path></symbol>
+    <symbol id="icon-gear-rain-gear" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 16 0H4Z"></path><path d="M12 11v8M8 19h8"></path></symbol>
+    <symbol id="icon-gear-first-aid-kit" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"></rect><path d="M9 7V5h6v2M12 10v6M9 13h6"></path></symbol>
   </svg>
   <div class="journal-desk">
     <div class="journal-book">
@@ -38,7 +41,7 @@
       <span class="journal-page-edge" aria-hidden="true"></span>
       <header class="site-header">
         <nav class="site-nav journal-tabs" aria-label="Main navigation">
-          <button class="nav-link journal-tab journal-tab-institute" type="button" [class.is-active]="activeView() === 'hub'" [attr.aria-current]="activeView() === 'hub' ? 'page' : null" (click)="showView('hub')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11"></path><path d="M9 20v-6h6v6"></path></svg>Institute</button>
+          <button class="nav-link journal-tab journal-tab-institute" type="button" [class.is-active]="activeView() === 'hub' && shownHubPage() === 1" [attr.aria-current]="activeView() === 'hub' && shownHubPage() === 1 ? 'page' : null" (click)="showInstitute()"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11"></path><path d="M9 20v-6h6v6"></path></svg>Institute</button>
           <button class="nav-link journal-tab journal-tab-world" type="button" [class.is-active]="activeView() === 'map' || activeView() === 'plan'" [attr.aria-current]="activeView() === 'map' || activeView() === 'plan' ? 'page' : null" (click)="showView('map')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"></path></svg>World map</button>
           <button class="nav-link journal-tab journal-tab-archive" type="button" [class.is-active]="activeView() === 'catalogue'" [attr.aria-current]="activeView() === 'catalogue' ? 'page' : null" (click)="showView('catalogue')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"></path><path d="M4 10h16M8 6v4"></path></svg>Archive</button>
           <button class="nav-link journal-tab journal-tab-notes" type="button" [class.is-active]="fieldNotesCurrent()" [attr.aria-current]="fieldNotesCurrent() ? 'page' : null" (click)="showFieldNotes()"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"></path><path d="M15 3v5h5M9 13h6M9 17h4"></path></svg>Field notes</button>
@@ -124,7 +127,7 @@
               <div>
                 <span class="kicker">Field notes to research papers</span>
                 <h2 id="paper-section-title" tabindex="-1">Write a paper</h2>
-                <p>Select new findings from {{ formatCount(publishingConfig.paperSize.minimum, 'animal') }} to {{ formatCount(publishingConfig.paperSize.maximum, 'animal') }}. Careful, patient research earns support for the next expedition.</p>
+                <p>Select new findings from {{ formatCount(publishingConfig.paperSize.minimum, 'animal') }} to {{ formatCount(publishingConfig.paperSize.maximum, 'animal') }}. Careful, patient research earns support for the next expedition. {{ researchLevelGuide() }}</p>
               </div>
               <span class="pill pill-sm">{{ formatCount(selectedPaperAnimalIds().length, 'animal') }} selected</span>
             </div>
@@ -133,7 +136,7 @@
               <article class="paper-result-card" aria-live="polite">
                 <span class="kicker">Paper accepted · Day {{ result.paper.day }}</span>
                 <h3>{{ result.text }}</h3>
-                <p>Grant received: <strong>{{ result.paper.grant | currency:'EUR':'symbol':'1.0-0' }}</strong> · Reputation earned: <strong>+{{ result.paper.reputation }}</strong></p>
+                <p>Grant received: <strong>{{ money(result.paper.grant) }}</strong> · Reputation earned: <strong>+{{ result.paper.reputation }}</strong></p>
               </article>
             }
 
@@ -172,7 +175,7 @@
                   <span class="kicker">Before you publish</span>
                   <h3>Research grant preview</h3>
                   @if (paperRewardPreview(); as preview) {
-                    <div class="paper-preview-total"><span>Grant</span><strong>{{ preview.grant | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+                    <div class="paper-preview-total"><span>Grant</span><strong>{{ money(preview.grant) }}</strong></div>
                     <div class="paper-preview-total"><span>Reputation</span><strong>+{{ preview.reputation }}</strong></div>
                     <small>Includes rarity and current reputation bonuses. Grant uses your reputation before this paper.</small>
                   } @else {
@@ -266,7 +269,7 @@
           ></app-packing-preset-picker>
         }
         @if (nextStep(); as step) {
-          <app-next-step-bar variant="sticky" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+          <app-next-step-bar variant="sticky" [step]="step" [compact]="hintsCompact()" [showAction]="step.id !== 'N2'" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
         }
       </section>
     } @else if (activeView() === 'journey') {
@@ -280,9 +283,10 @@
             </div>
           </div>
           <div class="journey-resources" aria-label="Remaining resources">
-            <app-resource-tab icon="#icon-food" label="Food" [value]="formatCount(trip.food, 'food ration')"></app-resource-tab>
-            <app-resource-tab icon="#icon-energy" label="Energy" [value]="formatCount(trip.energy, 'energy point', 'energy points')"></app-resource-tab>
-            <app-resource-tab icon="#icon-battery" label="Batteries" [value]="formatCount(trip.batteries, 'battery', 'batteries')"></app-resource-tab>
+            <app-resource-tab icon="#icon-food" label="Food" [value]="'' + trip.food"></app-resource-tab>
+            <app-resource-tab icon="#icon-energy" label="Energy" [value]="'' + trip.energy"></app-resource-tab>
+            <app-resource-tab icon="#icon-battery" label="Batteries" [value]="'' + trip.batteries"></app-resource-tab>
+            <app-resource-tab icon="#icon-budget" label="Funds" [value]="budgetLabel()"></app-resource-tab>
           </div>
           @if (currentLeg(); as leg) {
             <div class="route-card">
@@ -302,14 +306,14 @@
         </section>
         <section class="journal-page journal-page-right">
           @if (nextStep(); as step) {
-            <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+            <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" [showAction]="false" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
           }
           @if (currentJourneyEvent(); as event) {
             <article class="journey-event-card">
               <span class="kicker">A moment on the way</span>
               <h2>{{ event.title }}</h2>
               <p>{{ event.description }}</p>
-              <div class="event-choices">@for (choice of event.choices; track choice.label; let index = $index) { <button class="btn btn-secondary" (click)="chooseJourneyEvent(index)">{{ choice.label }}</button> }</div>
+              <div class="event-choices">@for (choice of event.choices; track choice.label; let index = $index) { <button class="btn btn-secondary" (click)="chooseJourneyEvent(index)"><span>{{ choice.label }}</span><small>{{ journeyChoiceCost(choice.effect) }}</small></button> }</div>
             </article>
           } @else if (trip.selectedEventEffect) {
             <article class="event-result-card"><span class="kicker">Decision made</span><h2>Effects</h2><app-handwritten-note [text]="eventEffectLabel()"></app-handwritten-note></article>
@@ -329,15 +333,17 @@
                   <span class="kicker">Trail notes</span>
                   <h1 id="expedition-title" tabindex="-1">{{ tripDestination()?.name }}</h1>
                   <p class="page-subtitle">{{ fieldPhaseLabel() }} · {{ formatCount(expedition.hoursRemaining, 'field hour') }} left · Day {{ save().day }}</p>
+                  <p class="page-subtitle field-hours-note">{{ fieldHoursNote() }}</p>
                 </div>
                 <app-ink-stamp title="Field day" [detail]="tripDestination()?.name ?? ''" ink="red" shape="round"></app-ink-stamp>
               </div>
               <svg class="trail-compass" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"></circle><path d="M24 6v8M24 34v8M6 24h8M34 24h8"></path><path d="M24 12l5 12-5 3-5-3 5-12Z"></path></svg>
               <div class="trail-resource-tabs" aria-label="Field-day resources">
-                <app-resource-tab icon="#icon-time-sun" label="Daylight" [value]="formatCount(daylightHoursLeft(expedition), 'hour')"></app-resource-tab>
-                <app-resource-tab icon="#icon-energy" label="Energy" [value]="formatCount(expedition.energy, 'energy point', 'energy points')"></app-resource-tab>
-                <app-resource-tab icon="#icon-food" label="Food" [value]="formatCount(trip.food, 'food ration')"></app-resource-tab>
-                <app-resource-tab icon="#icon-battery" label="Batteries" [value]="formatCount(expedition.batteries, 'battery', 'batteries')"></app-resource-tab>
+                <app-resource-tab icon="#icon-time-sun" label="Daylight" [value]="daylightHoursLeft(expedition) + ' h'"></app-resource-tab>
+                <app-resource-tab icon="#icon-energy" label="Energy" [value]="'' + expedition.energy"></app-resource-tab>
+                <app-resource-tab icon="#icon-food" label="Food" [value]="'' + trip.food"></app-resource-tab>
+                <app-resource-tab icon="#icon-battery" label="Batteries" [value]="'' + expedition.batteries"></app-resource-tab>
+                <app-resource-tab icon="#icon-budget" label="Funds" [value]="budgetLabel()"></app-resource-tab>
               </div>
               <section id="trail-map-panel" class="trail-map-panel" aria-label="Expedition route map" tabindex="-1">
                 <div class="trail-map-toolbar">
@@ -373,7 +379,7 @@
                 }
                 @if (trailMapLayout(); as mapLayout) {
                   <div class="trail-map-scroll">
-                    <svg class="trail-map-svg" [attr.viewBox]="'0 0 420 ' + mapLayout.height" [style.height.px]="mapLayout.height" role="group" aria-labelledby="trail-map-title">
+                    <svg class="trail-map-svg" width="420" [attr.height]="mapLayout.height" [attr.viewBox]="'0 0 420 ' + mapLayout.height" role="group" aria-labelledby="trail-map-title">
                       <title id="trail-map-title">Expedition route from camp to the trailhead</title>
                       <g class="trail-terrain" aria-hidden="true">
                         <rect class="trail-ground" x="12" y="12" width="396" [attr.height]="mapLayout.height - 24" rx="18"></rect>
@@ -447,15 +453,15 @@
                 <article class="field-event-card encounter-card">
                   <div class="encounter-photo">
                     <app-taped-photo [src]="animal.thumbnailUrl ?? ''" [alt]="animal.commonName" [caption]="encounterCaption()" tilt="left"></app-taped-photo>
+                  </div>
+                  <div class="encounter-body">
+                    <span class="kicker">Animal encounter · {{ phaseLabel(currentFieldDayPart()) }}</span>
+                    <h2>{{ animal.commonName }}</h2>
                     <div class="encounter-stamps">
                       @if (animal.dangerLevel === 'Venomous') { <app-ink-stamp title="Venomous" ink="red" shape="rect"></app-ink-stamp> }
                       @if (animal.dangerLevel === 'Dangerous') { <app-ink-stamp title="Dangerous" ink="red" shape="rect"></app-ink-stamp> }
                       @if (encounterResearchLabel(animal); as level) { <app-ink-stamp [title]="level" ink="navy" shape="rect"></app-ink-stamp> }
                     </div>
-                  </div>
-                  <div class="encounter-body">
-                    <span class="kicker">Animal encounter · {{ phaseLabel(currentFieldDayPart()) }}</span>
-                    <h2>{{ animal.commonName }}</h2>
                     @if (animal.scientificName) { <p class="scientific-name"><i>{{ animal.scientificName }}</i></p> }
                     <p class="encounter-scene">{{ animalHint(animal) }}</p>
                     @if (encounterAnnotations(animal).length > 0) {
@@ -469,7 +475,6 @@
                         <button class="field-choice-card" [class.is-selected]="selectedEncounterChoice() === choice.id" [disabled]="!choice.enabled" [attr.aria-pressed]="selectedEncounterChoice() === choice.id" [attr.aria-describedby]="'encounter-cost-' + choice.id" (click)="selectEncounterChoice(choice.id)">
                           <span class="choice-icon-box"><svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="encounterIconId(choice.id)"></use></svg></span>
                           <span class="choice-copy"><strong>{{ choice.label }}</strong><small>{{ choice.reason ?? encounterChoiceDescription(choice.id) }}</small></span>
-                          @if (!choice.enabled && choice.reason) { <span class="choice-reason-stamp" aria-hidden="true">{{ choice.reason }}</span> }
                           <small class="choice-cost" [class.is-muted]="!choice.enabled" [id]="'encounter-cost-' + choice.id" [attr.aria-label]="encounterChoiceCostAriaLabel(choice.id)">@for (costLine of encounterChoiceCostLines(choice.id); track $index) { <span>{{ costLine }}</span> }</small>
                         </button>
                       }
@@ -537,17 +542,18 @@
           <div class="section-head"><div class="section-head-copy">@if (trip.expedition) { <span class="kicker">Base camp · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">Back at base camp in {{ tripDestination()?.name }}.</p> } @else { <span class="kicker">Arrival · Day {{ save().day }}</span><h1>Base camp</h1><p class="page-subtitle">You have arrived in {{ tripDestination()?.name }}.</p> }</div><span class="pill pill-sm">Field site</span></div>
           <article class="basecamp-card"><span class="kicker">Field briefing</span><h2>{{ tripDestination()?.name }}</h2><p>{{ formatCount(tripAnimalCount(), 'matching animal', 'matching animals') }} live in this destination’s records.</p></article>
           <div class="trail-resource-tabs" aria-label="Remaining resources">
-            <app-resource-tab icon="#icon-food" label="Food" [value]="formatCount(trip.food, 'food ration')"></app-resource-tab>
-            <app-resource-tab icon="#icon-energy" label="Energy" [value]="formatCount(trip.energy, 'energy point', 'energy points')"></app-resource-tab>
-            <app-resource-tab icon="#icon-battery" label="Batteries" [value]="formatCount(trip.batteries, 'battery', 'batteries')"></app-resource-tab>
+            <app-resource-tab icon="#icon-food" label="Food" [value]="'' + trip.food"></app-resource-tab>
+            <app-resource-tab icon="#icon-energy" label="Energy" [value]="'' + trip.energy"></app-resource-tab>
+            <app-resource-tab icon="#icon-battery" label="Batteries" [value]="'' + trip.batteries"></app-resource-tab>
+            <app-resource-tab icon="#icon-budget" label="Funds" [value]="budgetLabel()"></app-resource-tab>
           </div>
           <article class="basecamp-card"><span class="kicker">Your backpack</span><h2>Field gear</h2><div class="packed-gear-list">@for (name of packedGearNames(); track name) { <span class="pill pill-sm">{{ name }}</span> } @empty { <p>No gear packed.</p> }</div><p>Institute gear remains yours when you return.</p></article>
         </section>
         <section class="journal-page journal-page-right">
           @if (nextStep(); as step) {
-            <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
+            <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" [showAction]="false" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
           }
-          <div class="basecamp-actions"><div class="start-field-day"><button id="start-field-day-button" class="btn" [class.btn-primary]="trip.food >= fieldDayFoodCost" [class.btn-secondary]="trip.food < fieldDayFoodCost" [class.stamp-button]="trip.food >= fieldDayFoodCost" [disabled]="trip.food < fieldDayFoodCost" (click)="startFieldDay()">Start expedition · use {{ formatCount(fieldDayFoodCost, 'food ration') }}</button>@if (trip.food < fieldDayFoodCost) { <small class="choice-disabled-reason">No food left. Pack more rations before another field day.</small> }</div><button id="return-to-vienna-button" class="btn" [class.btn-primary]="trip.food < fieldDayFoodCost" [class.btn-secondary]="trip.food >= fieldDayFoodCost" [class.stamp-button]="trip.food < fieldDayFoodCost" (click)="returnToVienna()">Return to Vienna · {{ tripDestination()?.returnCost | currency:'EUR':'symbol':'1.0-0' }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button></div>
+          <div class="basecamp-actions"><div class="start-field-day"><button id="start-field-day-button" class="btn" [class.btn-primary]="trip.food >= fieldDayFoodCost" [class.btn-secondary]="trip.food < fieldDayFoodCost" [class.stamp-button]="trip.food >= fieldDayFoodCost" [disabled]="trip.food < fieldDayFoodCost" (click)="startFieldDay()">Start field day · use {{ formatCount(fieldDayFoodCost, 'food ration') }}</button>@if (trip.food < fieldDayFoodCost) { <small class="choice-disabled-reason">No food left. Pack more rations before another field day.</small> }</div><button id="return-to-vienna-button" class="btn" [class.btn-primary]="trip.food < fieldDayFoodCost" [class.btn-secondary]="trip.food >= fieldDayFoodCost" [class.stamp-button]="trip.food < fieldDayFoodCost" (click)="returnToVienna()">Return to Vienna · {{ money(tripDestination()?.returnCost ?? 0) }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button></div>
         </section>
       }
     } @else {
@@ -560,7 +566,7 @@
           <div class="section-head-copy">
             <span class="kicker">Your institute archive</span>
             <h1>Animal catalogue</h1>
-            <p class="page-subtitle">A record of careful study, built from your field notes and published research.</p>
+            <p class="page-subtitle">A record of careful study, built from your field notes and published research. {{ researchLevelGuide() }}</p>
           </div>
           <span class="pill pill-sm archive-count">{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</span>
         </div>
@@ -570,7 +576,7 @@
           <article class="catalogue-summary-card"><span class="kicker">Studied</span><strong>{{ formatCount(catalogueLevelCounts().studied, 'animal') }}</strong></article>
           <article class="catalogue-summary-card"><span class="kicker">Fully documented</span><strong>{{ formatCount(catalogueLevelCounts().documented, 'animal') }}</strong></article>
           <article class="catalogue-summary-card"><span class="kicker">Papers published</span><strong>{{ formatCount(save().papers.length, 'paper') }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Grants earned</span><strong>{{ save().grantsEarned | currency:'EUR':'symbol':'1.0-0' }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Grants earned</span><strong>{{ money(save().grantsEarned) }}</strong></article>
           <article class="catalogue-summary-card"><span class="kicker">Reputation</span><strong>{{ formatCount(save().reputation, 'reputation point', 'reputation points') }}</strong></article>
         </div>
 

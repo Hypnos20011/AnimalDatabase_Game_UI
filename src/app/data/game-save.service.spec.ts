@@ -229,8 +229,8 @@ describe('game save persistence', () => {
 
     expect(migrated.schemaVersion).toBe(5);
     expect(migrated.journey?.expedition?.visitedNodeIds).toEqual([expedition.trail.startNode.id, currentNode.id]);
-    expect(migrated.journey?.expedition?.choicesMade).toEqual(['Yoink it']);
-    expect(migrated.fieldNotes['33']?.methods).toEqual(['Yoink it']);
+    expect(migrated.journey?.expedition?.choicesMade).toEqual(['Handle with care']);
+    expect(migrated.fieldNotes['33']?.methods).toEqual(['Handle with care']);
     expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(5);
   });
 

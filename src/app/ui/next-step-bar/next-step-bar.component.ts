@@ -16,6 +16,7 @@ export class NextStepBarComponent {
   @Input({ required: true }) step!: NextStep;
   @Input() compact = false;
   @Input() variant: 'sticky' | 'ribbon' = 'ribbon';
+  @Input() showAction = true;
   @Output() stepAction = new EventEmitter<NextStepTarget>();
 
   protected get actionIsPrimary(): boolean {

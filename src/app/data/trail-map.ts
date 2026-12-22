@@ -25,7 +25,7 @@ export interface TrailMapLayout {
 }
 
 function nodeX(index: number, rowSize: number): number {
-  return rowSize === 1 ? 210 : 60 + (index * 300) / (rowSize - 1);
+  return rowSize === 1 ? 210 : 84 + (index * 252) / (rowSize - 1);
 }
 
 function labelLines(label: string): string[] {

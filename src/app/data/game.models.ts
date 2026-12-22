@@ -96,6 +96,7 @@ export interface JourneyState {
   legs: JourneyLeg[];
   currentLegIndex: number;
   pendingEventId: string | null;
+  lastEventId?: string | null;
   randomState: number;
   food: number;
   energy: number;

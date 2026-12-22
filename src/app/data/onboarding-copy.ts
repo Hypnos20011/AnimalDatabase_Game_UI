@@ -24,7 +24,7 @@ export const TRIP_CLOSE = 'Close';
 export const OBSERVE_AGAIN = 'Observe again to learn more';
 
 export function introFinalCard(destinationName: string): string {
-  return `The bar at the top always shows your next step. Start with the ${destinationName}.`;
+  return `The next step is always shown on the page. Start with the ${destinationName}.`;
 }
 
 export function researchLevelWords(level: ResearchLevel): string {

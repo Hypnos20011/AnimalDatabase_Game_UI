@@ -76,13 +76,21 @@ function randomIndex(seed: number, length: number): { index: number; state: numb
   return { index: Math.floor(random * length), state };
 }
 
-function eventForLeg(destination: Destination, leg: JourneyLeg, seed: number, events: JourneyEvent[]): { id: string; state: number } {
+function eventForLeg(
+  destination: Destination,
+  leg: JourneyLeg,
+  seed: number,
+  events: JourneyEvent[],
+  previousEventId: string | null = null,
+): { id: string; state: number } {
   const legTransportTypes = new Set(leg.transportType.split('+').map((type) => type.trim()));
   const eligible = events.filter((event) =>
     (!event.destinationIds || event.destinationIds.includes(destination.id))
     && (!event.transportTypes || event.transportTypes.some((type) => legTransportTypes.has(type))),
   );
-  const choices = eligible.length > 0 ? eligible : events;
+  const pool = eligible.length > 0 ? eligible : events;
+  const withoutRepeat = previousEventId ? pool.filter((event) => event.id !== previousEventId) : pool;
+  const choices = withoutRepeat.length > 0 ? withoutRepeat : pool;
   const selection = randomIndex(seed, choices.length);
   return { id: choices[selection.index].id, state: selection.state };
 }
@@ -144,6 +152,7 @@ export function createOutboundJourney(
     batteries: Math.max(0, batteries),
     gearIds: [...gearIds],
     selectedEventEffect: null,
+    lastEventId: null,
     expedition: null,
   };
 }
@@ -163,6 +172,7 @@ export function applyJourneyChoice(
     journey: {
       ...journey,
       pendingEventId: null,
+      lastEventId: event.id,
       food: Math.max(0, journey.food + (effect.food ?? 0)),
       energy: Math.max(0, journey.energy + (effect.energy ?? 0)),
       batteries: Math.max(0, journey.batteries + (effect.batteries ?? 0)),
@@ -191,7 +201,7 @@ export function continueJourney(
     return { journey: { ...journey, stage, food: Math.max(0, journey.food - 1), selectedEventEffect: null }, daysAdvanced };
   }
   const nextLeg = journey.legs[nextIndex];
-  const event = eventForLeg(destination, nextLeg, journey.randomState, events);
+  const event = eventForLeg(destination, nextLeg, journey.randomState, events, journey.lastEventId ?? null);
   return {
     journey: {
       ...journey,
@@ -220,6 +230,7 @@ export function createReturnJourney(
     legs,
     currentLegIndex: 0,
     ...withFirstEvent(destination, legs, journey.randomState, events),
+    lastEventId: null,
     selectedEventEffect: null,
   };
 }

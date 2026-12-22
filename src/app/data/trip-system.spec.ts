@@ -185,6 +185,39 @@ describe('journey system', () => {
     )).toBe(true);
   });
 
+  it('keeps lost luggage on flights and avoids repeating the previous journey event', () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const trainEvents = new Set<string>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      let journey = createOutboundJourney(highlands, [], 5, 2, seed, JOURNEY_EVENTS);
+      while (journey.stage === 'outbound') {
+        const leg = journey.legs[journey.currentLegIndex];
+        if (leg.transportType === 'train' && journey.pendingEventId) trainEvents.add(journey.pendingEventId);
+        const event = JOURNEY_EVENTS.find((item) => item.id === journey.pendingEventId)!;
+        journey = applyJourneyChoice(journey, event, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+        journey = continueJourney(journey, highlands, JOURNEY_EVENTS).journey;
+      }
+    }
+    expect(trainEvents.has('lost-luggage')).toBe(false);
+
+    const first: JourneyEvent = { id: 'first', title: 'First', description: 'First event.', choices: [{ label: 'Continue', effect: {} }] };
+    const second: JourneyEvent = { id: 'second', title: 'Second', description: 'Second event.', choices: [{ label: 'Continue', effect: {} }] };
+    let journey = createOutboundJourney(highlands, [], 5, 2, 3, [first, second]);
+    const seen: string[] = [];
+    while (journey.stage === 'outbound' && journey.pendingEventId) {
+      seen.push(journey.pendingEventId);
+      const event = [first, second].find((item) => item.id === journey.pendingEventId)!;
+      journey = applyJourneyChoice(journey, event, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+      if (journey.currentLegIndex < journey.legs.length - 1) {
+        journey = continueJourney(journey, highlands, [first, second]).journey;
+      } else {
+        break;
+      }
+    }
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen.every((id, index) => index === 0 || id !== seen[index - 1])).toBe(true);
+  });
+
   it('keeps every journey reputation award explicit and limited to configured event choices', () => {
     const reputationChoices = JOURNEY_EVENTS.flatMap((event) => event.choices
       .filter((choice) => choice.effect.reputation !== undefined)

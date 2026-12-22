@@ -27,16 +27,36 @@ export class PackingPresetPickerComponent {
   protected readonly presets = PACKING_PRESETS;
 
   protected get gearChoices(): GearItem[] {
-    const gearIds = this.destination.id === 'great-barrier-reef'
-      ? ['snorkel', 'binoculars', 'headlamp']
-      : ['binoculars', 'field-guide', 'headlamp'];
-    return gearIds.map((id) => GEAR.find((item) => item.id === id)!).filter(Boolean);
+    const waterSite = this.destination.habitatTypes.some((habitat) => habitat === 'ocean' || habitat === 'freshwater' || habitat === 'deep sea');
+    return [...GEAR].sort((left, right) => {
+      if (!waterSite) return 0;
+      if (left.id === 'snorkel') return -1;
+      if (right.id === 'snorkel') return 1;
+      return 0;
+    });
   }
 
   protected get extrasTip(): string {
-    return this.destination.id === 'great-barrier-reef'
-      ? 'Snorkel: enable encounters with water-only animals.'
-      : 'Binoculars: observe wildlife from a respectful distance.';
+    return this.destination.habitatTypes.some((habitat) => habitat === 'ocean' || habitat === 'freshwater' || habitat === 'deep sea')
+      ? 'Snorkel: enable encounters with water-only animals. Pack up to four extras.'
+      : 'Each extra lists what it helps with. Pack up to four extras.';
+  }
+
+  protected gearEffect(item: GearItem): string {
+    switch (item.id) {
+      case 'headlamp': return 'Keeps the trail open after dark.';
+      case 'snorkel': return 'Lets you meet animals that stay underwater.';
+      case 'macro-lens': return 'Helps with very small animals.';
+      case 'rain-gear': return 'Softens wet weather on the trail.';
+      case 'first-aid-kit': return 'Eases the setback from a sting.';
+      case 'binoculars': return 'Observe wildlife from a respectful distance.';
+      case 'field-guide': return 'Adds detail when you identify a species.';
+      default: return item.description;
+    }
+  }
+
+  protected extraDisabled(item: GearItem): boolean {
+    return this.disabled || (!this.isSelected(item) && this.selectedGearIds.length >= 4);
   }
 
   protected get travelDays(): number {
@@ -100,7 +120,7 @@ export class PackingPresetPickerComponent {
   }
 
   protected remainingAfterTrip(): number {
-    return this.budget - (this.totalPrice() ?? 0);
+    return this.budget - (this.totalPrice() ?? 0) - this.destination.returnCost;
   }
 
   protected canDepart(): boolean {
@@ -115,7 +135,7 @@ export class PackingPresetPickerComponent {
   }
 
   protected fundsLabel(): string {
-    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(this.budget);
+    return `EUR ${this.budget}`;
   }
 
   protected gearIcon(id: string): string {
