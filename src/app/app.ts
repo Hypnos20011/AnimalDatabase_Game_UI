@@ -621,6 +621,10 @@ export class App {
     const status = this.currentFieldDay()?.status;
     this.activeView.set(status === 'active' ? 'expedition' : status === 'summary' ? 'field-summary' : 'basecamp');
     this.scrollJournalToTop();
+    if (status === 'active') {
+      this.scrollCurrentTrailNodeIntoView();
+      this.scrollToFieldEventOnMobile();
+    }
   }
 
   protected showFieldNotes(): void {
@@ -1254,6 +1258,7 @@ export class App {
       const nodeBox = node.getBoundingClientRect();
       const scrollBox = scroller.getBoundingClientRect();
       scroller.scrollTop += nodeBox.top - scrollBox.top - (scrollBox.height / 2) + (nodeBox.height / 2);
+      if (this.fieldEventNeedsMobileScroll()) return;
       const page = scroller.closest('.journal-page');
       const visibleNode = node.getBoundingClientRect();
       if (page instanceof HTMLElement && page.scrollHeight > page.clientHeight + 4) {
@@ -1270,9 +1275,18 @@ export class App {
     window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
   }
 
+  private fieldEventNeedsMobileScroll(): boolean {
+    const expedition = this.currentFieldDay();
+    return typeof window !== 'undefined'
+      && window.innerWidth <= 600
+      && Boolean(expedition && (expedition.pendingEncounter || expedition.pendingWeather));
+  }
+
   private scrollToFieldEventOnMobile(): void {
-    if (typeof window === 'undefined' || window.innerWidth > 600) return;
-    window.setTimeout(() => document.getElementById('field-event-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    if (!this.fieldEventNeedsMobileScroll()) return;
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      document.getElementById('field-event-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
   }
 
   protected resetGame(): void {

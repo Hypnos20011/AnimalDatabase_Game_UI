@@ -3271,6 +3271,10 @@ app-root .handwritten-choices {
   app-root .catalogue-summary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  app-root .catalogue-filters .catalogue-search {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 1024px) {
