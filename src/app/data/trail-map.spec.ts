@@ -21,6 +21,7 @@ describe('trail map layout', () => {
     expect(layout.nodes.find(({ node }) => node.id === expedition.trail.startNode.id)?.y)
       .toBeGreaterThan(layout.nodes.find(({ node }) => node.id === expedition.trail.backToCamp.id)!.y);
     expect(layout.edges.every(({ path }) => path.startsWith('M ') && path.includes(' C '))).toBe(true);
+    expect(layout.nodes.every(({ x }) => x >= 84 && x <= 336)).toBe(true);
   });
 
   it('marks walked, current, reachable, future, and unreachable states from the selected route', () => {

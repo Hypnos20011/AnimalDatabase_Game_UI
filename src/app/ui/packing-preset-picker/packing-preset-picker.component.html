@@ -45,7 +45,7 @@
   <section class="packing-extras" aria-labelledby="packing-extras-title">
     <div class="packing-extras-heading">
       <h3 id="packing-extras-title">Extras · optional gear</h3>
-      <p>Gear is optional. It stays at the institute after the trip.</p>
+      <p>Optional gear is bought once and stays available for later trips.</p>
       <p>{{ extrasTip }}</p>
     </div>
     <div class="packing-extra-options">
@@ -55,12 +55,12 @@
           [class.is-selected]="isSelected(item)"
           [attr.aria-pressed]="isSelected(item)"
           [attr.aria-label]="formatExtraLabel(item)"
-          [disabled]="disabled"
+          [disabled]="extraDisabled(item)"
           type="button"
           (click)="extraToggled.emit(item.id)"
         >
           <svg class="packing-extra-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="gearIcon(item.id)"></use></svg>
-          <span><strong>{{ item.name }}</strong><small>{{ isOwned(item) ? 'Owned' : item.description }}</small></span>
+          <span><strong>{{ item.name }}</strong><small>{{ isOwned(item) ? 'Owned, ready to pack' : gearEffect(item) }}</small>@if (isOwned(item)) { <small>{{ gearEffect(item) }}</small> }</span>
           <span class="packing-extra-price">EUR {{ extraPrice(item) }}</span>
         </button>
       }
@@ -81,13 +81,13 @@
           }
         </ul>
       </details>
-      <p class="packing-small-print">small print</p>
+      <p class="packing-small-print">You can pack up to four extras. The return fare is charged when you leave.</p>
     </div>
 
     <section class="packing-total" aria-live="polite" aria-label="Trip total">
       <div class="packing-total-title"><span>Total</span><strong>{{ totalLabel() }}</strong></div>
       <strong class="packing-total-price">EUR {{ totalPrice() }}</strong>
-      <p>EUR {{ remainingAfterTrip() }} left afterwards</p>
+      <p>EUR {{ remainingAfterTrip() }} left after the return fare</p>
       <p class="packing-return-cost">Return to Vienna: EUR {{ destination.returnCost }}, paid when you return.</p>
     </section>
   }

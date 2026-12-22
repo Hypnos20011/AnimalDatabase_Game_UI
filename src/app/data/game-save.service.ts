@@ -211,7 +211,8 @@ const isGameSave = (value: unknown, allowMissingVisitedNodeIds = false): value i
     && isValidResource(save['grantsEarned']) && Number.isSafeInteger(save['grantsEarned']);
 };
 
-const canonicalMethod = (method: string): string => method === 'Gently yoink' ? 'Yoink it' : method;
+const canonicalMethod = (method: string): string =>
+  method === 'Gently yoink' || method === 'Yoink it' ? 'Handle with care' : method;
 
 const trailPathToNode = (trail: ExpeditionTrail, destinationId: string): string[] => {
   const nodes = [trail.startNode, ...trail.rows.flat(), trail.backToCamp];
@@ -249,9 +250,10 @@ const upgradeJourney = (journey: JourneyState | null): JourneyState | null => {
 };
 
 const normalizeSavedMethodLabels = (save: GameSave): GameSave => {
-  const hasLegacyLabel = Object.values(save.fieldNotes).some((note) => note.methods.includes('Gently yoink'))
-    || save.journey?.expedition?.choicesMade.includes('Gently yoink') === true
-    || save.journey?.expedition?.summary?.choicesMade.includes('Gently yoink') === true;
+  const legacyLabels = new Set(['Gently yoink', 'Yoink it']);
+  const hasLegacyLabel = Object.values(save.fieldNotes).some((note) => note.methods.some((method) => legacyLabels.has(method)))
+    || save.journey?.expedition?.choicesMade.some((choice) => legacyLabels.has(choice)) === true
+    || save.journey?.expedition?.summary?.choicesMade.some((choice) => legacyLabels.has(choice)) === true;
   if (!hasLegacyLabel) return save;
   return {
     ...save,

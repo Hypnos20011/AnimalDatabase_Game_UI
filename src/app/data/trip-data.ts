@@ -24,7 +24,7 @@ export const JOURNEY_EVENTS: JourneyEvent[] = [
     ],
   },
   {
-    id: 'lost-luggage', title: 'A bag takes a detour', description: 'Your checked bag is not on the carousel yet.',
+    id: 'lost-luggage', title: 'A bag takes a detour', description: 'Your checked bag is not on the carousel yet.', transportTypes: ['flight'],
     choices: [
       { label: 'Ask the desk to forward it', effect: { money: -20 } },
       { label: 'Continue with your backpack', effect: { reputation: 1 } },

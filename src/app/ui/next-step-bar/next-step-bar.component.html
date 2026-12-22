@@ -16,7 +16,7 @@
         <p>{{ step.text }}</p>
       }
     </div>
-    @if (step.actionLabel && step.target) {
+    @if (showAction && step.actionLabel && step.target) {
       <button
         id="next-step-bar-action"
         appStampButton

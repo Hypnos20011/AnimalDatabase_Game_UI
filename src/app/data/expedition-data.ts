@@ -204,7 +204,7 @@ export const EXPEDITION_CONFIG = {
       approach: 'Approach slowly',
       photo: 'Distant photo',
       wait: 'Wait and observe',
-      handle: 'Yoink it',
+      handle: 'Handle with care',
       leave: 'Leave it be',
     },
   },
@@ -300,6 +300,7 @@ export const EXPEDITION_CONFIG = {
         mishaps: {
           slip: 'You slip on the uneven path and take a moment to recover.',
           sting: 'A small sting interrupts your notes, but your first-aid kit softens the setback.',
+          stingWithoutKit: 'A small sting interrupts your notes and slows the rest of the walk.',
         },
       },
     },

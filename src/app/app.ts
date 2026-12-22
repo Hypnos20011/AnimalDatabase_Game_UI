@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AnimalApiService } from './data/animal-api.service';
 import { animalsForDestination, DESTINATIONS } from './data/game-data';
@@ -117,7 +116,7 @@ const destinationPhotoHabitats: Record<string, string> = {
 };
 
 @Component({
-  imports: [CurrencyPipe, ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, PageTurnerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
+  imports: [ExpeditionCardGridComponent, HandwrittenNoteComponent, IndexCardComponent, InkStampComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, PageTurnerComponent, ResearchHintComponent, ResourceTabComponent, SectionLabelComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
@@ -145,9 +144,7 @@ export class App {
   protected readonly isLoadingAnimals = this.animalApi.loading;
   protected readonly animalsUnavailable = this.animalApi.failed;
   protected readonly dayLabel = computed(() => `Day ${this.save().day}`);
-  protected readonly budgetLabel = computed(() =>
-    new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(this.save().budget),
-  );
+  protected readonly budgetLabel = computed(() => this.money(this.save().budget));
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
   protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
@@ -258,7 +255,7 @@ export class App {
     const start = (this.shownExpeditionPage() - 1) * this.expeditionPageSize;
     return this.orderedExpeditionCards().slice(start, start + this.expeditionPageSize);
   });
-  protected readonly hubPageCount = computed(() => this.canWritePaper() && this.hasAnyFieldNotes() ? 2 : 1);
+  protected readonly hubPageCount = computed(() => this.canWritePaper() ? 2 : 1);
   protected readonly shownHubPage = computed(() => Math.min(Math.max(this.hubPage(), 1), this.hubPageCount()));
   protected readonly paperPageCount = computed(() => Math.max(1, Math.ceil(this.paperCandidates().length / this.paperPageSize)));
   protected readonly shownPaperPage = computed(() => Math.min(Math.max(this.paperPage(), 1), this.paperPageCount()));
@@ -277,7 +274,8 @@ export class App {
   protected readonly viennaTop = 23.22;
   protected readonly fieldNotesCurrent = computed(() => {
     const view = this.activeView();
-    return view === 'basecamp' || view === 'expedition' || view === 'field-summary' || view === 'journey';
+    return view === 'basecamp' || view === 'expedition' || view === 'field-summary' || view === 'journey'
+      || (view === 'hub' && this.shownHubPage() === 2);
   });
   protected readonly journalPlace = computed(() => {
     const trip = this.currentTrip();
@@ -511,9 +509,17 @@ export class App {
       if (journey.expedition?.status === 'active' && !this.uiPrefs.prefs().firstFieldDayDone) {
         this.showTrailLegend.set(true);
       }
+      if (journey.expedition?.status === 'active') {
+        this.scrollCurrentTrailNodeIntoView();
+      }
     } else if (!this.uiPrefs.prefs().onboardingDone) {
       this.showIntro.set(true);
     }
+  }
+
+  protected showInstitute(): void {
+    this.hubPage.set(1);
+    this.showView('hub');
   }
 
   protected showView(view: 'hub' | 'map' | 'catalogue'): void {
@@ -525,6 +531,7 @@ export class App {
       this.revealExpedition(destinationId);
     }
     this.activeView.set(view);
+    this.scrollJournalToTop();
   }
 
   protected setExpeditionPage(page: number): void {
@@ -613,6 +620,11 @@ export class App {
   protected showCurrentField(): void {
     const status = this.currentFieldDay()?.status;
     this.activeView.set(status === 'active' ? 'expedition' : status === 'summary' ? 'field-summary' : 'basecamp');
+    this.scrollJournalToTop();
+    if (status === 'active') {
+      this.scrollCurrentTrailNodeIntoView();
+      this.scrollToFieldEventOnMobile();
+    }
   }
 
   protected showFieldNotes(): void {
@@ -639,7 +651,19 @@ export class App {
   }
 
   protected money(amount: number): string {
-    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
+    return `EUR ${amount}`;
+  }
+
+  protected journeyChoiceCost(effect: EventEffect): string {
+    return effectSummary(effect);
+  }
+
+  protected fieldHoursNote(): string {
+    return 'A field day lasts 12 field hours. Without a headlamp, work ends after 10 hours of daylight.';
+  }
+
+  protected researchLevelGuide(): string {
+    return 'Sighted starts at 1 research point. Studied starts at 4. Fully documented starts at 8.';
   }
 
   protected paperStampDetail(text: string, grant: number): string {
@@ -659,8 +683,11 @@ export class App {
     const seed = seedFromString(`${journey.randomState}:${this.save().day}:${journey.destinationId}`);
     const fieldDay = createFieldDay(journey, this.save().day, seed, this.tripDestination()?.habitatTypes ?? []);
     this.gameSave.update((save) => ({ ...save, journey: fieldDay }));
-    this.showTrailLegend.set(!this.uiPrefs.prefs().firstFieldDayDone);
+    const wideScreen = typeof window === 'undefined' || window.innerWidth >= 1024;
+    this.showTrailLegend.set(!this.uiPrefs.prefs().firstFieldDayDone && wideScreen);
     this.activeView.set('expedition');
+    this.scrollJournalToTop();
+    this.scrollCurrentTrailNodeIntoView();
   }
 
   protected chooseTrailNode(nodeId: string): void {
@@ -1043,6 +1070,7 @@ export class App {
       shown: false,
     });
     this.activeView.set('journey');
+    this.scrollJournalToTop();
   }
 
   protected chooseJourneyEvent(choiceIndex: number): void {
@@ -1078,7 +1106,9 @@ export class App {
         this.uiPrefs.beginTrip(fallbackTripLog(this.save(), journey, endDay));
       }
       this.gameSave.update((save) => ({ ...save, day: endDay, journey: null }));
+      this.hubPage.set(1);
       this.activeView.set('hub');
+      this.scrollJournalToTop();
       return;
     }
     this.gameSave.update((save) => ({
@@ -1089,6 +1119,7 @@ export class App {
     if (result.journey.stage === 'basecamp') {
       this.activeView.set('basecamp');
     }
+    this.scrollJournalToTop();
   }
 
   protected returnToVienna(): void {
@@ -1101,6 +1132,7 @@ export class App {
         journey: createReturnJourney(journey, destination),
       }));
       this.activeView.set('journey');
+      this.scrollJournalToTop();
     }
   }
 
@@ -1198,14 +1230,63 @@ export class App {
       this.uiPrefs.markFirstFieldDayDone();
       this.activeView.set('field-summary');
     }
+    if (transition.journey.expedition?.status === 'active') {
+      this.scrollCurrentTrailNodeIntoView();
+    }
     if (transition.journey.expedition?.pendingEncounter || transition.journey.expedition?.pendingWeather) {
       this.scrollToFieldEventOnMobile();
     }
   }
 
+  private scrollJournalToTop(): void {
+    if (typeof window === 'undefined') return;
+    if (!navigator.userAgent.includes('jsdom')) {
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll('.journal-page').forEach((page) => {
+      page.scrollTop = 0;
+    });
+  }
+
+  private scrollCurrentTrailNodeIntoView(): void {
+    if (typeof document === 'undefined' || navigator.userAgent.includes('jsdom')) return;
+    const reveal = () => {
+      const nodeId = this.currentFieldDay()?.currentNodeId;
+      const node = nodeId ? document.getElementById(`trail-map-node-${nodeId}`) : null;
+      const scroller = node?.closest('.trail-map-scroll');
+      if (!node || !(scroller instanceof HTMLElement)) return;
+      const nodeBox = node.getBoundingClientRect();
+      const scrollBox = scroller.getBoundingClientRect();
+      scroller.scrollTop += nodeBox.top - scrollBox.top - (scrollBox.height / 2) + (nodeBox.height / 2);
+      if (this.fieldEventNeedsMobileScroll()) return;
+      const page = scroller.closest('.journal-page');
+      const visibleNode = node.getBoundingClientRect();
+      if (page instanceof HTMLElement && page.scrollHeight > page.clientHeight + 4) {
+        const pageBox = page.getBoundingClientRect();
+        if (visibleNode.top < pageBox.top + 8 || visibleNode.bottom > pageBox.bottom - 8) {
+          page.scrollTop += visibleNode.top - pageBox.top - (pageBox.height / 2) + (visibleNode.height / 2);
+        }
+      }
+      const placed = node.getBoundingClientRect();
+      if (placed.top < 8 || placed.bottom > window.innerHeight - 8) {
+        node.scrollIntoView({ block: 'center', inline: 'nearest' });
+      }
+    };
+    window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
+  }
+
+  private fieldEventNeedsMobileScroll(): boolean {
+    const expedition = this.currentFieldDay();
+    return typeof window !== 'undefined'
+      && window.innerWidth <= 600
+      && Boolean(expedition && (expedition.pendingEncounter || expedition.pendingWeather));
+  }
+
   private scrollToFieldEventOnMobile(): void {
-    if (typeof window === 'undefined' || window.innerWidth > 600) return;
-    window.setTimeout(() => document.getElementById('field-event-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    if (!this.fieldEventNeedsMobileScroll()) return;
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      document.getElementById('field-event-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
   }
 
   protected resetGame(): void {

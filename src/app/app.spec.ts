@@ -173,9 +173,11 @@ describe('App', () => {
     expect(compiled.querySelector('#expedition-card-great-barrier-reef img')?.getAttribute('alt')).toBe('Red-lipped batfish');
     expect(compiled.querySelectorAll('.expedition-card')).toHaveLength(4);
     expect(Array.from(compiled.querySelectorAll('.packing-extra-option strong'), (label) => label.textContent?.trim()))
-      .toEqual(['Binoculars', 'Field guide', 'Headlamp']);
+      .toEqual(['Snorkel', 'Headlamp', 'Macro lens', 'Rain gear', 'First aid kit', 'Binoculars', 'Field guide']);
     expect(compiled.querySelector('.packing-extras')?.textContent)
-      .toContain('Binoculars: observe wildlife from a respectful distance.');
+      .toContain('Snorkel: enable encounters with water-only animals. Pack up to four extras.');
+    expect(compiled.querySelector('.packing-extras')?.textContent)
+      .toContain('Observe wildlife from a respectful distance.');
   });
 
   it('keeps four expedition cards on a page, the suggested card on page 1, and the packing panel while turning', async () => {
@@ -295,8 +297,9 @@ describe('App', () => {
         'Standard2fielddaysall-inpriceEUR814',
         'Long4fielddaysall-inpriceEUR850',
       ]);
-    expect(compiled.querySelectorAll('.packing-extra-option')).toHaveLength(3);
+    expect(compiled.querySelectorAll('.packing-extra-option')).toHaveLength(7);
     expect(compiled.querySelector('.packing-extra-option[aria-label^="Add Snorkel"]')).not.toBeNull();
+    expect(compiled.querySelector('.packing-extra-option[aria-label^="Add Macro lens"]')).not.toBeNull();
     expect(compiled.querySelector('.packing-extras')?.textContent)
       .toContain('Snorkel: enable encounters with water-only animals.');
     expect(compiled.querySelector('#permit-toggle')).toBeNull();
@@ -397,7 +400,7 @@ describe('App', () => {
     expect(details.textContent).toContain('Not needed');
     expect(compiled.querySelector('.packing-total')?.textContent).toContain('Standard');
     expect(compiled.querySelector('.packing-total')?.textContent).toContain('EUR 876');
-    expect(compiled.querySelector('.packing-total')?.textContent).toContain('EUR 1524 left afterwards');
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('EUR 1254 left after the return fare');
     expect(compiled.querySelector('.packing-return-cost')?.textContent)
       .toBe('Return to Vienna: EUR 270, paid when you return.');
   });
@@ -410,7 +413,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(Array.from(compiled.querySelectorAll('.packing-extra-option'), (button) => button.getAttribute('aria-pressed')))
-      .toEqual(['false', 'false', 'false']);
+      .toEqual(['false', 'false', 'false', 'false', 'false', 'false', 'false']);
     (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
     fixture.detectChanges();
     (compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).click();
@@ -487,7 +490,7 @@ describe('App', () => {
     button?.click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.stat-card strong')?.textContent?.trim()).toBe('€600');
+    expect(compiled.querySelector('.stat-card strong')?.textContent?.trim()).toBe('EUR 600');
     expect(compiled.querySelector('.day-pill')?.textContent).toContain('Day 5');
     expect(compiled.querySelector('.base-stipend-confirmation')?.textContent)
       .toContain('Base stipend received: funds brought up to EUR 600.');
@@ -539,6 +542,14 @@ describe('App', () => {
     expect(document.activeElement).toBe(compiled.querySelector('#paper-section-title'));
   });
 
+  it('opens field notes from a fresh hub even before any notes exist', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('#paper-section-title')?.textContent).toBe('Write a paper');
+    expect(compiled.textContent).toContain('No field notes are ready for a paper.');
+  });
+
   it('uses the post-trip hub fallback and hides the empty paper workspace', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 8 }));
     const fixture = await initializeApp();
@@ -560,13 +571,14 @@ describe('App', () => {
     expect(compiled.querySelector('#start-field-day-button')?.classList.contains('btn-primary')).toBe(true);
     expect(compiled.querySelector('#return-to-vienna-button')?.classList.contains('btn-secondary')).toBe(true);
     expect(Array.from(compiled.querySelectorAll('.btn-primary'), (button) => button.textContent?.trim()))
-      .toEqual(['Start expedition · use 1 food ration']);
-    (compiled.querySelector('.next-step-bar button') as HTMLButtonElement).click();
+      .toEqual(['Start field day · use 1 food ration']);
+    expect(compiled.querySelector('.next-step-bar button')).toBeNull();
+    (compiled.querySelector('#start-field-day-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(compiled.querySelector('.expedition-page')).not.toBeNull();
   });
 
-  it('keeps Start expedition disabled and makes Return to Vienna primary when base-camp food is empty', async () => {
+  it('keeps Start field day disabled and makes Return to Vienna primary when base-camp food is empty', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey: basecampJourney(0) }));
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
@@ -1044,14 +1056,14 @@ describe('App', () => {
     expect(costFor('Wait and observe').getAttribute('aria-label')).toBe('2-3 hours · 3 energy points');
     expect(costLinesFor('Distant photo')).toEqual(['1 battery']);
     expect(costFor('Distant photo').getAttribute('aria-label')).toBe('1 battery');
-    expect(costLinesFor('Yoink it')).toEqual(['3 energy']);
-    expect(costFor('Yoink it').getAttribute('aria-label')).toBe('3 energy points');
+    expect(costLinesFor('Handle with care')).toEqual(['3 energy']);
+    expect(costFor('Handle with care').getAttribute('aria-label')).toBe('3 energy points');
     expect(costLinesFor('Leave it be')).toEqual(['No cost']);
     expect(costFor('Leave it be').getAttribute('aria-label')).toBe('No cost');
 
-    expect(cardFor('Yoink it').disabled).toBe(true);
-    expect(cardFor('Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
-    expect(costFor('Yoink it').classList.contains('is-muted')).toBe(true);
+    expect(cardFor('Handle with care').disabled).toBe(true);
+    expect(cardFor('Handle with care').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+    expect(costFor('Handle with care').classList.contains('is-muted')).toBe(true);
     expect(cardFor('Wait and observe').querySelector('.choice-icon-box')).not.toBeNull();
     cardFor('Wait and observe').click();
     fixture.detectChanges();
@@ -1077,7 +1089,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(2);
-    expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('€340');
+    expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('EUR 340');
     expect(compiled.querySelector('.catalogue-summary-grid')?.textContent).toContain('14 reputation points');
     expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Published up toSighted');
     expect(compiled.querySelector('.catalogue-animal-grid')?.textContent).toContain('Unpublished');
@@ -1278,7 +1290,7 @@ describe('App', () => {
     fixture.detectChanges();
     expect((compiled.querySelector('#packing-preset-standard') as HTMLInputElement).checked).toBe(true);
     expect(Array.from(compiled.querySelectorAll('.packing-extra-option'), (button) => button.getAttribute('aria-pressed')))
-      .toEqual(['false', 'false', 'false']);
+      .toEqual(['false', 'false', 'false', 'false', 'false', 'false', 'false']);
     expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('Ready to go: food for 2 field days.');
   });
 
@@ -1423,6 +1435,7 @@ describe('App', () => {
     const hint = compiled.querySelector('.research-hint')?.textContent ?? '';
     expect(hint).toBe('Chamois: now Sighted.');
     expect(hint).not.toMatch(/\d|%|point/);
+    expect(compiled.querySelector('.seen-today')?.textContent).toContain('Chamois');
   });
 
   it('says the animal is closer when research does not change the level', async () => {
@@ -1568,20 +1581,20 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.field-choice-card')).toHaveLength(5);
     expect(encounterCard(compiled, 'Approach slowly').disabled).toBe(true);
     expect(encounterCard(compiled, 'Approach slowly').querySelector('.choice-copy small')?.textContent).toBe('Too risky to get close');
-    expect(encounterCard(compiled, 'Yoink it').disabled).toBe(true);
-    expect(encounterCard(compiled, 'Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+    expect(encounterCard(compiled, 'Handle with care').disabled).toBe(true);
+    expect(encounterCard(compiled, 'Handle with care').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
   });
 
   it('disables handling a venomous animal and still allows a slow approach', async () => {
     const compiled = await renderEncounter(normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Venomous', handlingOk: false }));
-    expect(encounterCard(compiled, 'Yoink it').disabled).toBe(true);
-    expect(encounterCard(compiled, 'Yoink it').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
+    expect(encounterCard(compiled, 'Handle with care').disabled).toBe(true);
+    expect(encounterCard(compiled, 'Handle with care').querySelector('.choice-copy small')?.textContent).toBe('Not safe to handle');
     expect(encounterCard(compiled, 'Approach slowly').disabled).toBe(false);
   });
 
   it('allows handling a harmless animal when the record says handling is ok', async () => {
     const compiled = await renderEncounter(normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Harmless', handlingOk: true }));
-    expect(encounterCard(compiled, 'Yoink it').disabled).toBe(false);
+    expect(encounterCard(compiled, 'Handle with care').disabled).toBe(false);
   });
 
   it('renders catalogue entries as field records', async () => {
@@ -1610,7 +1623,7 @@ describe('App', () => {
     expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBe('page');
     expect(compiled.querySelector('.journal-tab-world')?.hasAttribute('aria-current')).toBe(false);
     const resources = Array.from(compiled.querySelectorAll('app-resource-tab'), (tab) => tab.textContent ?? '');
-    expect(resources[0]).toContain('2,400');
+    expect(resources[0]).toContain('EUR 2400');
     expect(resources[1]).toContain('0 reputation points');
     expect(resources[2]).toContain('1 day');
     expect(compiled.querySelector('.next-step-bar')?.textContent).toContain('The Scottish Highlands are close and affordable');

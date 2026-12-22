@@ -629,7 +629,11 @@ function fieldSignAward(pool: GameAnimal[], expedition: FieldExpedition, method:
       ...expedition,
       randomState: selected.state,
       researchPointsGained: expedition.researchPointsGained + points,
-      lastOutcome: { text: EXPEDITION_CONFIG.text.outcomes.nodes.fieldSign, effects: { research: points } },
+      animalsMet: expedition.animalsMet.includes(animal.id) ? expedition.animalsMet : [...expedition.animalsMet, animal.id],
+      lastOutcome: {
+        text: `The ${animal.commonName} sign is recent, though the maker is nowhere in sight.`,
+        effects: { research: points },
+      },
     },
     award: { animal, points, method },
   };
@@ -759,7 +763,9 @@ export function enterTrailNode(journey: JourneyState, nodeId: string, pool: Game
     energy: mishapEnergy,
     resourcesUsed: { ...moved.resourcesUsed, energy: moved.resourcesUsed.energy + actualLoss },
     lastOutcome: {
-      text: EXPEDITION_CONFIG.text.outcomes.nodes.mishaps[mishapType],
+      text: mishapType === 'sting' && !firstAid
+        ? EXPEDITION_CONFIG.text.outcomes.nodes.mishaps.stingWithoutKit
+        : EXPEDITION_CONFIG.text.outcomes.nodes.mishaps[mishapType],
       effects: actualLoss > 0 ? { energy: -actualLoss } : {},
     },
   };
