@@ -5,11 +5,11 @@
   overflow: hidden;
 }
 
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+app-institute-page,
+app-field-day-page,
+app-paper-reader,
+app-archive-page {
+  display: contents;
 }
 
 .stat-card,
@@ -111,50 +111,6 @@
   background: var(--color-accent);
 }
 
-.hub-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 0.92fr);
-  gap: var(--space-4);
-}
-
-.map-feature,
-.briefing-card,
-.catalogue-teaser {
-  overflow: hidden;
-}
-
-.map-feature-art {
-  height: 12rem;
-  overflow: hidden;
-  background: var(--color-surface-muted);
-}
-
-.map-feature-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.feature-copy {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-.feature-copy > div {
-  min-width: 0;
-}
-
-.feature-copy h2 {
-  margin: var(--space-2) 0;
-  font-size: clamp(1.35rem, 2.1vw, 1.8rem);
-  font-weight: 750;
-  letter-spacing: -0.035em;
-}
-
 .feature-copy p,
 .briefing-card p,
 .catalogue-teaser p,
@@ -168,51 +124,6 @@
   display: grid;
   grid-template-rows: 1fr auto;
   gap: var(--space-4);
-}
-
-.briefing-card {
-  padding: var(--space-5);
-}
-
-.briefing-card h2 {
-  margin: var(--space-5) 0 var(--space-2);
-  font-size: 1.5rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-}
-
-.briefing-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-muted);
-}
-
-.briefing-footer strong {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.catalogue-teaser {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 5rem;
-  padding: var(--space-3) var(--space-4);
-}
-
-.teaser-copy {
-  min-width: 0;
-}
-
-.catalogue-teaser h3 {
-  margin: var(--space-1) 0;
-  font-size: 1.1rem;
-  font-weight: 700;
 }
 
 .icon-button {
@@ -523,36 +434,6 @@
 
 .destination-chips button.is-active span {
   color: var(--color-on-accent);
-}
-
-.archive-count {
-  white-space: nowrap;
-}
-
-.empty-catalogue {
-  display: flex;
-  min-height: 22rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
-}
-
-.empty-catalogue h2 {
-  margin: var(--space-2) 0;
-  font-size: clamp(1.6rem, 4vw, 2.25rem);
-  font-weight: 750;
-  letter-spacing: -0.035em;
-}
-
-.empty-catalogue p {
-  max-width: 34rem;
-  margin-bottom: var(--space-4);
-}
-
-.catalogue-records {
-  padding: var(--space-4);
 }
 
 .trip-summary-card,
@@ -1019,72 +900,52 @@
 }
 
 @media (max-width: 900px) {
-  .trip-layout {
+.trip-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .trip-cost-card {
+.trip-cost-card {
     position: static;
-  }
-  .hub-grid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(14rem, 1fr);
-  }
-
-  .feature-copy {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
 
 @media (max-width: 760px) {
-  .trip-summary-card {
+.trip-summary-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .basecamp-grid {
+.basecamp-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stat-card:last-child {
+.stat-card:last-child {
     grid-column: 1 / -1;
   }
-
-  .hub-grid,
+.hub-grid,
   .map-layout,
   .expedition-choice-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .hub-side-column {
+.hub-side-column {
     grid-template-rows: auto;
   }
-
-  .map-heading {
+.map-heading {
     align-items: flex-start;
     flex-direction: column;
   }
-
-  .destination-strip {
+.destination-strip {
     align-items: flex-start;
     flex-direction: column;
     gap: var(--space-2);
   }
-
-  .destination-chips {
+.destination-chips {
     width: 100%;
   }
 }
 
 @media (max-width: 480px) {
-  .trip-summary-card,
+.trip-summary-card,
   .supply-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .trip-summary-card,
+.trip-summary-card,
   .trip-card,
   .trip-cost-card,
   .route-card,
@@ -1093,82 +954,60 @@
   .basecamp-card {
     padding: var(--space-3);
   }
-
-  .permit-card,
+.permit-card,
   .trip-card-heading {
     align-items: flex-start;
     flex-direction: column;
   }
-
-  .gear-grid {
+.gear-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .gear-option {
+.gear-option {
     min-height: 7rem;
   }
-
-  .slot-grid {
+.slot-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .basecamp-actions,
+.basecamp-actions,
   .event-choices {
     align-items: stretch;
     flex-direction: column;
   }
-
-  .basecamp-actions .btn,
+.basecamp-actions .btn,
   .event-choices .btn {
     width: 100%;
     white-space: normal;
   }
-  .section-head {
+.section-head {
     align-items: flex-start;
   }
-
-  .stat-card {
+.stat-card {
     min-height: 7rem;
     padding: var(--space-3);
   }
-
-  .stat-icon {
+.stat-icon {
     top: var(--space-3);
     right: var(--space-3);
   }
-
-  .stat-card > strong {
+.stat-card > strong {
     font-size: 1.35rem;
   }
-
-  .feature-copy,
-  .briefing-card {
-    padding: var(--space-4);
-  }
-
-  .briefing-footer {
-    flex-direction: column;
-  }
-
-  .map-canvas {
+.map-canvas {
     min-height: 11rem;
   }
-
-  .destination-panel {
+.destination-panel {
     padding: var(--space-3);
   }
-
-  .destination-metrics {
+.destination-metrics {
     gap: var(--space-2);
   }
-
-  .destination-metrics > div > strong {
+.destination-metrics > div > strong {
     font-size: 1rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .destination-pin {
+.destination-pin {
     transition: none;
   }
 }
@@ -1203,12 +1042,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-tile);
   background: var(--color-surface);
-}
-
-.trail-map {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .trailhead,
@@ -1331,36 +1164,6 @@
   margin: 0 auto;
 }
 
-.trail-map-panel {
-  min-width: 0;
-  padding: var(--space-4);
-  overflow: hidden;
-}
-
-.trail-map-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.trail-map-toolbar-copy {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.trail-map-toolbar h2 {
-  margin: var(--space-1) 0;
-  font-size: 1.15rem;
-}
-
-.trail-map-toolbar p {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
 .field-time-badge {
   display: inline-flex;
   min-height: 2.75rem;
@@ -1405,87 +1208,6 @@
   stroke: var(--color-warning-text);
 }
 
-.trail-map-legend-toggle {
-  display: inline-flex;
-  min-height: var(--button-h-sm);
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.trail-map-legend-icon,
-.trail-map-legend-chevron {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.trail-map-legend-chevron {
-  transition: transform var(--transition);
-}
-
-.trail-map-legend-chevron.is-open {
-  transform: rotate(180deg);
-}
-
-.trail-map-legend-toggle:hover {
-  background: var(--color-tile-hover);
-}
-
-.trail-map-legend-toggle:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.trail-map-legend {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-  font-size: 0.75rem;
-}
-
-.trail-map-icon-legend,
-.trail-map-state-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-
-.trail-map-icon-legend > span,
-.trail-map-state-legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.trail-map-icon-legend svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: var(--color-accent);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .legend-swatch {
   width: 0.7rem;
   height: 0.7rem;
@@ -1506,152 +1228,6 @@
   background: var(--color-dim);
 }
 
-.trail-map-scroll {
-  width: 100%;
-  min-height: 16rem;
-  max-height: min(24rem, 52vh);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-.trail-map-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-width: 0;
-  margin: 0 auto;
-  overflow: visible;
-}
-
-.trail-map-edge {
-  fill: none;
-  stroke: var(--color-border-strong);
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
-
-.trail-map-edge.is-walked {
-  stroke: var(--color-accent);
-  stroke-width: 3;
-  opacity: 1;
-}
-
-.trail-map-edge.is-reachable {
-  stroke: var(--color-accent);
-  stroke-width: 2.5;
-  stroke-dasharray: 6 5;
-  opacity: 0.95;
-}
-
-.trail-map-edge.is-future {
-  stroke-dasharray: 3 6;
-  opacity: 0.5;
-}
-
-.trail-map-edge.is-unreachable {
-  opacity: 0.16;
-}
-
-.trail-map-node {
-  text-anchor: middle;
-}
-
-.trail-map-node-halo {
-  fill: transparent;
-  stroke: transparent;
-  stroke-width: 2;
-}
-
-.trail-map-node-marker {
-  fill: var(--color-surface-muted);
-  stroke: var(--color-border-strong);
-  stroke-width: 2;
-}
-
-.trail-map-node-icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--color-muted);
-  pointer-events: none;
-}
-
-.trail-map-node-label {
-  fill: var(--color-text);
-  font-size: 0.75rem;
-  font-weight: 650;
-  pointer-events: none;
-}
-
-.trail-map-node-status {
-  fill: var(--color-muted);
-  font-size: 0.65rem;
-  pointer-events: none;
-}
-
-.trail-map-node.is-visited .trail-map-node-marker,
-.trail-map-node.is-current .trail-map-node-marker {
-  fill: var(--color-accent-soft);
-  stroke: var(--color-accent);
-}
-
-.trail-map-node.is-visited .trail-map-node-icon,
-.trail-map-node.is-current .trail-map-node-icon {
-  color: var(--color-accent);
-}
-
-.trail-map-node.is-current .trail-map-node-marker {
-  fill: var(--color-accent);
-}
-
-.trail-map-node.is-current .trail-map-node-icon {
-  color: var(--color-on-accent);
-}
-
-.trail-map-node.is-current .trail-map-node-halo {
-  fill: var(--color-accent-soft);
-  stroke: var(--color-accent);
-  stroke-dasharray: 2 4;
-}
-
-.trail-map-node.is-reachable {
-  cursor: pointer;
-}
-
-.trail-map-node.is-reachable .trail-map-node-marker {
-  fill: var(--color-surface);
-  stroke: var(--color-accent);
-}
-
-.trail-map-node.is-reachable .trail-map-node-icon {
-  color: var(--color-accent);
-}
-
-.trail-map-node.is-reachable:hover .trail-map-node-halo,
-.trail-map-node.is-reachable:focus-visible .trail-map-node-halo {
-  fill: var(--color-accent-soft);
-  stroke: var(--color-accent);
-}
-
-.trail-map-node.is-reachable:focus-visible {
-  outline: none;
-}
-
-.trail-map-node.is-reachable:focus-visible .trail-map-node-halo {
-  stroke-width: 3;
-}
-
-.trail-map-node.is-future {
-  opacity: 0.7;
-}
-
-.trail-map-node.is-unreachable {
-  opacity: 0.32;
-}
-
 .field-event-card,
 .field-outcome-card,
 .field-summary-card {
@@ -1661,224 +1237,6 @@
 .field-event-card h2,
 .field-summary-card h2 {
   margin: var(--space-2) 0;
-}
-
-.encounter-card {
-  padding: 0;
-  overflow: hidden;
-}
-
-.encounter-photo {
-  position: relative;
-  height: 15rem;
-  overflow: hidden;
-  background: var(--color-surface-muted);
-}
-
-.encounter-photo-image,
-.encounter-photo-placeholder {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.encounter-photo-placeholder {
-  display: grid;
-  place-items: center;
-  background: var(--color-surface-muted);
-  color: var(--color-dim);
-}
-
-.encounter-photo-placeholder svg {
-  width: 3.5rem;
-  height: 3.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.encounter-photo-scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--scrim-gradient);
-  pointer-events: none;
-}
-
-.encounter-photo-copy {
-  position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-4);
-  left: var(--space-4);
-  color: var(--color-text);
-}
-
-.encounter-photo-copy .kicker,
-.encounter-photo-copy .scientific-name {
-  color: var(--color-text);
-}
-
-.encounter-photo-copy h2 {
-  margin: var(--space-2) 0 0;
-  font-size: clamp(1.35rem, 3vw, 1.8rem);
-}
-
-.encounter-photo-copy .scientific-name {
-  margin: var(--space-1) 0 0;
-  opacity: 0.86;
-}
-
-.encounter-body {
-  padding: var(--space-4);
-}
-
-.encounter-scene,
-.field-choice-question,
-.encounter-outcome-note,
-.field-outcome-card p {
-  color: var(--color-muted);
-}
-
-.encounter-scene {
-  margin: 0 0 var(--space-3);
-  line-height: 1.5;
-}
-
-.field-choice-question {
-  margin: 0;
-  color: var(--color-text);
-  font-weight: 650;
-}
-
-.field-choice-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.field-choice-card {
-  display: grid;
-  width: 100%;
-  min-height: 4.25rem;
-  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(4.5rem, auto);
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--transition), border-color var(--transition);
-}
-
-.field-choice-card:hover:not(:disabled) {
-  border-color: var(--color-accent-border);
-  background: var(--color-tile-hover);
-}
-
-.field-choice-card:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.field-choice-card:disabled {
-  cursor: not-allowed;
-  opacity: 0.64;
-}
-
-.field-choice-card.is-selected {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
-.choice-icon-box {
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  place-items: center;
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-accent);
-}
-
-.field-choice-card.is-selected .choice-icon-box {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.choice-icon {
-  width: 1.2rem;
-  height: 1.2rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.choice-copy {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-
-.choice-copy strong {
-  font-size: 0.9rem;
-}
-
-.choice-copy small {
-  color: var(--color-muted);
-  font-size: 0.75rem;
-}
-
-.choice-cost {
-  display: grid;
-  max-width: 5.5rem;
-  justify-self: end;
-  color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 650;
-  text-align: right;
-}
-
-.choice-cost span {
-  white-space: nowrap;
-}
-
-.choice-cost.is-muted {
-  color: var(--color-dim);
-}
-
-.encounter-confirm-button {
-  width: 100%;
-  margin-top: var(--space-3);
-}
-
-.encounter-outcome-note {
-  margin: var(--space-3) 0 0;
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-.choice-disabled-reason {
-  color: var(--color-muted);
-  font-size: 0.75rem;
-}
-
-.field-outcome-card {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-}
-
-.field-outcome-card strong {
-  color: var(--color-accent);
-  font-size: 0.85rem;
 }
 
 .basecamp-notes {
@@ -1950,29 +1308,6 @@
   font-size: 0.8rem;
 }
 
-.expedition-layout {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-areas: 'side' 'trail';
-}
-
-.trail-map-panel {
-  grid-area: trail;
-}
-
-.expedition-side-panel {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  gap: var(--space-3);
-  grid-area: side;
-  scroll-margin-top: calc(var(--header-height) + var(--space-4));
-}
-
-.expedition-side-panel:empty {
-  display: none;
-}
-
 .trail-node-card:not(.is-current):not(.is-available) {
   opacity: 0.48;
 }
@@ -1990,117 +1325,8 @@
   background: var(--color-surface);
 }
 
-.paper-section,
-.paper-locked-card {
-  margin-top: var(--space-4);
-  padding: var(--space-4);
-}
-
-.paper-section {
-  scroll-margin-top: calc(var(--header-height) + var(--space-4));
-}
-
-.paper-section-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.paper-section-heading h2,
-.paper-locked-card h2 {
-  margin: var(--space-1) 0;
-  color: var(--color-text);
-  font-size: 1.4rem;
-}
-
-.paper-section-heading p,
-.paper-locked-card p,
-.paper-empty-state p,
-.paper-preview-card p {
-  margin: 0;
-  color: var(--color-muted);
-}
-
-.paper-section-heading > div {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.paper-workspace {
-  display: grid;
-  align-items: start;
-  gap: var(--space-4);
-}
-
-.paper-animal-list {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.paper-animal-option {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-tile);
-  background: var(--color-surface-muted);
-  cursor: pointer;
-}
-
-.paper-animal-option.is-unavailable {
-  opacity: 0.62;
-}
-
-.paper-animal-option input {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: 0 0 auto;
-  margin-top: var(--space-1);
-  accent-color: var(--color-accent);
-}
-
-.paper-animal-copy {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-  color: var(--color-muted);
-  font-size: 0.85rem;
-}
-
-.paper-animal-copy > strong {
-  color: var(--color-text);
-  font-size: 1rem;
-}
-
-.paper-animal-copy > i {
-  font-size: 0.8rem;
-}
-
-.paper-availability {
-  color: var(--color-accent);
-}
-
 .research-level-badge {
   text-transform: none;
-}
-
-.paper-preview-card {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-surface-muted);
-}
-
-.paper-preview-card h3,
-.paper-result-card h3,
-.paper-empty-state h3 {
-  margin: 0;
-  color: var(--color-text);
 }
 
 .paper-preview-total {
@@ -2112,120 +1338,6 @@
 
 .paper-preview-total strong {
   color: var(--color-text);
-}
-
-.paper-preview-card > small {
-  color: var(--color-muted);
-}
-
-.paper-preview-card .btn {
-  width: 100%;
-}
-
-.paper-result-card {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-}
-
-.paper-result-card p {
-  margin: 0;
-  color: var(--color-muted);
-}
-
-.paper-result-card p strong {
-  color: var(--color-text);
-}
-
-.paper-empty-state {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-}
-
-.catalogue-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.catalogue-summary-card {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-
-.catalogue-summary-card strong {
-  overflow-wrap: anywhere;
-  color: var(--color-text);
-  font-size: 1.2rem;
-}
-
-.catalogue-filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.catalogue-filters label {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.catalogue-filters .catalogue-search {
-  grid-column: span 2;
-}
-
-.catalogue-filters input,
-.catalogue-filters select {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--control-h);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.catalogue-animal-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.catalogue-animal-card {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.catalogue-animal-heading {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.catalogue-thumbnail {
-  width: 5rem;
-  height: 5rem;
-  flex: 0 0 auto;
-  border-radius: var(--radius);
-  background: var(--color-surface-muted);
-  object-fit: cover;
 }
 
 .thumbnail-placeholder {
@@ -2244,183 +1356,22 @@
   stroke-width: 1.75;
 }
 
-.catalogue-animal-title {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-
-.catalogue-animal-title h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 1.1rem;
-}
-
-.catalogue-animal-title .scientific-name {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.catalogue-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.catalogue-animal-details {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.catalogue-animal-details > div {
-  display: grid;
-  grid-template-columns: minmax(5rem, 0.55fr) minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.catalogue-animal-details dt {
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.catalogue-animal-details dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--color-text);
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
-}
-
-.catalogue-animal-link {
-  justify-self: start;
-  color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.catalogue-animal-link:hover {
-  color: var(--color-accent-hover);
-  text-decoration: underline;
-}
-
-.catalogue-no-results {
-  margin: 0;
-  padding: var(--space-4);
-  color: var(--color-muted);
-}
-
-@media (min-width: 1024px) {
-  .expedition-layout {
-    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.8fr);
-    grid-template-areas: 'trail side';
-  }
-
-  .expedition-layout:has(> .expedition-side-panel:empty) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'trail';
-  }
-
-  .expedition-side-panel {
-    position: sticky;
-    top: calc(var(--header-height) + var(--space-4));
-    max-height: calc(100vh - var(--header-height) - var(--space-6));
-    overflow-y: auto;
-  }
-
-  .paper-workspace {
-    grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.75fr);
-  }
-
-  .catalogue-animal-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .catalogue-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .catalogue-filters .catalogue-search {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 480px) {
-  .paper-section,
+.paper-section,
   .expedition-side-panel {
     scroll-margin-top: calc(var(--header-height) + var(--space-4));
   }
-
-  .paper-section,
+.paper-section,
   .paper-locked-card,
   .paper-preview-card,
   .paper-result-card,
   .catalogue-animal-card {
     padding: var(--space-3);
   }
-
-  .paper-section-heading {
-    flex-direction: column;
-  }
-
-  .catalogue-summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .catalogue-filters,
-  .catalogue-animal-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .catalogue-filters .catalogue-search {
-    grid-column: auto;
-  }
-
-  .trail-map-panel,
+.trail-map-panel,
   .field-outcome-card,
   .field-summary-card {
     padding: var(--space-3);
-  }
-
-  .field-event-card:not(.encounter-card) {
-    padding: var(--space-3);
-  }
-
-  .encounter-card {
-    padding: 0;
-  }
-
-  .encounter-body {
-    padding: var(--space-3);
-  }
-
-  .encounter-photo {
-    height: 12rem;
-  }
-
-  .trail-map-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .trail-map-toolbar-copy {
-    order: 3;
-    flex-basis: 100%;
-  }
-
-  .field-choice-card {
-    grid-template-columns: 1.4rem minmax(0, 1fr) minmax(3.75rem, auto);
-    gap: var(--space-2);
-    padding: var(--space-2);
-  }
-
-  .choice-cost {
-    max-width: 4.25rem;
-    font-size: 0.7rem;
   }
 }
 
@@ -2524,9 +1475,13 @@ app-root .journal-book .site-nav {
 }
 
 app-root .journal-tabs .journal-tab-institute { order: 1; background: var(--journal-terracotta); color: var(--journal-paper-bright); }
+
 app-root .journal-tabs .journal-tab-world { order: 2; background: var(--journal-sage); color: var(--journal-paper-bright); }
+
 app-root .journal-tabs .journal-tab-notes { order: 3; background: var(--journal-sticky); color: #5c3d0c; }
+
 app-root .journal-tabs .journal-tab-archive { order: 4; background: var(--journal-ink); color: var(--journal-paper-bright); }
+
 app-root .journal-tabs .journal-tab-field,
 app-root .journal-tabs .nav-link:not(.journal-tab) {
   order: 5;
@@ -2535,6 +1490,7 @@ app-root .journal-tabs .nav-link:not(.journal-tab) {
   color: #3a2a1c;
   box-shadow: 0 2px 6px rgba(26, 16, 10, 0.32);
 }
+
 app-root .journal-tabs .journal-tab-field:hover:not(:disabled),
 app-root .journal-tabs .journal-tab-field:focus-visible:not(:disabled),
 app-root .journal-tabs .nav-link:not(.journal-tab):hover:not(:disabled),
@@ -2542,17 +1498,20 @@ app-root .journal-tabs .nav-link:not(.journal-tab):focus-visible:not(:disabled) 
   background: #f3e6cc;
   color: #2a1c12;
 }
+
 app-root .journal-tabs .journal-tab-field.is-active,
 app-root .journal-tabs .nav-link:not(.journal-tab).is-active {
   background: #6b4a33;
   color: var(--journal-paper-bright);
   box-shadow: inset 0 0 0 2px var(--journal-paper-bright), 0 2px 6px rgba(26, 16, 10, 0.32);
 }
+
 app-root .journal-tabs .journal-tab-field.is-active:hover:not(:disabled),
 app-root .journal-tabs .nav-link:not(.journal-tab).is-active:hover:not(:disabled) {
   background: var(--journal-leather);
   color: var(--journal-paper-bright);
 }
+
 app-root .journal-book .journal-tab:disabled,
 app-root .journal-book .site-nav > .nav-link:disabled,
 app-root .journal-book .journal-tab[aria-disabled="true"],
@@ -2563,6 +1522,7 @@ app-root .journal-book .site-nav > .nav-link[aria-disabled="true"] {
   box-shadow: 0 1px 3px rgba(26, 16, 10, 0.28);
   cursor: not-allowed;
 }
+
 app-root .journal-tabs app-settings-menu { order: 6; }
 
 app-root .journal-book .nav-link {
@@ -2641,79 +1601,32 @@ app-root .recent-pages {
   color: var(--journal-muted);
 }
 
-app-root .recent-pages {
-  margin: 0;
-  padding-left: 1.1rem;
-}
-
-app-root .journal-photo-row,
-app-root .glance-row {
+app-root .recent-page-link,
+app-root .published-paper-link {
   display: flex;
-  flex-wrap: wrap;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-app-root .glance-row > * {
-  flex: 1 1 7rem;
+app-root .recent-page-link:hover,
+app-root .published-paper-link:hover,
+app-root .recent-page-link:focus-visible,
+app-root .published-paper-link:focus-visible {
+  color: var(--journal-terracotta-deep);
 }
 
 app-root .journal-page-right > *,
 app-root .journal-page .map-feature {
   flex: 0 0 auto;
-}
-
-app-root .journal-page .map-feature-art {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 11rem;
-  aspect-ratio: 2 / 1;
-  flex: 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: var(--journal-sea);
-  cursor: pointer;
-}
-
-app-root .journal-page .map-feature-art img {
-  object-fit: fill;
-}
-
-app-root .map-pin {
-  position: absolute;
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 1px solid var(--journal-paper-bright);
-  border-radius: 50%;
-  background: var(--journal-sage-deep);
-  transform: translate(-50%, -50%);
-}
-
-app-root .map-pin.is-suggested {
-  background: var(--journal-terracotta);
-}
-
-app-root .map-pin.is-vienna {
-  background: var(--journal-ink);
-  border-radius: 0;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-app-root .map-pin-label {
-  position: absolute;
-  top: 0.7rem;
-  left: 50%;
-  color: var(--journal-ink);
-  font-family: var(--font-hand);
-  font-size: 0.95rem;
-  line-height: 1;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-
-app-root .map-pin.is-vienna .map-pin-label {
-  transform: translateX(-50%) rotate(-45deg);
 }
 
 app-root .journal-cover-link {
@@ -2764,7 +1677,7 @@ app-root .empty-catalogue p {
 }
 
 @media (min-width: 1024px) {
-  app-root .journal-desk {
+app-root .journal-desk {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2772,8 +1685,7 @@ app-root .empty-catalogue p {
     padding-left: 3.25rem;
     padding-right: 5.75rem;
   }
-
-  app-root .journal-book {
+app-root .journal-book {
     display: flex;
     flex-direction: column;
     width: min(92vw, 1360px, 100%);
@@ -2781,13 +1693,11 @@ app-root .empty-catalogue p {
     height: clamp(560px, calc(100vh - 4.5rem), 800px);
     max-height: calc(100vh - 3rem);
   }
-
-  app-root .journal-date,
+app-root .journal-date,
   app-root .journal-cover-link {
     flex: 0 0 auto;
   }
-
-  app-root .journal-spread {
+app-root .journal-spread {
     flex: 1 1 auto;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: minmax(0, 1fr);
@@ -2799,8 +1709,7 @@ app-root .empty-catalogue p {
       11px 13px 0 #ddcba8,
       0 16px 24px rgba(66, 44, 29, 0.16);
   }
-
-  app-root .journal-page,
+app-root .journal-page,
   app-root .journal-page-span {
     display: flex;
     flex-direction: column;
@@ -2810,69 +1719,45 @@ app-root .empty-catalogue p {
     scrollbar-width: thin;
     scrollbar-color: rgba(66, 44, 29, 0.45) transparent;
   }
-
-  app-root .journal-page:has(> app-page-turner),
+app-root .journal-page:has(> app-page-turner),
   app-root .journal-page-span:has(> app-page-turner),
   app-root .journal-page-span:has(.catalogue-page),
   app-root .catalogue-page:has(app-page-turner) {
     overflow-x: hidden;
     overflow-y: auto;
   }
-
-  app-root .catalogue-page {
-    display: block;
-    overflow-y: auto;
-  }
-
-  app-root .catalogue-page app-page-turner {
-    flex: 0 0 auto;
-  }
-
-  app-root .journal-page > app-page-turner,
+app-root .journal-page > app-page-turner,
   app-root .journal-page-span > app-page-turner,
   app-root .catalogue-page {
     flex: 1 1 auto;
     min-height: 0;
   }
-
-  app-root .catalogue-page {
-    display: flex;
-    flex-direction: column;
-  }
-
-  app-root .expedition-choice-page .taped-photo.is-wide img,
+app-root .expedition-choice-page .taped-photo.is-wide img,
   app-root .expedition-choice-page .taped-photo.is-wide .photo-placeholder {
     max-height: 4.5rem;
     aspect-ratio: 2.5 / 1;
     object-fit: cover;
   }
-
-  app-root .expedition-choice-page .expedition-card {
+app-root .expedition-choice-page .expedition-card {
     gap: 0.25rem;
     padding: 0.28rem 0.32rem 0.4rem;
   }
-
-  app-root .journal-page-right .packing-preset-picker {
+app-root .journal-page-right .packing-preset-picker {
     gap: 0.4rem;
   }
-
-  app-root .journal-page-right .packing-hand-name {
+app-root .journal-page-right .packing-hand-name {
     font-size: 1.35rem;
   }
-
-  app-root .journal-page-right .packing-preset-question {
+app-root .journal-page-right .packing-preset-question {
     font-size: 1.15rem;
   }
-
-  app-root .journal-page-right .packing-extra-option {
+app-root .journal-page-right .packing-extra-option {
     padding: 0.3rem 0.45rem;
   }
-
-  app-root .journal-page-span {
+app-root .journal-page-span {
     grid-column: 1 / -1;
   }
-
-  app-root .journal-spread:has(.journal-page-left)::before {
+app-root .journal-spread:has(.journal-page-left)::before {
     content: "";
     position: absolute;
     z-index: 2;
@@ -2884,21 +1769,18 @@ app-root .empty-catalogue p {
     background: linear-gradient(90deg, transparent, var(--journal-gutter), transparent);
     pointer-events: none;
   }
-
-  app-root .journal-book .site-header {
+app-root .journal-book .site-header {
     position: absolute;
     top: 4.5rem;
     right: auto;
     left: 100%;
     width: auto;
   }
-
-  app-root .journal-book .site-nav {
+app-root .journal-book .site-nav {
     flex-direction: column;
     align-items: flex-start;
   }
-
-  app-root .journal-book .journal-tab,
+app-root .journal-book .journal-tab,
   app-root .journal-book .site-nav > .nav-link {
     justify-content: flex-end;
     width: 2.5rem;
@@ -2907,8 +1789,7 @@ app-root .empty-catalogue p {
     writing-mode: sideways-lr;
     border-radius: 0 0.45rem 0.45rem 0;
   }
-
-  app-root .journal-book .journal-tab:focus-visible,
+app-root .journal-book .journal-tab:focus-visible,
   app-root .journal-book .site-nav > .nav-link:focus-visible,
   app-root .journal-book .settings-button:focus-visible {
     outline: 3px solid var(--journal-paper-bright);
@@ -2917,11 +1798,10 @@ app-root .empty-catalogue p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button.btn.stamp-button:active:not(:disabled) {
+button.btn.stamp-button:active:not(:disabled) {
     transform: none;
   }
-
-  app-root .encounter-card .field-choice-card,
+app-root .encounter-card .field-choice-card,
   app-root .encounter-card .field-choice-card:hover:not(:disabled),
   app-root .encounter-card .field-choice-card.is-selected,
   app-root .ink-stamp,
@@ -2930,50 +1810,11 @@ app-root .empty-catalogue p {
   }
 }
 
-app-root .expedition-layout {
-  display: contents;
-}
-
-app-root .expedition-side-panel.journal-page {
-  position: relative;
-  top: auto;
-  grid-area: auto;
-  max-height: none;
-  overflow: visible;
-  align-self: stretch;
-}
-
-@media (min-width: 1024px) {
-  app-root .expedition-side-panel.journal-page {
-    max-height: 100%;
-    padding: 0.65rem 0.8rem 0.5rem;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-}
-
-app-root .expedition-page {
-  position: relative;
-}
-
 app-root .expedition-page h1,
 app-root .field-summary-page h1,
 app-root .basecamp-page h1,
 app-root .catalogue-page h1 {
   font-family: var(--font-display);
-}
-
-app-root .trail-compass {
-  position: absolute;
-  top: 0.85rem;
-  right: 0.85rem;
-  width: 2.7rem;
-  height: 2.7rem;
-  fill: none;
-  stroke: var(--journal-ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 app-root .trail-resource-tabs {
@@ -3001,88 +1842,6 @@ app-root .trail-resource-tabs .stat-icon {
   height: 1.35rem;
 }
 
-app-root .trail-margin-notes {
-  display: grid;
-  gap: 0.2rem;
-  margin-top: 0.4rem;
-}
-
-app-root .trail-margin-note {
-  margin: 0;
-  color: var(--journal-terracotta);
-  font-family: var(--font-hand);
-  font-size: 1.25rem;
-  line-height: 1.1;
-}
-
-app-root .trail-ground {
-  fill: rgba(93, 107, 85, 0.18);
-}
-
-app-root .trail-tree {
-  fill: var(--journal-leaf);
-  stroke: var(--journal-ink);
-  stroke-width: 1.2;
-  opacity: 0.45;
-}
-
-app-root .trail-river {
-  fill: none;
-  stroke: #6f8f9a;
-  stroke-width: 7;
-  stroke-linecap: round;
-  opacity: 0.4;
-}
-
-app-root .trail-path {
-  fill: none;
-  stroke: rgba(86, 58, 40, 0.4);
-  stroke-width: 2.5;
-  stroke-dasharray: 1 7;
-  stroke-linecap: round;
-}
-
-app-root .trail-camp {
-  fill: none;
-  stroke: var(--journal-ink);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-
-app-root .trail-terrain {
-  pointer-events: none;
-}
-
-app-root .trail-map-node-marker {
-  fill: var(--journal-paper-bright);
-  stroke: var(--journal-ink);
-}
-
-app-root .trail-map-node-icon,
-app-root .trail-map-node.is-visited .trail-map-node-icon,
-app-root .trail-map-node.is-current .trail-map-node-icon {
-  color: var(--journal-ink);
-}
-
-app-root .trail-map-node.is-current .trail-map-node-marker {
-  fill: var(--journal-paper-bright);
-  stroke: var(--journal-terracotta);
-  stroke-width: 3;
-}
-
-app-root .trail-map-node.is-current .trail-map-node-halo {
-  stroke: var(--journal-terracotta);
-}
-
-app-root .trail-map-legend {
-  background: var(--journal-paper-bright);
-  box-shadow: 0 0.2rem 0 rgba(66, 44, 29, 0.08);
-}
-
-app-root .seen-today {
-  margin-top: 0.8rem;
-}
-
 app-root .seen-today-label,
 app-root .seen-today-empty,
 app-root .handwritten-choices,
@@ -3092,70 +1851,6 @@ app-root .encounter-annotations {
   font-family: var(--font-hand);
   font-size: 1.35rem;
   line-height: 1.15;
-}
-
-app-root .seen-today-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-app-root .encounter-photo {
-  display: grid;
-  height: auto;
-  gap: 0.4rem;
-  padding: 0.8rem 0.8rem 0;
-  background: transparent;
-}
-
-app-root .encounter-stamps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-}
-
-app-root .encounter-annotations {
-  margin: 0.35rem 0 0.6rem;
-  padding-left: 1.1rem;
-}
-
-app-root .encounter-card .scientific-name {
-  margin: 0;
-  font-family: var(--font-body);
-}
-
-app-root .weather-card,
-app-root .field-outcome-card {
-  border: 1px dashed rgba(47, 58, 86, 0.28);
-  background: var(--journal-paper-bright);
-}
-
-app-root .field-choice-card {
-  position: relative;
-  border-color: rgba(47, 58, 86, 0.22);
-  background: var(--journal-paper-bright);
-}
-
-app-root .field-choice-card.is-selected {
-  border: 2px solid var(--journal-terracotta);
-  background: var(--journal-paper);
-}
-
-app-root .field-choice-card.is-selected::after {
-  content: "";
-  position: absolute;
-  top: -0.45rem;
-  right: 0.7rem;
-  width: 0.55rem;
-  height: 1.05rem;
-  border: 2px solid var(--journal-ink);
-  border-bottom: 0;
-  border-radius: 0.45rem 0.45rem 0 0;
-  pointer-events: none;
 }
 
 app-root .event-choices {
@@ -3177,53 +1872,6 @@ app-root .event-choices small {
   font-weight: 600;
 }
 
-app-root .field-choice-card:disabled {
-  color: var(--journal-muted);
-  background: rgba(239, 227, 198, 0.55);
-}
-
-app-root .publishing-desk .paper-animal-option {
-  background: var(--journal-paper-bright);
-  box-shadow: 0 0.15rem 0 rgba(66, 44, 29, 0.06);
-}
-
-app-root .paper-note-photo {
-  width: 3.2rem;
-  height: 3.2rem;
-  object-fit: cover;
-  border: 1px solid rgba(47, 58, 86, 0.18);
-  box-shadow: 0 0.45rem 0 rgba(239, 225, 192, 0.95);
-  transform: rotate(-2deg);
-}
-
-app-root .publishing-desk .paper-preview-card {
-  border: 2px dashed var(--journal-stamp);
-  background: var(--journal-paper-bright);
-}
-
-app-root .catalogue-filters {
-  align-items: end;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-app-root .catalogue-summary-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-app-root .catalogue-filters label span,
-app-root .catalogue-search span {
-  font-family: var(--font-hand);
-  font-size: 1.15rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-app-root .catalogue-thumbnail {
-  border: 1px solid rgba(47, 58, 86, 0.18);
-  box-shadow: 0 0.4rem 0 rgba(239, 225, 192, 0.95);
-  transform: rotate(-1.5deg);
-}
-
 app-root .catalogue-animal-card,
 app-root .basecamp-card,
 app-root .field-summary-card {
@@ -3235,19 +1883,14 @@ app-root .handwritten-choices {
 }
 
 @media (max-width: 1023px) {
-  app-root .trail-margin-notes {
-    display: none;
-  }
-
-  app-root .journal-book .site-nav {
+app-root .journal-book .site-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
     overflow: visible;
   }
-
-  app-root .journal-book .journal-tab,
+app-root .journal-book .journal-tab,
   app-root .journal-book .site-nav > .nav-link,
   app-root .journal-tabs app-settings-menu {
     flex: 0 0 auto;
@@ -3256,200 +1899,25 @@ app-root .handwritten-choices {
     padding: 0.35rem 0.7rem;
     white-space: nowrap;
   }
-
-  app-root .trail-resource-tabs .stat-card {
+app-root .trail-resource-tabs .stat-card {
     padding-right: 2.4rem;
   }
-
-  app-root .trail-resource-tabs .stat-label,
+app-root .trail-resource-tabs .stat-label,
   app-root .trail-resource-tabs .stat-card > strong {
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-
-  app-root .catalogue-filters,
-  app-root .catalogue-summary-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  app-root .catalogue-filters .catalogue-search {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (min-width: 1024px) {
-  app-root .trail-resource-tabs {
+app-root .trail-resource-tabs {
     grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   }
-
-  app-root .expedition-page {
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  app-root .expedition-page > * {
-    flex: 0 0 auto;
-  }
-
-  app-root .expedition-page .trail-compass,
-  app-root .expedition-page .ink-stamp {
-    display: none;
-  }
-
-  app-root .expedition-page .section-head {
-    margin-bottom: 0.35rem;
-  }
-
-  app-root .expedition-page .trail-map-panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 16rem;
-    overflow: hidden;
-  }
-
-  app-root .expedition-page .trail-map-toolbar {
-    flex: 0 0 auto;
-    margin-bottom: 0.45rem;
-  }
-
-  app-root .expedition-page .trail-map-scroll {
-    flex: 1 1 auto;
-    min-height: 13rem;
-    max-height: 20rem;
-    overflow: auto;
-  }
-
-  app-root .expedition-page .section-head h1 {
-    font-size: 1.55rem;
-  }
-
-  app-root .expedition-page .field-hours-note {
-    margin: 0.15rem 0 0;
-    font-size: 0.78rem;
-  }
-
-  app-root .expedition-page .ink-stamp.is-round {
-    min-width: 5.4rem;
-    min-height: 5.4rem;
-    padding: 0.55rem;
-  }
-
-  app-root .journal-page .encounter-card {
-    display: flow-root;
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-
-  app-root .journal-page-right app-next-step-bar,
+app-root .journal-page-right app-next-step-bar,
   app-root .journal-page-right app-ribbon-banner {
     margin-bottom: 0.2rem;
   }
-
-  app-root .journal-page-right .ribbon-banner {
+app-root .journal-page-right .ribbon-banner {
     padding: 0.4rem 0.7rem;
-  }
-
-  app-root .journal-page .encounter-photo {
-    float: left;
-    width: 7.2rem;
-    margin: 0 0.55rem 0.2rem 0;
-  }
-
-  app-root .journal-page .encounter-stamps {
-    clear: both;
-    margin-top: 0.25rem;
-  }
-
-  app-root .journal-page .encounter-stamps .ink-stamp {
-    max-width: none;
-    margin: 0;
-    transform: none;
-  }
-
-  app-root .journal-page .encounter-body {
-    display: contents;
-    padding: 0;
-  }
-
-  app-root .journal-page .encounter-card h2 {
-    margin: 0.05rem 0;
-    font-size: 1.35rem;
-  }
-
-  app-root .journal-page .encounter-photo .taped-photo {
-    width: min(100%, 8.5rem);
-    margin: 0.15rem 0;
-    padding: 0.3rem 0.3rem 0.35rem;
-  }
-
-  app-root .journal-page .encounter-photo img,
-  app-root .journal-page .encounter-photo .photo-placeholder {
-    height: 3.5rem;
-    max-height: 3.5rem;
-    object-fit: cover;
-  }
-
-  app-root .encounter-card .encounter-scene,
-  app-root .encounter-card .encounter-annotations {
-    margin-top: 0.15rem;
-    margin-bottom: 0.2rem;
-  }
-
-  app-root .encounter-card .choice-copy small {
-    white-space: normal;
-  }
-
-  app-root .encounter-card .field-choice-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  app-root .encounter-card .encounter-confirm-button {
-    margin-top: 0.35rem;
-  }
-
-  app-root .encounter-card .field-choice-list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    max-width: 100%;
-    gap: 0.35rem;
-  }
-
-  app-root .encounter-card .field-choice-card,
-  app-root .encounter-card .field-choice-card:nth-child(1),
-  app-root .encounter-card .field-choice-card:nth-child(2),
-  app-root .encounter-card .field-choice-card:nth-child(3),
-  app-root .encounter-card .field-choice-card:nth-child(4),
-  app-root .encounter-card .field-choice-card:nth-child(5) {
-    width: 100%;
-    min-height: 0;
-    grid-template-columns: 1.4rem minmax(0, 1fr) auto;
-    justify-items: stretch;
-    padding: 0.35rem 0.45rem;
-    text-align: left;
-    transform: none;
-  }
-
-  app-root .encounter-card .field-choice-card:hover:not(:disabled),
-  app-root .encounter-card .field-choice-card.is-selected {
-    transform: none;
-  }
-
-  app-root .encounter-card .choice-cost {
-    justify-self: center;
-    text-align: center;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  app-root .encounter-card .field-choice-card,
-  app-root .encounter-card .field-choice-card:nth-child(1),
-  app-root .encounter-card .field-choice-card:nth-child(2),
-  app-root .encounter-card .field-choice-card:nth-child(3),
-  app-root .encounter-card .field-choice-card:nth-child(4),
-  app-root .encounter-card .field-choice-card:nth-child(5),
-  app-root .encounter-card .field-choice-card:hover:not(:disabled),
-  app-root .encounter-card .field-choice-card.is-selected {
-    transform: none;
   }
 }

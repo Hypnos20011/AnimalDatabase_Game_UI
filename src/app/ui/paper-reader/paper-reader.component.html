@@ -1,0 +1,36 @@
+<section class="journal-page journal-page-left page-section paper-reader">
+          <div class="section-head">
+            <div class="section-head-copy">
+              <span class="kicker">Published paper · Day {{ reading.paper.day }}</span>
+              <h1 id="paper-reader-title" tabindex="-1">{{ reading.title }}</h1>
+              <p class="page-subtitle">{{ reading.acceptanceText }}</p>
+            </div>
+          </div>
+          <div class="paper-findings">
+            @for (finding of reading.findings; track finding.animalId) {
+              <article class="paper-finding">
+                <app-taped-photo [src]="finding.thumbnailUrl ?? ''" [alt]="finding.commonName" [caption]="finding.commonName" [label]="finding.levelLabel" tilt="left"></app-taped-photo>
+                <div class="paper-finding-copy">
+                  <h2>{{ finding.commonName }}</h2>
+                  @if (finding.scientificName) { <p class="scientific-name"><i>{{ finding.scientificName }}</i></p> }
+                  <p><span class="pill pill-sm research-level-badge">{{ finding.levelLabel }}</span></p>
+                  <dl class="catalogue-animal-details">
+                    <div><dt>First met</dt><dd>{{ finding.destinationName }}@if (finding.firstDayMet) { · Day {{ finding.firstDayMet }} }</dd></div>
+                    <div><dt>Methods</dt><dd>{{ finding.methods.length > 0 ? finding.methods.join(', ') : 'No method recorded' }}</dd></div>
+                    @if (finding.points !== null) { <div><dt>Research recorded</dt><dd>{{ formatCount(finding.points, 'point') }}</dd></div> }
+                  </dl>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+        <section class="journal-page journal-page-right">
+          <app-section-label text="Paper record"></app-section-label>
+          <article class="paper-record-card">
+            <span class="kicker">Accepted on day {{ reading.paper.day }}</span>
+            <h2>{{ formatCount(reading.findings.length, 'animal') }}</h2>
+            <div class="paper-preview-total"><span>Grant</span><strong>{{ money(reading.paper.grant) }}</strong></div>
+            <div class="paper-preview-total"><span>Reputation</span><strong>+{{ reading.paper.reputation }}</strong></div>
+            <button class="btn btn-secondary" type="button" (click)="closed.emit()">Back to the archive</button>
+          </article>
+        </section>

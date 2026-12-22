@@ -1,0 +1,26 @@
+app-root .paper-findings {
+  display: grid;
+  gap: 1rem;
+}
+
+app-root .paper-finding {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+app-root .paper-record-card {
+  display: grid;
+  gap: 0.65rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+}
+
+@media (max-width: 760px) {
+app-root .paper-finding {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

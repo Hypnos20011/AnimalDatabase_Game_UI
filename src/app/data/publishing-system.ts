@@ -1,4 +1,5 @@
-import { FieldNote, GameAnimal, JourneyState, ResearchLevel } from './game.models';
+import { Destination, FieldNote, GameAnimal, JourneyState, ResearchLevel, ResearchPaper } from './game.models';
+import { researchLevelWords } from './onboarding-copy';
 import { PUBLISHING_CONFIG } from './publishing-data';
 
 export interface PaperSelection {
@@ -73,4 +74,91 @@ export function createPaperResultText(animalNames: string[], paperCount: number)
   const animals = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(animalNames);
   const resultText = PUBLISHING_CONFIG.paperResultTexts[paperCount % PUBLISHING_CONFIG.paperResultTexts.length];
   return resultText.replace('{animals}', animals);
+}
+
+export interface PaperFinding {
+  animalId: number;
+  commonName: string;
+  scientificName: string | null;
+  thumbnailUrl: string | null;
+  levelLabel: string;
+  destinationName: string;
+  methods: string[];
+  points: number | null;
+  firstDayMet: number | null;
+}
+
+export interface PaperReading {
+  paper: ResearchPaper;
+  title: string;
+  acceptanceText: string;
+  findings: PaperFinding[];
+}
+
+export function createPublishedPaper(
+  selection: PaperSelection[],
+  paperCount: number,
+  day: number,
+  grant: number,
+  reputation: number,
+  acceptanceText: string,
+): ResearchPaper {
+  return {
+    id: `paper-${paperCount + 1}`,
+    day,
+    animals: selection.map(({ note }) => ({
+      animalId: note.animalId,
+      level: note.level,
+      destinationId: note.destinationId,
+      methods: [...note.methods],
+      points: note.points,
+      firstDayMet: note.firstDayMet,
+    })),
+    grant,
+    reputation,
+    acceptanceText,
+  };
+}
+
+export function paperAnimalNames(
+  paper: ResearchPaper,
+  animals: readonly GameAnimal[],
+): string[] {
+  return paper.animals.map((published) => (
+    animals.find((animal) => animal.id === published.animalId)?.commonName ?? `Animal #${published.animalId}`
+  ));
+}
+
+export function describePaper(
+  paper: ResearchPaper,
+  notes: Record<string, FieldNote>,
+  animals: readonly GameAnimal[],
+  destinations: readonly Destination[],
+): PaperReading {
+  const names = paperAnimalNames(paper, animals);
+  const listedNames = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(names);
+  return {
+    paper,
+    title: `Field notes on ${listedNames}`,
+    acceptanceText: paper.acceptanceText ?? `This paper on ${listedNames} was accepted on day ${paper.day}.`,
+    findings: paper.animals.map((published) => {
+      const animal = animals.find((item) => item.id === published.animalId) ?? null;
+      const note = notes[String(published.animalId)];
+      const destinationId = published.destinationId ?? note?.destinationId;
+      const destinationName = destinations.find((destination) => destination.id === destinationId)?.name
+        ?? destinationId
+        ?? 'the field';
+      return {
+        animalId: published.animalId,
+        commonName: animal?.commonName ?? `Animal #${published.animalId}`,
+        scientificName: animal?.scientificName ?? null,
+        thumbnailUrl: animal?.thumbnailUrl ?? null,
+        levelLabel: researchLevelWords(published.level),
+        destinationName,
+        methods: published.methods ?? note?.methods ?? [],
+        points: published.points ?? note?.points ?? null,
+        firstDayMet: published.firstDayMet ?? note?.firstDayMet ?? null,
+      };
+    }),
+  };
 }

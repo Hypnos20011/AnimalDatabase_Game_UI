@@ -1,0 +1,886 @@
+.trail-map {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.trail-map-panel {
+  min-width: 0;
+  padding: var(--space-4);
+  overflow: hidden;
+}
+
+.trail-map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.trail-map-toolbar-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.trail-map-toolbar h2 {
+  margin: var(--space-1) 0;
+  font-size: 1.15rem;
+}
+
+.trail-map-toolbar p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.trail-map-legend-toggle {
+  display: inline-flex;
+  min-height: var(--button-h-sm);
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.trail-map-legend-icon,
+.trail-map-legend-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trail-map-legend-chevron {
+  transition: transform var(--transition);
+}
+
+.trail-map-legend-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.trail-map-legend-toggle:hover {
+  background: var(--color-tile-hover);
+}
+
+.trail-map-legend-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.trail-map-legend {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 0.75rem;
+}
+
+.trail-map-icon-legend,
+.trail-map-state-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.trail-map-icon-legend > span,
+.trail-map-state-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.trail-map-icon-legend svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trail-map-scroll {
+  width: 100%;
+  min-height: 16rem;
+  max-height: min(24rem, 52vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.trail-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.trail-map-edge {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.trail-map-edge.is-walked {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.trail-map-edge.is-reachable {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+  opacity: 0.95;
+}
+
+.trail-map-edge.is-future {
+  stroke-dasharray: 3 6;
+  opacity: 0.5;
+}
+
+.trail-map-edge.is-unreachable {
+  opacity: 0.16;
+}
+
+.trail-map-node {
+  text-anchor: middle;
+}
+
+.trail-map-node-halo {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+}
+
+.trail-map-node-marker {
+  fill: var(--color-surface-muted);
+  stroke: var(--color-border-strong);
+  stroke-width: 2;
+}
+
+.trail-map-node-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.trail-map-node-label {
+  fill: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.trail-map-node-status {
+  fill: var(--color-muted);
+  font-size: 0.65rem;
+  pointer-events: none;
+}
+
+.trail-map-node.is-visited .trail-map-node-marker,
+.trail-map-node.is-current .trail-map-node-marker {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+}
+
+.trail-map-node.is-visited .trail-map-node-icon,
+.trail-map-node.is-current .trail-map-node-icon {
+  color: var(--color-accent);
+}
+
+.trail-map-node.is-current .trail-map-node-marker {
+  fill: var(--color-accent);
+}
+
+.trail-map-node.is-current .trail-map-node-icon {
+  color: var(--color-on-accent);
+}
+
+.trail-map-node.is-current .trail-map-node-halo {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+  stroke-dasharray: 2 4;
+}
+
+.trail-map-node.is-reachable {
+  cursor: pointer;
+}
+
+.trail-map-node.is-reachable .trail-map-node-marker {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+}
+
+.trail-map-node.is-reachable .trail-map-node-icon {
+  color: var(--color-accent);
+}
+
+.trail-map-node.is-reachable:hover .trail-map-node-halo,
+.trail-map-node.is-reachable:focus-visible .trail-map-node-halo {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+}
+
+.trail-map-node.is-reachable:focus-visible {
+  outline: none;
+}
+
+.trail-map-node.is-reachable:focus-visible .trail-map-node-halo {
+  stroke-width: 3;
+}
+
+.trail-map-node.is-future {
+  opacity: 0.7;
+}
+
+.trail-map-node.is-unreachable {
+  opacity: 0.32;
+}
+
+.encounter-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.encounter-photo {
+  position: relative;
+  height: 15rem;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+
+.encounter-photo-image,
+.encounter-photo-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.encounter-photo-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-muted);
+  color: var(--color-dim);
+}
+
+.encounter-photo-placeholder svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.encounter-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim-gradient);
+  pointer-events: none;
+}
+
+.encounter-photo-copy {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  color: var(--color-text);
+}
+
+.encounter-photo-copy .kicker,
+.encounter-photo-copy .scientific-name {
+  color: var(--color-text);
+}
+
+.encounter-photo-copy h2 {
+  margin: var(--space-2) 0 0;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+
+.encounter-photo-copy .scientific-name {
+  margin: var(--space-1) 0 0;
+  opacity: 0.86;
+}
+
+.encounter-body {
+  padding: var(--space-4);
+}
+
+.encounter-scene,
+.field-choice-question,
+.encounter-outcome-note,
+.field-outcome-card p {
+  color: var(--color-muted);
+}
+
+.encounter-scene {
+  margin: 0 0 var(--space-3);
+  line-height: 1.5;
+}
+
+.field-choice-question {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.field-choice-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.field-choice-card {
+  display: grid;
+  width: 100%;
+  min-height: 4.25rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(4.5rem, auto);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.field-choice-card:hover:not(:disabled) {
+  border-color: var(--color-accent-border);
+  background: var(--color-tile-hover);
+}
+
+.field-choice-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.field-choice-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.64;
+}
+
+.field-choice-card.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.choice-icon-box {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.field-choice-card.is-selected .choice-icon-box {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.choice-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choice-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.choice-copy strong {
+  font-size: 0.9rem;
+}
+
+.choice-copy small {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.choice-cost {
+  display: grid;
+  max-width: 5.5rem;
+  justify-self: end;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.choice-cost span {
+  white-space: nowrap;
+}
+
+.choice-cost.is-muted {
+  color: var(--color-dim);
+}
+
+.encounter-confirm-button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.encounter-outcome-note {
+  margin: var(--space-3) 0 0;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.choice-disabled-reason {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.field-outcome-card {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.field-outcome-card strong {
+  color: var(--color-accent);
+  font-size: 0.85rem;
+}
+
+.expedition-layout {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-areas: 'side' 'trail';
+}
+
+.trail-map-panel {
+  grid-area: trail;
+}
+
+.expedition-side-panel {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-3);
+  grid-area: side;
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.expedition-side-panel:empty {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+.expedition-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.8fr);
+    grid-template-areas: 'trail side';
+  }
+.expedition-layout:has(> .expedition-side-panel:empty) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'trail';
+  }
+.expedition-side-panel {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    max-height: calc(100vh - var(--header-height) - var(--space-6));
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 480px) {
+.field-event-card:not(.encounter-card) {
+    padding: var(--space-3);
+  }
+.encounter-card {
+    padding: 0;
+  }
+.encounter-body {
+    padding: var(--space-3);
+  }
+.encounter-photo {
+    height: 12rem;
+  }
+.trail-map-toolbar {
+    flex-wrap: wrap;
+  }
+.trail-map-toolbar-copy {
+    order: 3;
+    flex-basis: 100%;
+  }
+.field-choice-card {
+    grid-template-columns: 1.4rem minmax(0, 1fr) minmax(3.75rem, auto);
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+.choice-cost {
+    max-width: 4.25rem;
+    font-size: 0.7rem;
+  }
+}
+
+app-root .expedition-layout {
+  display: contents;
+}
+
+app-root .expedition-side-panel.journal-page {
+  position: relative;
+  top: auto;
+  grid-area: auto;
+  max-height: none;
+  overflow: visible;
+  align-self: stretch;
+}
+
+@media (min-width: 1024px) {
+app-root .expedition-side-panel.journal-page {
+    max-height: 100%;
+    padding: 0.65rem 0.8rem 0.5rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+app-root .expedition-page {
+  position: relative;
+}
+
+app-root .trail-compass {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  fill: none;
+  stroke: var(--journal-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+app-root .trail-margin-notes {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.4rem;
+}
+
+app-root .trail-margin-note {
+  margin: 0;
+  color: var(--journal-terracotta);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+app-root .trail-ground {
+  fill: rgba(93, 107, 85, 0.18);
+}
+
+app-root .trail-tree {
+  fill: var(--journal-leaf);
+  stroke: var(--journal-ink);
+  stroke-width: 1.2;
+  opacity: 0.45;
+}
+
+app-root .trail-river {
+  fill: none;
+  stroke: #6f8f9a;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+app-root .trail-path {
+  fill: none;
+  stroke: rgba(86, 58, 40, 0.4);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+}
+
+app-root .trail-camp {
+  fill: none;
+  stroke: var(--journal-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+app-root .trail-terrain {
+  pointer-events: none;
+}
+
+app-root .trail-map-node-marker {
+  fill: var(--journal-paper-bright);
+  stroke: var(--journal-ink);
+}
+
+app-root .trail-map-node-icon,
+app-root .trail-map-node.is-visited .trail-map-node-icon,
+app-root .trail-map-node.is-current .trail-map-node-icon {
+  color: var(--journal-ink);
+}
+
+app-root .trail-map-node.is-current .trail-map-node-marker {
+  fill: var(--journal-paper-bright);
+  stroke: var(--journal-terracotta);
+  stroke-width: 3;
+}
+
+app-root .trail-map-node.is-current .trail-map-node-halo {
+  stroke: var(--journal-terracotta);
+}
+
+app-root .trail-map-legend {
+  background: var(--journal-paper-bright);
+  box-shadow: 0 0.2rem 0 rgba(66, 44, 29, 0.08);
+}
+
+app-root .seen-today {
+  margin-top: 0.8rem;
+}
+
+app-root .seen-today-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-root .encounter-photo {
+  display: grid;
+  height: auto;
+  gap: 0.4rem;
+  padding: 0.8rem 0.8rem 0;
+  background: transparent;
+}
+
+app-root .encounter-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+app-root .encounter-annotations {
+  margin: 0.35rem 0 0.6rem;
+  padding-left: 1.1rem;
+}
+
+app-root .encounter-card .scientific-name {
+  margin: 0;
+  font-family: var(--font-body);
+}
+
+app-root .weather-card,
+app-root .field-outcome-card {
+  border: 1px dashed rgba(47, 58, 86, 0.28);
+  background: var(--journal-paper-bright);
+}
+
+app-root .field-choice-card {
+  position: relative;
+  border-color: rgba(47, 58, 86, 0.22);
+  background: var(--journal-paper-bright);
+}
+
+app-root .field-choice-card.is-selected {
+  border: 2px solid var(--journal-terracotta);
+  background: var(--journal-paper);
+}
+
+app-root .field-choice-card.is-selected::after {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  right: 0.7rem;
+  width: 0.55rem;
+  height: 1.05rem;
+  border: 2px solid var(--journal-ink);
+  border-bottom: 0;
+  border-radius: 0.45rem 0.45rem 0 0;
+  pointer-events: none;
+}
+
+app-root .field-choice-card:disabled {
+  color: var(--journal-muted);
+  background: rgba(239, 227, 198, 0.55);
+}
+
+@media (max-width: 1023px) {
+app-root .trail-margin-notes {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+app-root .expedition-page {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+app-root .expedition-page > * {
+    flex: 0 0 auto;
+  }
+app-root .expedition-page .trail-compass,
+  app-root .expedition-page .ink-stamp {
+    display: none;
+  }
+app-root .expedition-page .section-head {
+    margin-bottom: 0.35rem;
+  }
+app-root .expedition-page .trail-map-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 16rem;
+    overflow: hidden;
+  }
+app-root .expedition-page .trail-map-toolbar {
+    flex: 0 0 auto;
+    margin-bottom: 0.45rem;
+  }
+app-root .expedition-page .trail-map-scroll {
+    flex: 1 1 auto;
+    min-height: 13rem;
+    max-height: 20rem;
+    overflow: auto;
+  }
+app-root .expedition-page .section-head h1 {
+    font-size: 1.55rem;
+  }
+app-root .expedition-page .field-hours-note {
+    margin: 0.15rem 0 0;
+    font-size: 0.78rem;
+  }
+app-root .expedition-page .ink-stamp.is-round {
+    min-width: 5.4rem;
+    min-height: 5.4rem;
+    padding: 0.55rem;
+  }
+app-root .journal-page .encounter-card {
+    display: flow-root;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+app-root .journal-page .encounter-photo {
+    float: left;
+    width: 7.2rem;
+    margin: 0 0.55rem 0.2rem 0;
+  }
+app-root .journal-page .encounter-stamps {
+    clear: both;
+    margin-top: 0.25rem;
+  }
+app-root .journal-page .encounter-stamps .ink-stamp {
+    max-width: none;
+    margin: 0;
+    transform: none;
+  }
+app-root .journal-page .encounter-body {
+    display: contents;
+    padding: 0;
+  }
+app-root .journal-page .encounter-card h2 {
+    margin: 0.05rem 0;
+    font-size: 1.35rem;
+  }
+app-root .journal-page .encounter-photo .taped-photo {
+    width: min(100%, 8.5rem);
+    margin: 0.15rem 0;
+    padding: 0.3rem 0.3rem 0.35rem;
+  }
+app-root .journal-page .encounter-photo img,
+  app-root .journal-page .encounter-photo .photo-placeholder {
+    height: 3.5rem;
+    max-height: 3.5rem;
+    object-fit: cover;
+  }
+app-root .encounter-card .encounter-scene,
+  app-root .encounter-card .encounter-annotations {
+    margin-top: 0.15rem;
+    margin-bottom: 0.2rem;
+  }
+app-root .encounter-card .choice-copy small {
+    white-space: normal;
+  }
+app-root .encounter-card .field-choice-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+app-root .encounter-card .encounter-confirm-button {
+    margin-top: 0.35rem;
+  }
+app-root .encounter-card .field-choice-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    max-width: 100%;
+    gap: 0.35rem;
+  }
+app-root .encounter-card .field-choice-card,
+  app-root .encounter-card .field-choice-card:nth-child(1),
+  app-root .encounter-card .field-choice-card:nth-child(2),
+  app-root .encounter-card .field-choice-card:nth-child(3),
+  app-root .encounter-card .field-choice-card:nth-child(4),
+  app-root .encounter-card .field-choice-card:nth-child(5) {
+    width: 100%;
+    min-height: 0;
+    grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+    justify-items: stretch;
+    padding: 0.35rem 0.45rem;
+    text-align: left;
+    transform: none;
+  }
+app-root .encounter-card .field-choice-card:hover:not(:disabled),
+  app-root .encounter-card .field-choice-card.is-selected {
+    transform: none;
+  }
+app-root .encounter-card .choice-cost {
+    justify-self: center;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+app-root .encounter-card .field-choice-card,
+  app-root .encounter-card .field-choice-card:nth-child(1),
+  app-root .encounter-card .field-choice-card:nth-child(2),
+  app-root .encounter-card .field-choice-card:nth-child(3),
+  app-root .encounter-card .field-choice-card:nth-child(4),
+  app-root .encounter-card .field-choice-card:nth-child(5),
+  app-root .encounter-card .field-choice-card:hover:not(:disabled),
+  app-root .encounter-card .field-choice-card.is-selected {
+    transform: none;
+  }
+}

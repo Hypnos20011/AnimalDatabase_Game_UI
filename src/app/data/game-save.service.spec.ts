@@ -43,6 +43,16 @@ describe('game save persistence', () => {
     expect(readGameSave(storage)).toEqual(saved);
   });
 
+  it('loads a published paper that has no finding snapshot', () => {
+    const storage = new MemorySaveStorage();
+    const saved = {
+      ...createInitialSave(),
+      papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }],
+    };
+    storage.value = JSON.stringify(saved);
+    expect(readGameSave(storage).papers).toEqual(saved.papers);
+  });
+
   it('loads a schema version 5 save unchanged without stipend state', () => {
     const storage = new MemorySaveStorage();
     const saved = { ...createInitialSave(), budget: 90, day: 32 };

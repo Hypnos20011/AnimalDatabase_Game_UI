@@ -728,6 +728,16 @@ describe('App', () => {
     });
     expect(compiled.querySelector('.paper-result-card')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.paper-animal-option')?.textContent).toContain('No new findings since your last paper');
+
+    const readPaper = Array.from(compiled.querySelectorAll('button')).find((button) => button.textContent?.includes('Read this paper')) as HTMLButtonElement;
+    readPaper.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
+    expect(compiled.querySelector('.paper-finding')?.textContent).toContain('Wait and observe');
+    expect(compiled.querySelector('.paper-finding img')?.getAttribute('src')).toBe('https://example.test/bonin-petrel.jpg');
+    (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.published-paper-link')?.textContent).toContain('Bonin petrel');
   });
 
   it('clears the previous paper result when starting a new game', async () => {

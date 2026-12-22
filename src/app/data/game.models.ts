@@ -180,6 +180,10 @@ export interface FieldNote {
 export interface PublishedAnimal {
   animalId: number;
   level: ResearchLevel;
+  destinationId?: string;
+  methods?: string[];
+  points?: number;
+  firstDayMet?: number;
 }
 
 export interface ResearchPaper {
@@ -188,4 +192,5 @@ export interface ResearchPaper {
   animals: PublishedAnimal[];
   grant: number;
   reputation: number;
+  acceptanceText?: string;
 }

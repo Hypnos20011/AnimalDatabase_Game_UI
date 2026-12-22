@@ -6,7 +6,7 @@ import { calculateTripTotal, TripPlan } from './trip-system';
 import { DESTINATIONS } from './game-data';
 import { packingPresetPrice, PackingPresetId, PACKING_PRESETS } from './packing-presets';
 
-export type GuidanceView = 'hub' | 'map' | 'catalogue' | 'plan' | 'journey' | 'basecamp' | 'expedition' | 'field-summary';
+export type GuidanceView = 'hub' | 'map' | 'catalogue' | 'plan' | 'journey' | 'basecamp' | 'expedition' | 'field-summary' | 'paper';
 
 export type NextStepTarget =
   | { action: 'open-world-map'; destinationId: string | null }
@@ -311,6 +311,7 @@ export function nextStep(input: NextStepInput): NextStep | null {
     case 'field-summary':
       return step('D1', 'Field day done. Continue to base camp to plan the next day.', 'Continue to base camp', { action: 'continue-to-basecamp' });
     case 'catalogue':
+    case 'paper':
       return null;
   }
 }

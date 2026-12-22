@@ -1,0 +1,90 @@
+      <div class="journal-page journal-page-span">
+        @if (nextStep; as step) {
+          <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact" (stepAction)="nextStepAction.emit($event)"></app-next-step-bar>
+        }
+      <section class="page-section catalogue-page">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <span class="kicker">Your institute archive</span>
+            <h1>Animal catalogue</h1>
+            <p class="page-subtitle">A record of careful study, built from your field notes and published research. {{ researchLevelGuide() }}</p>
+          </div>
+          <span class="pill pill-sm archive-count">{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</span>
+        </div>
+
+        @if (publishedPapers().length > 0) {
+          <section class="published-papers" aria-labelledby="published-papers-title">
+            <h2 id="published-papers-title">Published papers</h2>
+            <ul class="published-paper-list">
+              @for (paper of publishedPapers(); track paper.id) {
+                <li>
+                  <button class="published-paper-link" type="button" (click)="openPaper.emit(paper.id)">
+                    <strong>{{ paper.title }}</strong>
+                    <span>Day {{ paper.day }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <div class="catalogue-summary-grid" aria-label="Research summary">
+          <article class="catalogue-summary-card"><span class="kicker">Sighted</span><strong>{{ formatCount(catalogueLevelCounts().sighted, 'animal') }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Studied</span><strong>{{ formatCount(catalogueLevelCounts().studied, 'animal') }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Fully documented</span><strong>{{ formatCount(catalogueLevelCounts().documented, 'animal') }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Papers published</span><strong>{{ formatCount(save().papers.length, 'paper') }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Grants earned</span><strong>{{ money(save().grantsEarned) }}</strong></article>
+          <article class="catalogue-summary-card"><span class="kicker">Reputation</span><strong>{{ formatCount(save().reputation, 'reputation point', 'reputation points') }}</strong></article>
+        </div>
+
+        @if (catalogueEntries().length === 0) {
+          <div class="empty-catalogue">
+            <span class="kicker">A fresh page</span>
+            <h2>Your research catalogue is waiting.</h2>
+            <p>Plan a trip on the world map, then observe animals in the field. Your research notes will be gathered here as your understanding grows.</p>
+            <button class="btn btn-primary stamp-button" (click)="openMap.emit()">Plan a trip on the world map <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+          </div>
+        } @else {
+          <div class="catalogue-filters" aria-label="Catalogue controls">
+            <label class="catalogue-search"><span>Search animals</span><input type="search" [value]="catalogueSearch()" (input)="setCatalogueSearch($any($event.target).value)" placeholder="Common or scientific name" /></label>
+            <label><span>Research level</span><select [value]="catalogueLevelFilter()" (change)="setCatalogueLevelFilter($any($event.target).value)"><option value="all">All levels</option><option value="sighted">Sighted</option><option value="studied">Studied</option><option value="fully documented">Fully documented</option></select></label>
+            <label><span>Publication</span><select [value]="cataloguePublicationFilter()" (change)="setCataloguePublicationFilter($any($event.target).value)"><option value="all">Published and unpublished</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label>
+            <label><span>Destination</span><select [value]="catalogueDestinationFilter()" (change)="setCatalogueDestinationFilter($any($event.target).value)"><option value="all">All destinations</option>@for (destination of destinations; track destination.id) { <option [value]="destination.id">{{ destination.name }}</option> }</select></label>
+            <label><span>Sort by</span><select [value]="catalogueSort()" (change)="setCatalogueSort($any($event.target).value)"><option value="name">Name</option><option value="recent">Most recently researched</option></select></label>
+          </div>
+
+          <app-page-turner [page]="shownCataloguePage()" [pageCount]="cataloguePageCount()" (pageChange)="setCataloguePage($event)">
+          @if (filteredCatalogueEntries().length === 0) {
+            <p class="catalogue-no-results">No researched animals match those controls. Try a different search or filter.</p>
+          } @else {
+            <div class="catalogue-animal-grid">
+              @for (entry of visibleCatalogueEntries(); track entry.note.animalId) {
+                <article class="catalogue-animal-card">
+                  <div class="catalogue-animal-heading">
+                    @if (entry.animal?.thumbnailUrl) {
+                      <img class="catalogue-thumbnail" [src]="entry.animal?.thumbnailUrl" [alt]="entry.animal?.commonName ?? ''" loading="lazy" />
+                    } @else {
+                      <div class="catalogue-thumbnail thumbnail-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-photo"></use></svg></div>
+                    }
+                    <div class="catalogue-animal-title">
+                      <h2>{{ catalogueAnimalName(entry) }}</h2>
+                      @if (entry.animal?.scientificName) { <p class="scientific-name"><i>{{ entry.animal?.scientificName }}</i></p> }
+                      <div class="catalogue-badges"><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(entry.note.level) }}</span><span class="pill pill-sm">{{ isNotePublished(entry.note) ? 'Published' : 'Unpublished' }}</span></div>
+                      @if (entry.note.level !== 'fully documented') { <app-research-hint [encourage]="true"></app-research-hint> }
+                    </div>
+                  </div>
+                  <dl class="catalogue-animal-details">
+                    <div><dt>First met</dt><dd>{{ entry.destination?.name ?? entry.note.destinationId }} · Day {{ entry.note.firstDayMet }}</dd></div>
+                    <div><dt>Methods</dt><dd>{{ entry.note.methods.join(', ') }}</dd></div>
+                    <div><dt>Total research</dt><dd>{{ formatCount(entry.note.points, 'point') }}</dd></div>
+                    @if (entry.note.publishedLevel) { <div><dt>Published up to</dt><dd>{{ researchLevelLabel(entry.note.publishedLevel) }}</dd></div> }
+                  </dl>
+                  <a class="catalogue-animal-link" [href]="'https://unusualanimals.duckdns.org/animals/' + entry.note.animalId" target="_blank" rel="noopener noreferrer">View on Unusual Animals <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external-link"></use></svg></a>
+                </article>
+              }
+            </div>
+          }
+          </app-page-turner>
+        }
+      </section>
+      </div>

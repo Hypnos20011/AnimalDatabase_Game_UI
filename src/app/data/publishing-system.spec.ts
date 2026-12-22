@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeGameAnimal, DESTINATIONS } from './game-data';
 import { FieldNote, ResearchLevel } from './game.models';
 import { PUBLISHING_CONFIG } from './publishing-data';
-import { calculatePaperRewards, canPublishAtInstitute, createPaperResultText, hasNewFindings, PaperSelection } from './publishing-system';
+import { calculatePaperRewards, canPublishAtInstitute, createPaperResultText, createPublishedPaper, describePaper, hasNewFindings, PaperSelection } from './publishing-system';
 import { createOutboundJourney } from './trip-system';
 
 const note = (animalId: number, level: ResearchLevel, publishedLevel: ResearchLevel | null = null): FieldNote => ({
@@ -74,5 +74,38 @@ describe('publishing rules', () => {
     expect(canPublishAtInstitute(createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14))).toBe(false);
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Bonin petrel');
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Journal of Field Zoology');
+  });
+
+  it('keeps the findings recorded when a paper is published', () => {
+    const published = createPublishedPaper([selection('studied')], 0, 4, 120, 2, 'Accepted.');
+    expect(published.animals[0]).toMatchObject({
+      animalId: 1,
+      level: 'studied',
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      points: 10,
+      firstDayMet: 2,
+    });
+    const laterNote = { ...note(1, 'fully documented', 'studied'), methods: ['Photograph'], points: 12, destinationId: 'borneo' };
+    const reading = describePaper(published, { '1': laterNote }, [selection('studied').animal!], DESTINATIONS);
+    expect(reading.findings[0]).toMatchObject({
+      levelLabel: 'Studied',
+      destinationName: 'Amazon Rainforest',
+      methods: ['Wait and observe'],
+      points: 10,
+      firstDayMet: 2,
+    });
+  });
+
+  it('reads an older paper from the current field notes when no snapshot was saved', () => {
+    const reading = describePaper(
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 1, level: 'studied' }] },
+      { '1': note(1, 'studied', 'studied') },
+      [selection('studied').animal!],
+      DESTINATIONS,
+    );
+    expect(reading.acceptanceText).toContain('day 7');
+    expect(reading.findings[0].methods).toEqual(['Wait and observe']);
+    expect(reading.findings[0].destinationName).toBe('Amazon Rainforest');
   });
 });
