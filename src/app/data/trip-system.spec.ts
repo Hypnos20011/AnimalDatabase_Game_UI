@@ -387,6 +387,17 @@ describe('journey system', () => {
     const reefEvents = eventsForLeg(reef, 'flight');
     expect(reefEvents.has('customs')).toBe(true);
     expect(amazonFlight.has('customs')).toBe(false);
+
+    const reefBoat = eventsForLeg(reef, 'boat crossing');
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback')!;
+    const outbackRoad = eventsForLeg(outback, 'road transfer');
+    expect(reefBoat.has('seasick')).toBe(true);
+    expect(reefBoat.has('customs')).toBe(true);
+    expect(reefBoat.has('lost-luggage')).toBe(false);
+    expect(reefBoat.has('river-weather')).toBe(false);
+    expect(outbackRoad.has('lost-luggage')).toBe(false);
+    expect(outbackRoad.has('seasick')).toBe(false);
+    expect(outbackRoad.has('customs')).toBe(false);
   });
 
   it('clamps negative packed supplies and never spends food below zero while travelling', () => {

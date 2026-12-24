@@ -191,6 +191,15 @@ describe('next-step guidance', () => {
     expect(rankedNotes?.text).toContain('in the Amazon Rainforest could still be fully documented.');
     expect(fallback).toMatchObject({ id: 'H4', text: 'Plan your next expedition. Pick any field site you can afford.' });
     expect(completeHistoryFallback).toMatchObject({ id: 'H4', text: 'Plan your next expedition. Pick any field site you can afford.' });
+    const unaffordableNotes = nextStep(input({
+      save: saveWithNotes([note(33, galapagos.id, 'studied', 'studied')], { day: 8, budget: packingPresetPrice(highlands, 'light') }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    expect(unaffordableNotes).toMatchObject({
+      id: 'H4',
+      text: 'Plan your next expedition. Pick any field site you can afford.',
+      target: { action: 'open-world-map', destinationId: null },
+    });
   });
 
   it('falls back when unfinished notes have no matching animal record and uses destination-specific location copy', () => {

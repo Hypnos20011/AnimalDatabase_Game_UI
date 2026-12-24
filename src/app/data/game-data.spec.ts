@@ -252,6 +252,9 @@ describe('game data', () => {
   it('rejects records without a valid numeric ID', () => {
     expect(normalizeGameAnimal({ id: '12' })).toBeNull();
     expect(normalizeGameAnimal(null)).toBeNull();
+    expect(normalizeGameAnimal({ id: 1.5 })).toBeNull();
+    expect(normalizeGameAnimal({ id: Number.NaN })).toBeNull();
+    expect(normalizeGameAnimal({ id: Number.MAX_SAFE_INTEGER + 1 })).toBeNull();
   });
 
   it('falls back to safe defaults for unknown traits, blank names, and non-finite lengths', () => {
@@ -375,5 +378,26 @@ describe('game data', () => {
       habitatTypes: ['forest', 'mountains'],
       rangeAreas: ['Europe'],
     });
+  });
+
+  it('keeps worldwide and non-endemic land animals off island destinations', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 91, commonName: 'Worldwide forest animal', rangeAreas: ['worldwide'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 92, commonName: 'Madagascar forest endemic', rangeAreas: ['Africa'], habitatTypes: ['forest'], isEndemic: true, endemicTo: 'Madagascar' }),
+      normalizeGameAnimal({ id: 93, commonName: 'African forest animal', rangeAreas: ['Africa'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 94, commonName: 'Galápagos grassland endemic', rangeAreas: ['South America'], habitatTypes: ['grassland'], isEndemic: true, endemicTo: 'Galápagos' }),
+      normalizeGameAnimal({ id: 95, commonName: 'South American forest animal', rangeAreas: ['South America'], habitatTypes: ['forest'] }),
+    ].filter((animal) => animal !== null);
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon');
+
+    expect(madagascar).toBeDefined();
+    expect(galapagos).toBeDefined();
+    expect(amazon).toBeDefined();
+    if (!madagascar || !galapagos || !amazon) return;
+    expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([92]);
+    expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([94]);
+    expect(animalsForDestination(animals, amazon).map((animal) => animal.id)).toEqual([91, 95]);
   });
 });
