@@ -35,6 +35,7 @@ import { GEAR, JOURNEY_EVENTS } from './data/trip-data';
 import { ArchivePageComponent } from './ui/archive-page/archive-page.component';
 import { ExpeditionCardGridComponent, ExpeditionCardView } from './ui/expedition-card-grid/expedition-card-grid.component';
 import { FieldDayPageComponent } from './ui/field-day-page/field-day-page.component';
+import { FieldScenesPageComponent } from './ui/field-scenes-page/field-scenes-page.component';
 import { InstitutePageComponent } from './ui/institute-page/institute-page.component';
 import { PaperReaderComponent } from './ui/paper-reader/paper-reader.component';
 import { HandwrittenNoteComponent } from './ui/journal/handwritten-note.component';
@@ -82,7 +83,7 @@ const destinationPhotoHabitats: Record<string, string> = {
 };
 
 @Component({
-  imports: [ArchivePageComponent, ExpeditionCardGridComponent, FieldDayPageComponent, HandwrittenNoteComponent, InstitutePageComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, PageTurnerComponent, PaperReaderComponent, ResearchHintComponent, ResourceTabComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
+  imports: [ArchivePageComponent, ExpeditionCardGridComponent, FieldDayPageComponent, FieldScenesPageComponent, HandwrittenNoteComponent, InstitutePageComponent, IntroCardsComponent, NextStepBarComponent, PackingPresetPickerComponent, PageTurnerComponent, PaperReaderComponent, ResearchHintComponent, ResourceTabComponent, SettingsMenuComponent, StampButtonDirective, TapedPhotoComponent, TripSummaryComponent],
   selector: 'app-root',
   templateUrl: './app-view.html',
 })
@@ -170,7 +171,7 @@ export class App {
   protected readonly journalPlace = computed(() => {
     const trip = this.currentTrip();
     const view = this.activeView();
-    if (!trip || trip.stage === 'complete' || view === 'hub' || view === 'map' || view === 'plan' || view === 'catalogue' || view === 'paper') {
+    if (!trip || trip.stage === 'complete' || view === 'hub' || view === 'map' || view === 'plan' || view === 'catalogue' || view === 'paper' || view === 'scenes') {
       return 'Vienna';
     }
     return this.destinations.find((destination) => destination.id === trip.destinationId)?.name ?? 'the field';
@@ -433,6 +434,13 @@ export class App {
     if (journey.stage === 'basecamp') {
       this.showCurrentField();
     }
+  }
+
+  protected showFieldScenes(): void {
+    this.openPaperId.set(null);
+    this.activeView.set('scenes');
+    this.scrollJournalToTop();
+    this.focusAfterRender('field-scenes-title');
   }
 
   protected showFieldNotes(): void {

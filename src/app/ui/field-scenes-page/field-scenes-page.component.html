@@ -1,0 +1,123 @@
+<section class="journal-page journal-page-left field-scenes-page">
+  <div class="section-head">
+    <div class="section-head-copy">
+      <span class="kicker">Field scenes</span>
+      <h1 id="field-scenes-title" tabindex="-1">{{ scene().name }}</h1>
+      <p class="page-subtitle">Look closely. Hidden animals rest in this painted scene.</p>
+    </div>
+  </div>
+  <div class="scene-switcher" role="tablist" aria-label="Habitat scenes">
+    @for (item of scenes; track item.id) {
+      <button
+        class="scene-switch"
+        type="button"
+        role="tab"
+        [id]="'scene-tab-' + item.id"
+        [attr.aria-selected]="sceneId() === item.id"
+        [class.is-active]="sceneId() === item.id"
+        (click)="chooseScene(item.id)"
+      >{{ item.name }}</button>
+    }
+  </div>
+  <div class="scene-stage">
+    <div class="scene-plate" [attr.data-scene]="sceneId()">
+      @if (sceneId() === 'rainforest') {
+        <app-rainforest-scene layer="back"></app-rainforest-scene>
+      } @else if (sceneId() === 'coral-reef') {
+        <app-coral-reef-scene layer="back"></app-coral-reef-scene>
+      } @else {
+        <app-desert-scrub-scene layer="back"></app-desert-scrub-scene>
+      }
+      @for (entry of walk(); track entry.spot.id) {
+        <button
+          class="scene-silhouette"
+          type="button"
+          [class.is-observed]="isObserved(entry.animal.id)"
+          [attr.data-spot]="entry.spot.id"
+          [attr.aria-label]="silhouetteName(entry)"
+          (click)="observe(entry)"
+        >
+          <app-animal-silhouette [animal]="entry.animal"></app-animal-silhouette>
+          @if (isObserved(entry.animal.id)) {
+            <span class="observed-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 13.5 10 18l9-12"></path></svg>
+            </span>
+          }
+        </button>
+      }
+      @if (sceneId() === 'rainforest') {
+        <app-rainforest-scene class="scene-foreground" layer="front"></app-rainforest-scene>
+      } @else if (sceneId() === 'coral-reef') {
+        <app-coral-reef-scene class="scene-foreground" layer="front"></app-coral-reef-scene>
+      } @else {
+        <app-desert-scrub-scene class="scene-foreground" layer="front"></app-desert-scrub-scene>
+      }
+    </div>
+  </div>
+  <div class="scene-actions">
+    <button class="btn btn-secondary stamp-button" type="button" id="new-walk-button" (click)="newWalk()">New walk</button>
+  </div>
+  @if (loading()) { <p class="api-status">Syncing the animal database…</p> }
+  @else if (failed()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
+</section>
+<section class="journal-page journal-page-right field-notebook-page">
+  <div class="notebook-toggle" role="tablist" aria-label="Field notebook views">
+    <button class="notebook-toggle-button" type="button" role="tab" [attr.aria-selected]="notebookView() === 'observation'" [class.is-active]="notebookView() === 'observation'" (click)="showObservation()">Observation</button>
+    <button class="notebook-toggle-button" type="button" role="tab" [attr.aria-selected]="notebookView() === 'notebook'" [class.is-active]="notebookView() === 'notebook'" (click)="showNotebook()">Notebook</button>
+  </div>
+  @if (notebookView() === 'observation') {
+    <div class="notebook-entry">
+      @if (selectedAnimal(); as animal) {
+        <span class="kicker">Field notebook</span>
+        <h2>{{ animal.commonName }}</h2>
+        @if (animal.scientificName) { <p class="scientific-name">{{ animal.scientificName }}</p> }
+        <app-taped-photo [src]="animal.thumbnailUrl ?? ''" [alt]="animal.commonName" [caption]="animal.commonName" tilt="left"></app-taped-photo>
+        <div class="notebook-stamps">
+          @if (selectedIucn(); as status) {
+            <app-ink-stamp [title]="status" detail="IUCN" ink="navy" shape="round"></app-ink-stamp>
+          }
+          @if (selectedKind(); as kind) {
+            <p class="kind-line">{{ kind }}@if (animal.family) { · {{ animal.family }} }</p>
+          } @else if (animal.family) {
+            <p class="kind-line">{{ animal.family }}</p>
+          }
+        </div>
+        <dl class="notebook-facts">
+          @for (fact of selectedFacts(); track fact.label) {
+            <div>
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value }}</dd>
+            </div>
+          }
+        </dl>
+        @if (selectedProfile().main; as profile) {
+          <p class="notebook-profile">{{ profile }}</p>
+        }
+        @if (selectedProfile().funFact; as funFact) {
+          <app-handwritten-note [text]="'Fun fact: ' + funFact" tone="terracotta"></app-handwritten-note>
+        }
+      } @else {
+        <app-handwritten-note text="Look closely. When you observe a hidden animal, its real photograph and field notes will appear on this page." tone="navy"></app-handwritten-note>
+      }
+    </div>
+  } @else {
+    <app-page-turner [page]="shownNotebookPage()" [pageCount]="notebookPageCount()" (pageChange)="setNotebookPage($event)">
+      <span class="kicker">Earlier observations</span>
+      <h2>{{ scene().name }}</h2>
+      @if (visibleNotebookEntries().length === 0) {
+        <app-handwritten-note text="No observations are written for this scene yet. Look closely and observe a hidden animal." tone="navy"></app-handwritten-note>
+      } @else {
+        <div class="notebook-card-list">
+          @for (entry of visibleNotebookEntries(); track entry.observation.animalId) {
+            @if (entry.animal; as animal) {
+              <button class="notebook-card" type="button" (click)="openNotebookAnimal(animal)">
+                <app-taped-photo [src]="animal.thumbnailUrl ?? ''" [alt]="animal.commonName" [caption]="animal.commonName" tilt="none"></app-taped-photo>
+                <span class="notebook-card-name">{{ animal.commonName }}</span>
+              </button>
+            }
+          }
+        </div>
+      }
+    </app-page-turner>
+  }
+</section>

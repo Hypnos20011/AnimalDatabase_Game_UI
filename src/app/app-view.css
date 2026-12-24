@@ -8,7 +8,8 @@
 app-institute-page,
 app-field-day-page,
 app-paper-reader,
-app-archive-page {
+app-archive-page,
+app-field-scenes-page {
   display: contents;
 }
 
@@ -1475,9 +1476,11 @@ app-root .journal-tabs .journal-tab-notes { order: 3; background: var(--journal-
 
 app-root .journal-tabs .journal-tab-archive { order: 4; background: var(--journal-ink); color: var(--journal-paper-bright); }
 
+app-root .journal-tabs .journal-tab-scenes { order: 5; background: var(--journal-leaf); color: var(--journal-paper-bright); }
+
 app-root .journal-tabs .journal-tab-field,
 app-root .journal-tabs .nav-link:not(.journal-tab) {
-  order: 5;
+  order: 6;
   border-color: rgba(66, 44, 29, 0.5);
   background: #e6d5b8;
   color: #3a2a1c;
@@ -1516,7 +1519,7 @@ app-root .journal-book .site-nav > .nav-link[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
-app-root .journal-tabs app-settings-menu { order: 6; }
+app-root .journal-tabs app-settings-menu { order: 7; }
 
 app-root .journal-book .nav-link {
   gap: 0.35rem;
@@ -1966,7 +1969,7 @@ app-root .journal-book .journal-tab,
   app-root .journal-book .site-nav > .nav-link {
     justify-content: flex-end;
     width: 2.5rem;
-    min-height: 6.5rem;
+    min-height: 5.35rem;
     padding: 0.6rem 0.3rem;
     writing-mode: sideways-lr;
     border-radius: 0 0.45rem 0.45rem 0;

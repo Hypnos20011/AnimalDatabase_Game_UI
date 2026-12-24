@@ -4,7 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { GameAnimal } from './game.models';
 import { normalizeGameAnimal } from './game-data';
 
-const SESSION_CACHE_KEY = 'rexp.animals.session.v1';
+const SESSION_CACHE_KEY = 'rexp.animals.session.v2';
+const LEGACY_SESSION_CACHE_KEY = 'rexp.animals.session.v1';
 
 @Injectable({ providedIn: 'root' })
 export class AnimalApiService {
@@ -70,13 +71,14 @@ export class AnimalApiService {
 
   private readSessionCache(): GameAnimal[] | null {
     try {
+      sessionStorage.removeItem(LEGACY_SESSION_CACHE_KEY);
       const cached = sessionStorage.getItem(SESSION_CACHE_KEY);
       if (cached === null) {
         return null;
       }
 
       const parsed: unknown = JSON.parse(cached);
-      if (!Array.isArray(parsed)) {
+      if (!Array.isArray(parsed) || parsed.some((record) => !hasStoredActivityFlag(record))) {
         sessionStorage.removeItem(SESSION_CACHE_KEY);
         return null;
       }
@@ -92,4 +94,8 @@ export class AnimalApiService {
       throw new RangeError('Animal ID must be a positive integer.');
     }
   }
+}
+
+function hasStoredActivityFlag(record: unknown): boolean {
+  return typeof record === 'object' && record !== null && 'activityPatternKnown' in record;
 }

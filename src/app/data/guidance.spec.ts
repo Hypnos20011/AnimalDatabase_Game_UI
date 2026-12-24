@@ -441,6 +441,8 @@ describe('next-step guidance', () => {
     const summary = nextStep(input({ activeView: 'field-summary', save: { ...createInitialSave(), journey } }));
     const catalogue = nextStep(input({ activeView: 'catalogue' }));
     const paper = nextStep(input({ activeView: 'paper' }));
+    const scenes = nextStep(input({ activeView: 'scenes' }));
+    expect(scenes).toBeNull();
     const summaryWithoutSavedJourney = nextStep(input({ activeView: 'field-summary' }));
 
     expect(summary).toMatchObject({ id: 'D1', text: 'Field day done. Continue to base camp to plan the next day.', actionLabel: 'Continue to base camp' });
