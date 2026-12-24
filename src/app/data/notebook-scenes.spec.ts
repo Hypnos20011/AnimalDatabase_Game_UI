@@ -116,4 +116,10 @@ describe('notebook scenes', () => {
     expect(drawWalk([bird], rainforest, new Set())[0]?.spot.zone).toBe('canopy');
     expect(drawWalk([amphibian], rainforest, new Set())[0]?.spot.zone).toBe('water');
   });
+
+  it('maps remaining fish and insect class names onto silhouette kinds', () => {
+    expect(animalKind(animal(1, ['coral reef'], 'ray-finned fish'))).toBe('fish');
+    expect(animalKind(animal(2, ['forest'], 'insect'))).toBe('invertebrate');
+    expect(animalKind(animal(3, ['forest'], 'unknown class'))).toBe('unknown class');
+  });
 });
