@@ -508,4 +508,52 @@ describe('field-day resources', () => {
     const finished = finishFieldDay(fieldDay, 8);
     expect(finishFieldDay(finished.journey, finished.day)).toEqual(finished);
   });
+
+  it('keeps the first destination and unique methods when later research repeats a method', () => {
+    const subject = animal(43)!;
+    const firstNote = addFieldNote(undefined, { animal: subject, points: 3, method: 'Wait and observe' }, 8, 'amazon');
+    const nextNote = addFieldNote(firstNote, { animal: subject, points: 1, method: 'Wait and observe' }, 9, 'andes');
+
+    expect(nextNote.destinationId).toBe('amazon');
+    expect(nextNote.methods).toEqual(['Wait and observe']);
+    expect(nextNote.lastResearchedDay).toBe(9);
+  });
+
+  it('keeps trail movement locked during weather and rejects a missing or unavailable weather choice', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    const withRain = {
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingWeather: 'rain' },
+    };
+
+    expect(() => enterTrailNode(withRain, firstNode.id, [], 8)).toThrow('The next trail node is not available.');
+    expect(() => resolveWeatherChoice(fieldDay, 'press-on', 8)).toThrow('There is no weather choice to resolve.');
+    expect(() => resolveWeatherChoice({
+      ...withRain,
+      expedition: { ...withRain.expedition!, hoursRemaining: 0 },
+    }, 'shelter', 8)).toThrow('This weather choice is unavailable.');
+  });
+
+  it('ends the field day when a weather choice uses the last remaining hour', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const lastHour = {
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingWeather: 'rain', hoursRemaining: 1 },
+    };
+
+    const result = resolveWeatherChoice(lastHour, 'shelter', 8);
+    expect(result.day).toBe(9);
+    expect(result.journey.expedition?.status).toBe('summary');
+    expect(result.journey.expedition?.pendingWeather).toBeNull();
+  });
+
+  it('does not let leaving an animal push reputation above 100', () => {
+    const leave = resolveEncounterChoice(animal(3)!, 'leave', { ...context, reputation: 100 }, 1);
+
+    expect(leave.reputationRemaining).toBe(100);
+    expect(leave.effects.reputation).toBeUndefined();
+  });
 });

@@ -4,7 +4,7 @@ import { DESTINATIONS } from './game-data';
 import { FieldNote } from './game.models';
 import { createFieldDay } from './expedition-system';
 import { createOutboundJourney, createReturnJourney } from './trip-system';
-import { animalsFromUnloggedReturn } from './trip-log';
+import { animalsFromUnloggedReturn, fallbackTripLog } from './trip-log';
 
 const note = (animalId: number, day: number, destinationId: string): FieldNote => ({
   animalId,
@@ -57,5 +57,13 @@ describe('trip log fallback', () => {
     };
 
     expect(animalsFromUnloggedReturn(save, journey, endDay).slice().sort((left, right) => left - right)).toEqual([34, 35]);
+    expect(fallbackTripLog(save, journey, endDay)).toEqual({
+      destinationId: 'scottish-highlands',
+      startDay: null,
+      budgetAtDeparture: null,
+      animalIds: animalsFromUnloggedReturn(save, journey, endDay),
+      shown: false,
+    });
   });
 });
+

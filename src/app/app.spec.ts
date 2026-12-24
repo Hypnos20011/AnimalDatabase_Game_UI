@@ -633,6 +633,26 @@ describe('App', () => {
       .toEqual([expect.stringContaining('Return to Vienna')]);
   });
 
+  it('charges the return fare and starts the journey home from base camp', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      journey: basecampJourney(0),
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('#return-to-vienna-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.budget).toBe(2400 - destination.returnCost);
+    expect(saved.journey).toMatchObject({ stage: 'returning', destinationId: 'scottish-highlands', currentLegIndex: 0 });
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
+
   it('uses relative map assets and a same-tab link back to the main site', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
@@ -1407,6 +1427,27 @@ describe('App', () => {
     confirmButton.click();
     fixture.detectChanges();
     expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
+
+  it('keeps route selection locked during weather and offers the weather choices', async () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 1, 0, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 731);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'rain' } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.weather-card')?.textContent).toContain('along the trail');
+    expect(compiled.querySelector('.trail-map-node[role="button"]')).toBeNull();
+    expect(Array.from(compiled.querySelectorAll('.weather-card button'), (button) => button.textContent?.trim()))
+      .toEqual(['Wait beneath the canopy', 'Continue through the rain']);
   });
 
   it('uses short encounter costs with accessible labels and mutes unsafe handling', async () => {

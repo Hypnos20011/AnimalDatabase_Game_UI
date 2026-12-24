@@ -213,6 +213,13 @@ describe('journey system', () => {
 
     expect(() => createReturnJourney(outbound, destination, [calmEvent]))
       .toThrow('Return travel can only begin from base camp.');
+
+    const returning = createReturnJourney({ ...outbound, stage: 'basecamp', pendingEventId: null }, destination, [calmEvent]);
+    const complete = { ...outbound, stage: 'complete' as const, pendingEventId: null };
+    expect(() => createReturnJourney(returning, destination, [calmEvent]))
+      .toThrow('Return travel can only begin from base camp.');
+    expect(() => createReturnJourney(complete, destination, [calmEvent]))
+      .toThrow('Return travel can only begin from base camp.');
   });
 
   it('clamps journey reputation at 100 so a later save load cannot wipe progress', () => {

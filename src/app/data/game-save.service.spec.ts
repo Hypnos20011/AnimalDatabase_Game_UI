@@ -591,4 +591,79 @@ describe('game save persistence', () => {
 
     expect(readGameSave(storage)).toEqual(createInitialSave());
   });
+
+  it('peeks a migrated legacy save without rewriting storage and ignores an unsupported schema', () => {
+    const storage = new MemorySaveStorage();
+    const legacy = {
+      schemaVersion: 1,
+      instituteName: 'Vienna Field Institute',
+      budget: 1730,
+      reputation: 68,
+      day: 9,
+      documentedAnimalIds: [17],
+    };
+    storage.value = JSON.stringify(legacy);
+
+    expect(peekGameSave(storage)).toMatchObject({
+      schemaVersion: 5,
+      budget: 1730,
+      reputation: 68,
+      day: 9,
+      documentedAnimalIds: [17],
+    });
+    expect(JSON.parse(storage.value ?? 'null')).toEqual(legacy);
+
+    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 6 });
+    expect(peekGameSave(storage)).toBeNull();
+    expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(6);
+  });
+
+  it('resets a save whose journey resources, field-day animals, note methods, day, or paper grant are invalid', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const invalidSaves = [
+      { ...createInitialSave(), journey: { ...journey, food: -1 } },
+      { ...createInitialSave(), journey: { ...journey, energy: -1 } },
+      { ...createInitialSave(), journey: { ...journey, batteries: -1 } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, seenAnimalIds: [0] } },
+      },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, methods: [1] } } },
+      { ...createInitialSave(), day: 1.5 },
+      {
+        ...createInitialSave(),
+        papers: [{ id: 'paper-1', day: 7, grant: -1, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }],
+      },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+
+    const legacyStorage = new MemorySaveStorage();
+    legacyStorage.value = JSON.stringify({
+      schemaVersion: 1,
+      instituteName: 'Vienna Field Institute',
+      budget: 1730,
+      reputation: 101,
+      day: 9,
+      documentedAnimalIds: [17],
+    });
+    expect(readGameSave(legacyStorage)).toEqual(createInitialSave());
+  });
 });

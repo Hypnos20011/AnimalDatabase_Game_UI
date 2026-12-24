@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitialSave, SAVE_KEY, SAVE_SCHEMA_VERSION, SaveStorage } from './game-save.service';
 import { createOutboundJourney } from './trip-system';
 import { DESTINATIONS } from './game-data';
-import { defaultUiPrefs, isFreshGame, loadUiPrefs, saveShowsProgress, UI_PREFS_KEY, UiPrefs } from './ui-prefs.service';
+import { defaultUiPrefs, isFreshGame, loadUiPrefs, saveShowsProgress, UI_PREFS_KEY, UiPrefs, UiPrefsService } from './ui-prefs.service';
+import { TripLog } from './trip-log';
 
 class MemoryStorage implements SaveStorage {
   private readonly values = new Map<string, string>();
@@ -67,6 +69,48 @@ describe('ui preferences', () => {
 
     expect(loadUiPrefs(storage).onboardingDone).toBe(false);
     expect(storage.getItem(SAVE_KEY)).toBe('{not valid json');
+  });
+
+  it('treats a migrated legacy save as progress without rewriting storage', () => {
+    const storage = new MemoryStorage();
+    const legacy = {
+      schemaVersion: 1,
+      instituteName: 'Vienna Field Institute',
+      budget: 1730,
+      reputation: 68,
+      day: 9,
+      documentedAnimalIds: [17],
+    };
+    storage.setItem(SAVE_KEY, JSON.stringify(legacy));
+
+    expect(loadUiPrefs(storage).onboardingDone).toBe(true);
+    expect(JSON.parse(storage.getItem(SAVE_KEY) ?? 'null')).toEqual(legacy);
+  });
+
+  it('drops a trip log whose destination or start day is invalid', () => {
+    const storage = new MemoryStorage();
+    const tripLog = {
+      destinationId: 'scottish-highlands',
+      startDay: 1,
+      budgetAtDeparture: 2400,
+      animalIds: [35],
+      shown: false,
+    };
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, destinationId: '' },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, startDay: 0 },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
   });
 
   it('keeps valid fields when the preference record is only partly valid', () => {
@@ -136,3 +180,33 @@ describe('ui preferences', () => {
     expect(cleared.firstFieldDayDone).toBe(true);
   });
 });
+
+describe('ui preference service', () => {
+  beforeEach(() => {
+    localStorage.removeItem(UI_PREFS_KEY);
+    TestBed.configureTestingModule({});
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(UI_PREFS_KEY);
+  });
+
+  it('records newly observed animals once and ignores a trip that was already shown', () => {
+    const prefs = TestBed.inject(UiPrefsService);
+    const tripLog: TripLog = {
+      destinationId: 'scottish-highlands',
+      startDay: 1,
+      budgetAtDeparture: 2400,
+      animalIds: [35],
+      shown: false,
+    };
+    prefs.beginTrip(tripLog);
+    prefs.recordObservedAnimals([35, 36, 36]);
+    expect(prefs.prefs().tripLog?.animalIds).toEqual([35, 36]);
+
+    prefs.markTripShown();
+    prefs.recordObservedAnimals([37]);
+    expect(prefs.prefs().tripLog).toEqual({ ...tripLog, animalIds: [35, 36], shown: true });
+  });
+});
+
