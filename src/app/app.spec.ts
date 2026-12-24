@@ -128,6 +128,7 @@ describe('App', () => {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(UI_PREFS_KEY);
     sessionStorage.removeItem('rexp.animals.session.v1');
+    sessionStorage.removeItem('rexp.animals.session.v2');
     localStorage.removeItem(NOTEBOOK_KEY);
     await TestBed.configureTestingModule({
       imports: [App],
@@ -141,6 +142,7 @@ describe('App', () => {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(UI_PREFS_KEY);
     sessionStorage.removeItem('rexp.animals.session.v1');
+    sessionStorage.removeItem('rexp.animals.session.v2');
     localStorage.removeItem(NOTEBOOK_KEY);
   });
 

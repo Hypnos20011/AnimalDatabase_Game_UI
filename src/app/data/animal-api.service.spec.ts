@@ -4,7 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AnimalApiService } from './animal-api.service';
 
-const SESSION_CACHE_KEY = 'rexp.animals.session.v1';
+const SESSION_CACHE_KEY = 'rexp.animals.session.v2';
+const LEGACY_SESSION_CACHE_KEY = 'rexp.animals.session.v1';
 
 const petrel = {
   id: 33,
@@ -13,9 +14,16 @@ const petrel = {
   habitatTypes: ['ocean'],
 };
 
+const cachedPetrel = {
+  ...petrel,
+  activityPattern: 'Cathemeral',
+  activityPatternKnown: null,
+};
+
 describe('animal API loading', () => {
   beforeEach(() => {
     sessionStorage.removeItem(SESSION_CACHE_KEY);
+    sessionStorage.removeItem(LEGACY_SESSION_CACHE_KEY);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -24,6 +32,7 @@ describe('animal API loading', () => {
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
     sessionStorage.removeItem(SESSION_CACHE_KEY);
+    sessionStorage.removeItem(LEGACY_SESSION_CACHE_KEY);
   });
 
   it('loads animals once, drops invalid records, and reuses the in-flight request', async () => {
@@ -43,12 +52,12 @@ describe('animal API loading', () => {
   });
 
   it('reads a valid session cache without calling the network', async () => {
-    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([petrel]));
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([cachedPetrel]));
     const api = TestBed.inject(AnimalApiService);
 
     await api.loadAnimalsOnce();
 
-    expect(api.animals()).toMatchObject([{ id: 33, commonName: 'Bonin petrel' }]);
+    expect(api.animals()).toMatchObject([{ id: 33, commonName: 'Bonin petrel', activityPatternKnown: null }]);
     expect(api.loading()).toBe(false);
     expect(api.failed()).toBe(false);
   });
@@ -73,6 +82,25 @@ describe('animal API loading', () => {
 
     expect(cachedApi.animals()[0]?.activityPattern).toBe('Cathemeral');
     expect(cachedApi.animals()[0]?.activityPatternKnown).toBeNull();
+  });
+
+  it('reloads the animal list when a master session cache stored a defaulted activity without a known flag', async () => {
+    sessionStorage.setItem(LEGACY_SESSION_CACHE_KEY, JSON.stringify([{
+      id: 33,
+      commonName: 'Poison dart frog',
+      activityPattern: 'Cathemeral',
+    }]));
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loading = api.loadAnimalsOnce();
+    expect(sessionStorage.getItem(LEGACY_SESSION_CACHE_KEY)).toBeNull();
+    http.expectOne('/api/animals').flush([{ id: 33, commonName: 'Poison dart frog' }]);
+    await loading;
+
+    expect(api.animals()[0]?.activityPattern).toBe('Cathemeral');
+    expect(api.animals()[0]?.activityPatternKnown).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(SESSION_CACHE_KEY) ?? 'null')[0]?.activityPatternKnown).toBeNull();
   });
 
   it('discards a non-array session cache and falls back to the network', async () => {
@@ -128,7 +156,11 @@ describe('animal API loading', () => {
   });
 
   it('keeps valid cached animals and drops invalid cached records without calling the network', async () => {
-    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([petrel, { commonName: 'Missing id' }, { id: 34, commonName: 'Blue whale' }]));
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([
+      cachedPetrel,
+      { commonName: 'Missing id', activityPatternKnown: null },
+      { id: 34, commonName: 'Blue whale', activityPatternKnown: null },
+    ]));
     const api = TestBed.inject(AnimalApiService);
 
     await api.loadAnimalsOnce();

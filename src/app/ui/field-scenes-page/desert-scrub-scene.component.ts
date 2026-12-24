@@ -5,7 +5,7 @@ import { Component, input } from '@angular/core';
   standalone: true,
   template: `
     @if (layer() === 'back') {
-    <svg class="habitat-scene habitat-scene-back" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg class="habitat-scene habitat-scene-back" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <rect width="640" height="480" fill="#f0dfb8"></rect>
       <path d="M0 0h640v160c-80 10-140-16-220 0-90 18-160-12-250 6C90 184 40 160 0 174Z" fill="#f6e7c4"></path>
       <ellipse cx="520" cy="70" rx="70" ry="24" fill="#f8efd4" opacity="0.8"></ellipse>
@@ -24,7 +24,7 @@ import { Component, input } from '@angular/core';
       <ellipse cx="250" cy="392" rx="18" ry="10" fill="#b08958"></ellipse>
     </svg>
     } @else {
-    <svg class="habitat-scene habitat-scene-front" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg class="habitat-scene habitat-scene-front" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <ellipse cx="168" cy="188" rx="34" ry="16" fill="#5d7a40" opacity="0.92"></ellipse>
       <path d="M390 250c24 8 40 4 54-10-8 22-6 40 6 54-22-6-38-4-56 8 4-18 4-36-4-52Z" fill="#c98458" opacity="0.92"></path>
       <ellipse cx="248" cy="368" rx="28" ry="12" fill="#c4a066" opacity="0.9"></ellipse>

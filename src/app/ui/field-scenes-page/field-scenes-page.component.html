@@ -19,38 +19,40 @@
       >{{ item.name }}</button>
     }
   </div>
-  <div class="scene-plate" [attr.data-scene]="sceneId()">
-    @if (sceneId() === 'rainforest') {
-      <app-rainforest-scene layer="back"></app-rainforest-scene>
-    } @else if (sceneId() === 'coral-reef') {
-      <app-coral-reef-scene layer="back"></app-coral-reef-scene>
-    } @else {
-      <app-desert-scrub-scene layer="back"></app-desert-scrub-scene>
-    }
-    @for (entry of walk(); track entry.spot.id) {
-      <button
-        class="scene-silhouette"
-        type="button"
-        [class.is-observed]="isObserved(entry.animal.id)"
-        [attr.data-spot]="entry.spot.id"
-        [attr.aria-label]="silhouetteName(entry)"
-        (click)="observe(entry)"
-      >
-        <app-animal-silhouette [animal]="entry.animal"></app-animal-silhouette>
-        @if (isObserved(entry.animal.id)) {
-          <span class="observed-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M5 13.5 10 18l9-12"></path></svg>
-          </span>
-        }
-      </button>
-    }
-    @if (sceneId() === 'rainforest') {
-      <app-rainforest-scene class="scene-foreground" layer="front"></app-rainforest-scene>
-    } @else if (sceneId() === 'coral-reef') {
-      <app-coral-reef-scene class="scene-foreground" layer="front"></app-coral-reef-scene>
-    } @else {
-      <app-desert-scrub-scene class="scene-foreground" layer="front"></app-desert-scrub-scene>
-    }
+  <div class="scene-stage">
+    <div class="scene-plate" [attr.data-scene]="sceneId()">
+      @if (sceneId() === 'rainforest') {
+        <app-rainforest-scene layer="back"></app-rainforest-scene>
+      } @else if (sceneId() === 'coral-reef') {
+        <app-coral-reef-scene layer="back"></app-coral-reef-scene>
+      } @else {
+        <app-desert-scrub-scene layer="back"></app-desert-scrub-scene>
+      }
+      @for (entry of walk(); track entry.spot.id) {
+        <button
+          class="scene-silhouette"
+          type="button"
+          [class.is-observed]="isObserved(entry.animal.id)"
+          [attr.data-spot]="entry.spot.id"
+          [attr.aria-label]="silhouetteName(entry)"
+          (click)="observe(entry)"
+        >
+          <app-animal-silhouette [animal]="entry.animal"></app-animal-silhouette>
+          @if (isObserved(entry.animal.id)) {
+            <span class="observed-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 13.5 10 18l9-12"></path></svg>
+            </span>
+          }
+        </button>
+      }
+      @if (sceneId() === 'rainforest') {
+        <app-rainforest-scene class="scene-foreground" layer="front"></app-rainforest-scene>
+      } @else if (sceneId() === 'coral-reef') {
+        <app-coral-reef-scene class="scene-foreground" layer="front"></app-coral-reef-scene>
+      } @else {
+        <app-desert-scrub-scene class="scene-foreground" layer="front"></app-desert-scrub-scene>
+      }
+    </div>
   </div>
   <div class="scene-actions">
     <button class="btn btn-secondary stamp-button" type="button" id="new-walk-button" (click)="newWalk()">New walk</button>
