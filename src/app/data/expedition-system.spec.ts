@@ -425,6 +425,58 @@ describe('encounter choice rules', () => {
     expect(failed.hoursRemaining).toBe(context.hoursRemaining);
     expect(failed.effects.energy).toBe(-EXPEDITION_CONFIG.energy.handlingCost);
   });
+
+  it('awards field-guide and tiny-animal photo bonuses and still spends approach costs after a failed approach', () => {
+    const tiny = animal(1, { lengthMmMax: 20, skittishness: 'Low' })!;
+    const large = animal(2, { lengthMmMax: 40, skittishness: 'Low' })!;
+    const findState = (
+      subject: NonNullable<ReturnType<typeof animal>>,
+      choice: 'approach' | 'photo' | 'wait' | 'handle',
+      gearIds: string[],
+      success: boolean,
+    ) => {
+      for (let randomState = 1; randomState <= 80; randomState += 1) {
+        if (resolveEncounterChoice(subject, choice, { ...context, gearIds }, randomState).success === success) {
+          return randomState;
+        }
+      }
+      return null;
+    };
+
+    const photoState = findState(tiny, 'photo', ['macro-lens', 'field-guide'], true);
+    const waitState = findState(tiny, 'wait', ['field-guide'], true);
+    const handleSubject = animal(9, { handlingOk: true, dangerLevel: 'Harmless', skittishness: 'Low' })!;
+    const handleState = findState(handleSubject, 'handle', ['field-guide'], true);
+    const largeApproachState = findState(large, 'approach', ['macro-lens', 'field-guide'], true);
+    const failedApproachState = findState(animal(3, { skittishness: 'High' })!, 'approach', [], false);
+
+    expect(photoState).not.toBeNull();
+    expect(waitState).not.toBeNull();
+    expect(handleState).not.toBeNull();
+    expect(largeApproachState).not.toBeNull();
+    expect(failedApproachState).not.toBeNull();
+
+    expect(resolveEncounterChoice(tiny, 'photo', { ...context, gearIds: ['macro-lens', 'field-guide'] }, photoState!).points).toBe(
+      EXPEDITION_CONFIG.encounter.choicePoints.photo
+        + EXPEDITION_CONFIG.encounter.macroResearchBonus
+        + EXPEDITION_CONFIG.encounter.fieldGuideResearchBonus,
+    );
+    expect(resolveEncounterChoice(tiny, 'wait', { ...context, gearIds: ['field-guide'] }, waitState!).points).toBe(
+      EXPEDITION_CONFIG.encounter.choicePoints.wait + EXPEDITION_CONFIG.encounter.fieldGuideResearchBonus,
+    );
+    expect(resolveEncounterChoice(handleSubject, 'handle', { ...context, gearIds: ['field-guide'] }, handleState!).points).toBe(
+      EXPEDITION_CONFIG.encounter.choicePoints.handle + EXPEDITION_CONFIG.encounter.fieldGuideResearchBonus,
+    );
+    expect(resolveEncounterChoice(large, 'approach', { ...context, gearIds: ['macro-lens', 'field-guide'] }, largeApproachState!).points).toBe(
+      EXPEDITION_CONFIG.encounter.choicePoints.approach + EXPEDITION_CONFIG.encounter.fieldGuideResearchBonus,
+    );
+
+    const failedApproach = resolveEncounterChoice(animal(3, { skittishness: 'High' })!, 'approach', context, failedApproachState!);
+    expect(failedApproach.success).toBe(false);
+    expect(failedApproach.points).toBe(0);
+    expect(failedApproach.hoursRemaining).toBe(context.hoursRemaining - EXPEDITION_CONFIG.encounter.approachHours);
+    expect(failedApproach.effects.energy).toBe(-EXPEDITION_CONFIG.energy.approachCost);
+  });
 });
 
 describe('field-day resources', () => {
@@ -777,6 +829,19 @@ describe('field-day resources', () => {
 
     expect(fieldDay.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
     expect(fieldDay.expedition?.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+  });
+
+  it('clamps negative field-day batteries to zero when a day starts', () => {
+    const overdrawn = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+      batteries: -3,
+    };
+    const fieldDay = createFieldDay(overdrawn, 8, 999);
+
+    expect(fieldDay.batteries).toBe(0);
+    expect(fieldDay.expedition?.batteries).toBe(0);
   });
 
   it('applies rest, quiet-spot, weather, encounter, and return-node outcomes on the trail', () => {

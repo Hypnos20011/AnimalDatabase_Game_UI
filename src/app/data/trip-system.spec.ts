@@ -400,6 +400,58 @@ describe('journey system', () => {
     expect(outbackRoad.has('customs')).toBe(false);
   });
 
+  it('keeps destination and transport events on the matching return journey legs', () => {
+    const eventsForReturnLeg = (destination: (typeof DESTINATIONS)[number], transportType: string) => {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 80; seed += 1) {
+        const outbound = createOutboundJourney(destination, [], 8, 2, seed, JOURNEY_EVENTS);
+        let journey = createReturnJourney({
+          ...outbound,
+          stage: 'basecamp',
+          pendingEventId: null,
+          randomState: seed,
+        }, destination, JOURNEY_EVENTS);
+        while (journey.stage === 'returning') {
+          const leg = journey.legs[journey.currentLegIndex];
+          if (leg.transportType === transportType && journey.pendingEventId) {
+            seen.add(journey.pendingEventId);
+          }
+          const event = JOURNEY_EVENTS.find((item) => item.id === journey.pendingEventId)!;
+          journey = applyJourneyChoice(journey, event, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+          journey = continueJourney(journey, destination, JOURNEY_EVENTS).journey;
+        }
+      }
+      return seen;
+    };
+
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon')!;
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef')!;
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos')!;
+    const savanna = DESTINATIONS.find((destination) => destination.id === 'east-african-savanna')!;
+    const amazonRiver = eventsForReturnLeg(amazon, 'river crossing');
+    const reefBoat = eventsForReturnLeg(reef, 'boat crossing');
+    const highlandsTrain = eventsForReturnLeg(highlands, 'train');
+    const galapagosFerry = eventsForReturnLeg(galapagos, 'flight + ferry');
+    const savannaRoad = eventsForReturnLeg(savanna, 'road transfer');
+
+    expect(amazonRiver.has('river-weather')).toBe(true);
+    expect(amazonRiver.has('seasick')).toBe(true);
+    expect(amazonRiver.has('lost-luggage')).toBe(false);
+    expect(amazonRiver.has('customs')).toBe(false);
+    expect(reefBoat.has('seasick')).toBe(true);
+    expect(reefBoat.has('customs')).toBe(true);
+    expect(reefBoat.has('lost-luggage')).toBe(false);
+    expect(highlandsTrain.has('train-platform')).toBe(true);
+    expect(highlandsTrain.has('lost-luggage')).toBe(false);
+    expect(galapagosFerry.has('seasick')).toBe(true);
+    expect(galapagosFerry.has('customs')).toBe(true);
+    expect(galapagosFerry.has('river-weather')).toBe(false);
+    expect(savannaRoad.has('lost-luggage')).toBe(false);
+    expect(savannaRoad.has('seasick')).toBe(false);
+    expect(savannaRoad.has('customs')).toBe(false);
+  });
+
   it('clamps negative packed supplies and never spends food below zero while travelling', () => {
     const destination = DESTINATIONS[0];
     const started = createOutboundJourney(destination, [], -3, -2, 19, [calmEvent]);

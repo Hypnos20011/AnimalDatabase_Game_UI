@@ -400,4 +400,18 @@ describe('game data', () => {
     expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([94]);
     expect(animalsForDestination(animals, amazon).map((animal) => animal.id)).toEqual([91, 95]);
   });
+
+  it('matches Madagascar grassland endemics and keeps worldwide ocean animals off the island', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 96, commonName: 'Worldwide ocean animal', rangeAreas: ['worldwide'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 97, commonName: 'Madagascar grassland endemic', rangeAreas: ['Africa'], habitatTypes: ['grassland'], isEndemic: true, endemicTo: 'Madagascar' }),
+      normalizeGameAnimal({ id: 98, commonName: 'African grassland animal', rangeAreas: ['Africa'], habitatTypes: ['grassland'] }),
+      normalizeGameAnimal({ id: 99, commonName: 'Indian Ocean animal', rangeAreas: ['Indian Ocean'], habitatTypes: ['ocean'] }),
+    ].filter((animal) => animal !== null);
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar');
+
+    expect(madagascar).toBeDefined();
+    if (!madagascar) return;
+    expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([97, 99]);
+  });
 });

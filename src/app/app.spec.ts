@@ -370,6 +370,22 @@ describe('App', () => {
     expect(compiled.querySelector('#expedition-card-madagascar img')?.getAttribute('alt')).toBe('Ring-tailed lemur');
   });
 
+  it('prefers a Galápagos land thumbnail over an ocean thumbnail on the island card', async () => {
+    const records = [
+      { id: 41, commonName: 'Galápagos reef fish', scientificName: 'Oceanus testus', habitatTypes: ['ocean'], rangeAreas: ['pacific ocean'], thumbnailUrl: 'https://example.test/galapagos-ocean.jpg' },
+      { id: 42, commonName: 'Galápagos tortoise', scientificName: 'Chelonoidis niger', habitatTypes: ['grassland'], rangeAreas: ['south america'], isEndemic: true, endemicTo: 'Galápagos', thumbnailUrl: 'https://example.test/tortoise.jpg' },
+      ...animalRecords,
+    ] as unknown as typeof animalRecords;
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    revealExpeditionCard(compiled, fixture, 'galapagos');
+
+    expect(compiled.querySelector('#expedition-card-galapagos img')?.getAttribute('src')).toBe('https://example.test/tortoise.jpg');
+    expect(compiled.querySelector('#expedition-card-galapagos img')?.getAttribute('alt')).toBe('Galápagos tortoise');
+  });
+
   it('marks visited and unaffordable cards without showing permit chips at other sites', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),
@@ -1522,6 +1538,17 @@ describe('App', () => {
     expect(compiled.querySelector('.trail-map-node[role="button"]')).toBeNull();
     expect(Array.from(compiled.querySelectorAll('.weather-card button'), (button) => button.textContent?.trim()))
       .toEqual(['Wait beneath the canopy', 'Continue through the rain']);
+
+    (Array.from(compiled.querySelectorAll('.weather-card button'))
+      .find((button) => button.textContent?.includes('Wait beneath the canopy')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.expedition.pendingWeather).toBeNull();
+    expect(saved.journey.expedition.hoursRemaining).toBe(fieldDay.expedition!.hoursRemaining - 1);
+    expect(saved.journey.expedition.energy).toBe(Math.min(100, fieldDay.expedition!.energy + 2));
+    expect(compiled.querySelector('.weather-card')).toBeNull();
+    expect(compiled.querySelector('.trail-map-node[role="button"]')).not.toBeNull();
   });
 
   it('uses short encounter costs with accessible labels and mutes unsafe handling', async () => {
@@ -1902,6 +1929,63 @@ describe('App', () => {
     expect(compiled.querySelector('#trip-summary')?.textContent).toContain('No animals were observed on this trip.');
     expect(compiled.querySelector('#trip-summary')?.textContent).toContain('No new findings this time. Plan another trip when you are ready.');
     expect(compiled.querySelector('#trip-summary-primary')?.textContent).toBe('Plan another trip');
+    (compiled.querySelector('#trip-summary-primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(compiled.querySelector('.expedition-card-grid')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(true);
+  });
+
+  it('opens the world map from the trip summary explore action and closes the summary with Escape', async () => {
+    const journey = returningHome();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      budget: 2000,
+      journey,
+      fieldNotes: { '35': fieldNote(35, 'studied', null, 5, 'scottish-highlands') },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#trip-summary-secondary')?.textContent).toBe('Explore the world');
+    (compiled.querySelector('#trip-summary-secondary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(compiled.querySelector('.expedition-card-grid')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(true);
+  });
+
+  it('closes the trip summary with Escape and keeps the player at the institute', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 6,
+      budget: 2000,
+      fieldNotes: { '35': fieldNote(35, 'studied', null, 5, 'scottish-highlands') },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [35], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-summary')).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('#trip-summary')).toBeNull();
+    expect(compiled.querySelector('.hub-page')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.shown).toBe(true);
   });
 
   it('builds the summary from field notes when the trip log is missing and omits unknown figures', async () => {
