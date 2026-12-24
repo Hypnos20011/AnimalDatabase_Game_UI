@@ -240,6 +240,30 @@ describe('destination animal selection', () => {
     expect(getAnimalSelectionWeight(shyRare, true)).toBeGreaterThan(getAnimalSelectionWeight(shyRare, false));
     expect(getAnimalSelectionWeight(calmCommon, true)).toBe(getAnimalSelectionWeight(calmCommon, false));
   });
+
+  it('applies quiet-spot bonuses separately for rare status and high skittishness', () => {
+    const calmRare = animal(1, { skittishness: 'Low', iucnStatus: 'Endangered' })!;
+    const shyCommon = animal(2, { skittishness: 'High', iucnStatus: 'Least Concern' })!;
+    const shyRare = animal(3, { skittishness: 'High', iucnStatus: 'Critically Endangered' })!;
+    const calmVulnerable = animal(4, { skittishness: 'Low', iucnStatus: 'Vulnerable' })!;
+
+    expect(getAnimalSelectionWeight(calmRare, true)).toBe(25 * EXPEDITION_CONFIG.selection.quietRareAnimalMultiplier);
+    expect(getAnimalSelectionWeight(shyCommon, true)).toBe(100 * EXPEDITION_CONFIG.selection.quietHighSkittishnessMultiplier);
+    expect(getAnimalSelectionWeight(shyRare, true)).toBe(
+      10 * EXPEDITION_CONFIG.selection.quietRareAnimalMultiplier * EXPEDITION_CONFIG.selection.quietHighSkittishnessMultiplier,
+    );
+    expect(getAnimalSelectionWeight(calmVulnerable, true)).toBe(getAnimalSelectionWeight(calmVulnerable, false));
+  });
+
+  it('falls back to a field sign when fewer than two animals are active at the current time', () => {
+    const diurnal = animal(1, { activityPattern: 'Diurnal' })!;
+    const nocturnal = animal(2, { activityPattern: 'Nocturnal' })!;
+    const secondNocturnal = animal(3, { activityPattern: 'Nocturnal' })!;
+
+    expect(selectEncounterAnimal([diurnal, nocturnal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([diurnal, nocturnal], 'night', ['headlamp'], [], false, 1).fallback).toBe('field-sign');
+    expect([2, 3]).toContain(selectEncounterAnimal([nocturnal, secondNocturnal], 'night', ['headlamp'], [], false, 1).animal?.id);
+  });
 });
 
 describe('encounter choice rules', () => {
@@ -947,5 +971,24 @@ describe('field-day resources', () => {
     expect(result.day).toBe(9);
     expect(result.journey.expedition?.status).toBe('summary');
     expect(result.journey.expedition?.pendingWeather).toBeNull();
+  });
+
+  it('restores overnight energy without exceeding the field maximum', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const tired = {
+      ...fieldDay,
+      energy: 20,
+      expedition: { ...fieldDay.expedition!, energy: 20 },
+    };
+    const spent = {
+      ...fieldDay,
+      energy: 50,
+      expedition: { ...fieldDay.expedition!, energy: 50 },
+    };
+
+    expect(finishFieldDay(tired, 8).journey.energy).toBe(20 + EXPEDITION_CONFIG.energy.nightRecovery);
+    expect(finishFieldDay(spent, 8).journey.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+    expect(finishFieldDay(spent, 8).journey.expedition?.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
   });
 });

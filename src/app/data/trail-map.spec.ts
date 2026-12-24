@@ -47,4 +47,22 @@ describe('trail map layout', () => {
     expect(layout.edges.some(({ state }) => state === 'reachable')).toBe(true);
     expect(layout.edges.some(({ state }) => state === 'unreachable')).toBe(true);
   });
+
+  it('keeps the current node current and hides reachable steps when no trail nodes are available', () => {
+    const expedition = activeExpedition();
+    const first = expedition.trail.rows[0][0];
+    const onTrail = {
+      ...expedition,
+      currentNodeId: first.id,
+      currentRow: first.row,
+      visitedNodeIds: [expedition.trail.startNode.id, first.id],
+    };
+    const layout = createTrailMapLayout(onTrail, []);
+    const stateById = new Map(layout.nodes.map(({ node, state }) => [node.id, state]));
+
+    expect(stateById.get(first.id)).toBe('current');
+    expect([...stateById.values()]).not.toContain('reachable');
+    expect(layout.edges.every(({ state }) => state !== 'reachable')).toBe(true);
+    expect(nextTrailNodes(onTrail).every((node) => stateById.get(node.id) === 'future')).toBe(true);
+  });
 });

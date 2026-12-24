@@ -854,4 +854,56 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose remaining journey, field-day, note, or institute fields are invalid', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const invalidSaves = [
+      { ...createInitialSave(), instituteName: 12 },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, destinationId: 12 } } },
+      { ...createInitialSave(), journey: { ...journey, destinationId: 12 } },
+      { ...createInitialSave(), journey: { ...journey, gearIds: [12] } },
+      { ...createInitialSave(), journey: { ...journey, pendingEventId: 12 } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, randomState: 1.5 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, currentNodeId: 12 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, currentRow: 1.5 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, choicesMade: [1] } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, seenAnimalIds: [-1] } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, animalsMet: [-1] } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, visitedNodeIds: [1] } } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, energy: -1 } } },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, batteries: -1 } } },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...expedition, pendingEncounter: { id: '33' } } },
+      },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

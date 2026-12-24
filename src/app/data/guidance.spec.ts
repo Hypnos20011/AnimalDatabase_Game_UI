@@ -193,6 +193,37 @@ describe('next-step guidance', () => {
     expect(completeHistoryFallback).toMatchObject({ id: 'H4', text: 'Plan your next expedition. Pick any field site you can afford.' });
   });
 
+  it('falls back when unfinished notes have no matching animal record and uses destination-specific location copy', () => {
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar')!;
+    const borneo = DESTINATIONS.find((destination) => destination.id === 'borneo')!;
+    const missingRecord = nextStep(input({
+      save: saveWithNotes([note(99, highlands.id, 'studied', 'studied')], { day: 8, budget: packingPresetPrice(highlands, 'light') }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+      animalRecords: [chamois],
+    }));
+    const reefNote = nextStep(input({
+      save: saveWithNotes([note(34, reef.id, 'studied', 'studied')], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    const madagascarNote = nextStep(input({
+      save: saveWithNotes([note(33, madagascar.id, 'studied', 'studied')], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    const borneoNote = nextStep(input({
+      save: saveWithNotes([note(33, borneo.id, 'studied', 'studied')], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+
+    expect(missingRecord).toMatchObject({
+      id: 'H4',
+      text: 'Plan your next expedition. Pick any field site you can afford.',
+      target: { action: 'open-world-map', destinationId: null },
+    });
+    expect(reefNote?.text).toBe('Plan your next expedition. Blue whale on the Great Barrier Reef could still be fully documented.');
+    expect(madagascarNote?.text).toBe('Plan your next expedition. Chamois in Madagascar could still be fully documented.');
+    expect(borneoNote?.text).toBe('Plan your next expedition. Chamois in Borneo could still be fully documented.');
+  });
+
   it('derives map states and Light affordability from destination data', () => {
     const noSite = nextStep(input({ activeView: 'map', selectedDestination: null }));
     const affordable = nextStep(input({
