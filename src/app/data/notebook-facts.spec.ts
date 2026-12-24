@@ -230,4 +230,19 @@ describe('notebook facts', () => {
       { label: 'Lifespan', value: '2.1 years' },
     ]);
   });
+
+  it('keeps a 999 g weight in grams and formats 1 kg from 1000 g', () => {
+    const animal = normalizeGameAnimal({
+      id: 19,
+      commonName: 'Near kilogram',
+      weightGramsMin: 999,
+      weightGramsMax: 1000,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Weight', value: '999 g to 1 kg' },
+    ]);
+  });
 });

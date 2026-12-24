@@ -6062,4 +6062,212 @@ describe('App', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('.notebook-entry h2')?.textContent?.trim()).toBe('Harpy eagle');
   });
+
+  it('restores field energy after waiting for calmer gusts', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'wind', energy: 50 } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.weather-card h2')?.textContent).toContain('Wind along the trail');
+    expect(Array.from(compiled.querySelectorAll('.weather-card button'), (button) => button.textContent?.trim()))
+      .toEqual(['Wait for calmer gusts', 'Take the sheltered route']);
+
+    (Array.from(compiled.querySelectorAll('.weather-card button'))
+      .find((button) => button.textContent?.includes('Wait for calmer gusts')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.expedition.pendingWeather).toBeNull();
+    expect(saved.journey.expedition.energy).toBe(51);
+    expect(saved.journey.expedition.hoursRemaining).toBe(fieldDay.expedition!.hoursRemaining - 1);
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('The gusts settle before you continue.');
+  });
+
+  it('keeps the field day open after dusk movement when a headlamp is packed', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, ['headlamp'], 2, 0, 11),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+      energy: 50,
+    };
+    const day = createFieldDay(camp, 4, 19, destination.habitatTypes);
+    const node: TrailNode = { id: 'node-1', type: 'rest', label: 'Rest point', row: 0, phase: 'dusk', connectsTo: [] };
+    const start = { ...day.expedition!.trail.startNode, connectsTo: ['node-1'] };
+    const journey = {
+      ...day,
+      energy: 50,
+      expedition: {
+        ...day.expedition!,
+        trail: { startNode: start, rows: [[node]], backToCamp: day.expedition!.trail.backToCamp },
+        currentNodeId: start.id,
+        visitedNodeIds: [start.id],
+        hoursRemaining: 3,
+        energy: 50,
+      },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.gearIds).toContain('headlamp');
+    expect(saved.day).toBe(4);
+    expect(saved.journey.expedition.status).toBe('active');
+    expect(saved.journey.expedition.hoursRemaining).toBe(2);
+    expect(saved.journey.expedition.energy).toBe(81);
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+    expect(compiled.querySelector('.field-summary-page')).toBeNull();
+  });
+
+  it('ends the field day when trail movement uses the last energy', async () => {
+    const journey = trailNodeJourney('rest', 'Rest point', 4);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.day).toBe(5);
+    expect(saved.journey.expedition.status).toBe('summary');
+    expect(saved.journey.energy).toBe(60);
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+  });
+
+  it('ends the field day when a weather pause uses the last remaining hour', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'rain', hoursRemaining: 1, energy: 50 } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.weather-card button'))
+      .find((button) => button.textContent?.includes('Wait beneath the canopy')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.day).toBe(5);
+    expect(saved.journey.expedition.status).toBe('summary');
+    expect(saved.journey.expedition.pendingWeather).toBeNull();
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+  });
+
+  it('spends funds when a journey event choice books an earlier flight', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'flight-delay',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      day: 1,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const bookChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Book the earlier alternative')) as HTMLButtonElement;
+
+    expect(bookChoice).toBeTruthy();
+    bookChoice.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2370,
+      day: 1,
+      journey: { pendingEventId: null, lastEventId: 'flight-delay', food: 3, energy: journey.energy, batteries: 2 },
+    });
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+    expect(compiled.querySelector('#journey-continue-button')).not.toBeNull();
+  });
+
+  it('charges a Light Amazon departure and packs food for one field day', async () => {
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon')!;
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    revealExpeditionCard(compiled, fixture, 'amazon');
+    (compiled.querySelector('#expedition-card-amazon') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400 - packingPresetPrice(amazon, 'light'),
+      journey: { destinationId: 'amazon', food: 4, batteries: 2, gearIds: [] },
+    });
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
+  it('records a desert Field scenes observation without changing the save', async () => {
+    const records = [
+      { id: 61, commonName: 'Fennec fox', taxonomicClass: 'mammal', habitatTypes: ['desert'] },
+      { id: 62, commonName: 'Thorny devil', taxonomicClass: 'reptile', habitatTypes: ['desert'] },
+      { id: 63, commonName: 'Sand grouse', taxonomicClass: 'bird', habitatTypes: ['scrubland'] },
+      { id: 64, commonName: 'Desert beetle', taxonomicClass: 'invertebrate', habitatTypes: ['scrubland'] },
+      { id: 65, commonName: 'Sidewinder', taxonomicClass: 'reptile', habitatTypes: ['desert'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('#scene-tab-desert-scrub') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+    expect(JSON.parse(localStorage.getItem(NOTEBOOK_KEY) ?? 'null').observations).toEqual([
+      expect.objectContaining({ scene: 'desert-scrub' }),
+    ]);
+    expect(['Fennec fox', 'Thorny devil', 'Sand grouse', 'Desert beetle', 'Sidewinder'])
+      .toContain(compiled.querySelector('.notebook-entry h2')?.textContent?.trim());
+  });
+
+  it('shows the catalogue empty-results prompt when no researched animal matches', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: { '35': fieldNote(35, 'sighted', null, 5, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const search = compiled.querySelector('.catalogue-search input') as HTMLInputElement;
+    search.value = 'no matching animal';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(0);
+    expect(compiled.querySelector('.catalogue-no-results')?.textContent)
+      .toContain('No researched animals match those controls.');
+  });
 });
