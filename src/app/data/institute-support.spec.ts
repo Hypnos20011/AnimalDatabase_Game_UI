@@ -48,6 +48,10 @@ describe('institute base stipend', () => {
 
     expect(canReceiveBaseStipend({ ...save, fieldNotes: { '1': fieldNote(null) } })).toBe(false);
     expect(canReceiveBaseStipend({ ...save, fieldNotes: { '1': fieldNote('sighted') } })).toBe(true);
+    expect(canReceiveBaseStipend({
+      ...save,
+      fieldNotes: { '1': { ...fieldNote('sighted'), level: 'studied', points: 6 } },
+    })).toBe(false);
     expect(canReceiveBaseStipend({ ...save, journey })).toBe(false);
     expect(receiveBaseStipend({ ...save, journey })).toMatchObject({ budget: 0, day: 1 });
   });

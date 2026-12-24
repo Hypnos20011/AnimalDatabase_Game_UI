@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { AnimalApiService } from './data/animal-api.service';
 import { ArchiveUiService } from './data/archive-ui.service';
 import { createInitialSave, SAVE_KEY } from './data/game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
@@ -2128,6 +2129,53 @@ describe('App', () => {
     expect(tab.classList.contains('journal-tab')).toBe(true);
     expect(tab.classList.contains('is-active')).toBe(false);
     expect(tab.textContent?.trim()).toBe('Base camp');
+  });
+
+  it('applies a journey event choice to funds, day, and remaining resources', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'flight-delay',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      day: 1,
+      reputation: 4,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const waitChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Wait patiently for the next flight')) as HTMLButtonElement;
+
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(waitChoice).toBeTruthy();
+    waitChoice.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400,
+      day: 2,
+      reputation: 4,
+      journey: { pendingEventId: null, lastEventId: 'flight-delay', food: 3, energy: 102, batteries: 2 },
+    });
+    expect(compiled.querySelector('#journey-continue-button')).not.toBeNull();
+  });
+
+  it('warns on the world map when animal records cannot be loaded', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/animals').flush('unavailable', { status: 503, statusText: 'Service Unavailable' });
+    await TestBed.inject(AnimalApiService).loadAnimalsOnce();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#intro-skip') as HTMLButtonElement | null)?.click();
+    fixture.detectChanges();
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.api-status.warning')?.textContent).toContain('Animal records are unavailable right now.');
   });
 
   it('renders the settings menu items with their roles and ids', async () => {

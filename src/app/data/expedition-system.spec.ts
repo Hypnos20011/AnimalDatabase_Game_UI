@@ -195,6 +195,23 @@ describe('destination animal selection', () => {
     expect([1, 4]).toContain(selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [1, 4], false, 1).animal?.id);
   });
 
+  it('keeps diurnal and cathemeral animals in morning and midday and excludes dusk or night specialists', () => {
+    const diurnalA = animal(31, { activityPattern: 'Diurnal' })!;
+    const diurnalB = animal(32, { activityPattern: 'Diurnal' })!;
+    const cathemeralA = animal(33, { activityPattern: 'Cathemeral' })!;
+    const cathemeralB = animal(34, { activityPattern: 'Cathemeral' })!;
+    const crepuscularA = animal(35, { activityPattern: 'Crepuscular' })!;
+    const crepuscularB = animal(36, { activityPattern: 'Crepuscular' })!;
+    const nocturnalA = animal(37, { activityPattern: 'Nocturnal' })!;
+    const nocturnalB = animal(38, { activityPattern: 'Nocturnal' })!;
+
+    expect([31, 32]).toContain(selectEncounterAnimal([diurnalA, diurnalB], 'midday', [], [], false, 1).animal?.id);
+    expect([33, 34]).toContain(selectEncounterAnimal([cathemeralA, cathemeralB], 'morning', [], [], false, 1).animal?.id);
+    expect(selectEncounterAnimal([crepuscularA, crepuscularB], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([crepuscularA, crepuscularB], 'midday', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([nocturnalA, nocturnalB], 'midday', [], [], false, 1).fallback).toBe('field-sign');
+  });
+
   it('matches dusk and night activity and keeps freshwater or deep-sea animals behind a snorkel', () => {
     const crepuscularA = animal(20, { activityPattern: 'Crepuscular' })!;
     const crepuscularB = animal(21, { activityPattern: 'Crepuscular' })!;
@@ -238,6 +255,9 @@ describe('encounter choice rules', () => {
     const nightChoices = getEncounterChoices(animal(2)!, { ...context, dayPart: 'night', gearIds: [] });
     expect(nightChoices.find((choice) => choice.id === 'wait')).toMatchObject({ enabled: false, reason: 'A headlamp is needed after dark' });
     expect(getEncounterChoices(animal(3)!, { ...context, gearIds: ['headlamp', 'first-aid-kit'] }).find((choice) => choice.id === 'wait')?.enabled).toBe(true);
+    const nightWithLamp = getEncounterChoices(animal(6)!, { ...context, dayPart: 'night', hoursRemaining: 2, gearIds: ['headlamp'] });
+    expect(nightWithLamp.find((choice) => choice.id === 'wait')?.enabled).toBe(true);
+    expect(nightWithLamp.find((choice) => choice.id === 'approach')?.enabled).toBe(true);
     expect(getEncounterChoices(animal(4, { dangerLevel: 'Venomous' })!, context).find((choice) => choice.id === 'approach')?.enabled).toBe(true);
 
     const lateDuskChoices = getEncounterChoices(animal(5)!, { ...context, dayPart: 'dusk', hoursRemaining: 3 });
@@ -345,6 +365,14 @@ describe('field-day resources', () => {
     expect(result.day).toBe(9);
     expect(result.journey.food).toBe(1);
     expect(result.journey.expedition?.summary?.returnMessage).toContain('return to camp');
+
+    const depleted = finishFieldDay({
+      ...fieldDay,
+      energy: 20,
+      expedition: { ...fieldDay.expedition!, energy: 20 },
+    }, 8);
+    expect(depleted.journey.energy).toBe(80);
+    expect(depleted.journey.expedition?.energy).toBe(80);
   });
 
   it('returns to camp at zero energy and refuses a field day without food', () => {

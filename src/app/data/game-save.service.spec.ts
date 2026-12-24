@@ -789,4 +789,75 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose journey legs, notes, papers, or field-day lists are invalid', () => {
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const invalidSaves = [
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], to: 12 }] } },
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], days: -1 }] } },
+      { ...createInitialSave(), journey: { ...journey, pendingEventId: 4 } },
+      { ...createInitialSave(), journey: { ...journey, gearIds: [12] } },
+      { ...createInitialSave(), fieldNotes: null },
+      { ...createInitialSave(), papers: { id: 'paper-1' } },
+      { ...createInitialSave(), instituteName: 12 },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, rows: {} } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, choicesMade: [1] } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, lastOutcome: 'tired' } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, summary: 'done' } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, energy: -1 } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, batteries: -1 } } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
+
+  it('resets invalid legacy saves instead of migrating corrupt progress', () => {
+    const invalidLegacySaves = [
+      {
+        schemaVersion: 2,
+        instituteName: 'Vienna Field Institute',
+        budget: 1730,
+        reputation: 31,
+        day: 9,
+        documentedAnimalIds: [17],
+        ownedGearIds: ['headlamp'],
+        journey: { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357), food: -1 },
+      },
+      {
+        schemaVersion: 3,
+        instituteName: 'Vienna Field Institute',
+        budget: 1730,
+        reputation: 31,
+        day: 12,
+        documentedAnimalIds: [17],
+        ownedGearIds: ['headlamp'],
+        journey: null,
+        fieldNotes: {
+          '33': {
+            animalId: 33,
+            points: 8,
+            level: 'fully documented',
+            firstDayMet: 8,
+            destinationId: 'amazon',
+            methods: ['Wait and observe'],
+            status: 'published',
+          },
+        },
+      },
+      { ...createInitialSave(), schemaVersion: 4, reputation: 101 },
+    ];
+
+    invalidLegacySaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });
