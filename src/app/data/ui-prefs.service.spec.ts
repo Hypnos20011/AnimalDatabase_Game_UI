@@ -253,6 +253,33 @@ describe('ui preferences', () => {
       tripLog: tripLogWithoutAnimals,
     }));
     expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    const { destinationId: _destinationId, ...tripLogWithoutDestination } = tripLog;
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: tripLogWithoutDestination,
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    const { startDay: _startDay, ...tripLogWithoutStartDay } = tripLog;
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: tripLogWithoutStartDay,
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    const { budgetAtDeparture: _budgetAtDeparture, ...tripLogWithoutBudget } = tripLog;
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: tripLogWithoutBudget,
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
   });
 
   it('leaves onboarding in place when only the trip log is cleared', () => {
