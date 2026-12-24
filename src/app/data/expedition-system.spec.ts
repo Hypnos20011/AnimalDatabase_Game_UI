@@ -14,6 +14,7 @@ import {
   getWeatherChoices,
   addFieldNote,
   enterTrailNode,
+  nextTrailNodes,
   researchLevel,
   resolveEncounterChoice,
   resolveFieldEncounter,
@@ -702,5 +703,55 @@ describe('field-day resources', () => {
     expect(currentDayPart(9)).toBe('midday');
     expect(currentDayPart(5)).toBe('dusk');
     expect(currentDayPart(2)).toBe('night');
+  });
+
+  it('returns no next trail nodes when the current node is missing', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+
+    expect(nextTrailNodes({ ...fieldDay.expedition!, currentNodeId: 'missing-node' })).toEqual([]);
+  });
+
+  it('lets a headlamp keep the field day open after dusk movement', () => {
+    const litCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const litDay = createFieldDay(litCamp, 8, 999);
+    const firstLit = litDay.expedition!.trail.rows[0][0];
+
+    const duskWithLamp = enterTrailNode({
+      ...litDay,
+      expedition: { ...litDay.expedition!, hoursRemaining: 3 },
+    }, firstLit.id, [], 8);
+    expect(duskWithLamp.day).toBe(8);
+    expect(duskWithLamp.journey.expedition?.status).toBe('active');
+    expect(duskWithLamp.journey.expedition?.hoursRemaining).toBe(2);
+  });
+
+  it('keeps a successful encounter award when that choice ends the field day', () => {
+    const target = animal(7, { skittishness: 'Low', dangerLevel: 'Harmless' })!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 1);
+    let successState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && successState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, pendingEncounter: target, hoursRemaining: 1, randomState },
+      };
+      if (resolveFieldEncounter(journey, target, 'approach', 8).outcome.success) {
+        successState = randomState;
+      }
+    }
+    expect(successState).not.toBeNull();
+
+    const result = resolveFieldEncounter({
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingEncounter: target, hoursRemaining: 1, randomState: successState! },
+    }, target, 'approach', 8);
+
+    expect(result.outcome.success).toBe(true);
+    expect(result.transition.award).toMatchObject({ animal: target, method: 'Approach slowly' });
+    expect(result.transition.award?.points).toBeGreaterThan(0);
+    expect(result.transition.day).toBe(9);
+    expect(result.transition.journey.expedition?.status).toBe('summary');
+    expect(result.transition.journey.expedition?.pendingEncounter).toBeNull();
   });
 });
