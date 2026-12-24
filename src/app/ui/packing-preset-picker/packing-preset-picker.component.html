@@ -1,4 +1,4 @@
-<section class="packing-preset-picker" aria-labelledby="packing-preset-title">
+<section class="packing-preset-picker" [class.is-locked]="disabled" aria-labelledby="packing-preset-title">
   <div class="packing-preset-head">
     <div>
       <p class="packing-hand-name" id="packing-preset-title">{{ destination.name }} expedition</p>
@@ -13,7 +13,7 @@
     <legend class="packing-preset-legend">Choose one packing preset</legend>
     <div class="packing-preset-options">
       @for (preset of presets; track preset.id) {
-        <label class="packing-preset-option" [class.is-selected]="selectedPreset === preset.id" [class.is-over-budget]="presetOverBudget(preset.id)">
+        <label class="packing-preset-option" [class.is-selected]="selectedPreset === preset.id" [class.is-over-budget]="presetOverBudget(preset.id)" [class.is-disabled]="disabled">
           <input
             type="radio"
             name="packing-preset"

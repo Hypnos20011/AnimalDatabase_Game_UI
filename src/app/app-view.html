@@ -82,12 +82,26 @@
           [disabled]="!!currentTrip()"
           (destinationSelected)="selectDestination($event)"
         ></app-expedition-card-grid>
-        @if (currentTrip()) { <p class="destination-footnote">Finish your current journey before planning another trip.</p> }
         @if (isLoadingAnimals()) { <p class="api-status">Syncing the animal database…</p> }
         @else if (animalsUnavailable()) { <p class="api-status warning">Animal records are unavailable right now.</p> }
         </app-page-turner>
       </section>
       <section class="journal-page journal-page-right">
+        @if (currentTrip()) {
+          <aside class="mid-trip-lock-banner" role="status" aria-live="polite" aria-labelledby="mid-trip-lock-title">
+            <div class="mid-trip-lock-copy">
+              <h2 id="mid-trip-lock-title">Expedition in progress · {{ tripDestination()?.name }}</h2>
+              <p>Finish your current expedition before planning another trip.</p>
+            </div>
+            <button
+              id="return-to-active-trip-button"
+              appStampButton
+              class="btn btn-primary stamp-button"
+              type="button"
+              (click)="returnToActiveTrip()"
+            >{{ activeTripActionLabel() }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+          </aside>
+        }
         @if (selectedDestination(); as destination) {
           <app-packing-preset-picker
             [destination]="destination"
