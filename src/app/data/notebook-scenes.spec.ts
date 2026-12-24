@@ -106,4 +106,14 @@ describe('notebook scenes', () => {
     expect(animalKind(animal(6, ['forest'], 'Insecta'))).toBe('invertebrate');
     expect(animalKind(animal(7, ['forest'], ''))).toBe('generic');
   });
+
+  it('places a lone animal on its preferred hiding spot', () => {
+    const fish = animal(1, ['tropical rainforest'], 'fish');
+    const bird = animal(2, ['tropical rainforest'], 'bird');
+    const amphibian = animal(3, ['tropical rainforest'], 'amphibian');
+
+    expect(drawWalk([fish], rainforest, new Set())[0]?.spot.zone).toBe('water');
+    expect(drawWalk([bird], rainforest, new Set())[0]?.spot.zone).toBe('canopy');
+    expect(drawWalk([amphibian], rainforest, new Set())[0]?.spot.zone).toBe('water');
+  });
 });
