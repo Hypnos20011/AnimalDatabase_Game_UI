@@ -5481,4 +5481,266 @@ describe('App', () => {
       localStorage.setItem = originalSetItem;
     }
   });
+
+  it('opens a pending encounter after an encounter trail node and locks further route selection', async () => {
+    const journey = trailNodeJourney('encounter', 'Animal nearby', 100);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const records = [
+      ...animalRecords,
+      { id: 71, commonName: 'Red deer', taxonomicClass: 'mammal', habitatTypes: ['forest'], rangeAreas: ['europe'], activityPattern: 'Diurnal' },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect([35, 71]).toContain(saved.journey.expedition.pendingEncounter.id);
+    expect(saved.journey.expedition.hoursRemaining).toBe(11);
+    expect(saved.journey.expedition.energy).toBe(96);
+    expect(compiled.querySelector('.encounter-card')).not.toBeNull();
+    expect(['Chamois', 'Red deer']).toContain(compiled.querySelector('.encounter-card h2')?.textContent?.trim());
+    expect(compiled.querySelector('.trail-map-node[role="button"]')).toBeNull();
+  });
+
+  it('turns a thin encounter pool into a named field sign on the trail', async () => {
+    const journey = trailNodeJourney('encounter', 'Animal nearby', 100);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.fieldNotes['35']).toMatchObject({ points: 1, level: 'sighted', methods: ['field sign'] });
+    expect(compiled.querySelector('.research-hint')?.textContent).toBe('Chamois: now Sighted.');
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('The Chamois sign is recent, though the maker is nowhere in sight.');
+  });
+
+  it('uses the quiet fallback when an encounter node has no matching animal records', async () => {
+    const journey = trailNodeJourney('encounter', 'Animal nearby', 100);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp(animalRecords.filter((animal) => animal.id !== 35));
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.journey.expedition.quietSpotBonus).toBe(true);
+    expect(saved.fieldNotes).toEqual({});
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('No matching animal records are available here; you find a quiet place to wait.');
+  });
+
+  it('uses the quiet fallback when a field-sign node has no matching animal records', async () => {
+    const journey = trailNodeJourney('field-sign', 'Fresh tracks', 100);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp(animalRecords.filter((animal) => animal.id !== 35));
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes).toEqual({});
+    expect(saved.journey.expedition.animalsMet).toEqual([]);
+    expect(compiled.querySelector('.research-hint')).toBeNull();
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('No matching animal records are available here; you find a quiet place to wait.');
+  });
+
+  it('applies a heat weather choice from the field-day screen', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'heat', energy: 100 } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.weather-card h2')?.textContent).toContain('Heat along the trail');
+    expect(Array.from(compiled.querySelectorAll('.weather-card button'), (button) => button.textContent?.trim()))
+      .toEqual(['Rest in the shade', 'Keep a steady pace']);
+
+    (Array.from(compiled.querySelectorAll('.weather-card button'))
+      .find((button) => button.textContent?.includes('Keep a steady pace')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.expedition.pendingWeather).toBeNull();
+    expect(saved.journey.expedition.energy).toBe(91);
+    expect(saved.journey.expedition.hoursRemaining).toBe(fieldDay.expedition!.hoursRemaining);
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('You move steadily through the warmth.');
+  });
+
+  it('applies a wind weather choice from the field-day screen', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'wind', energy: 100 } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.weather-card h2')?.textContent).toContain('Wind along the trail');
+    expect(Array.from(compiled.querySelectorAll('.weather-card button'), (button) => button.textContent?.trim()))
+      .toEqual(['Wait for calmer gusts', 'Take the sheltered route']);
+
+    (Array.from(compiled.querySelectorAll('.weather-card button'))
+      .find((button) => button.textContent?.includes('Take the sheltered route')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.expedition.pendingWeather).toBeNull();
+    expect(saved.journey.expedition.energy).toBe(94);
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('The sheltered path keeps your footing steady.');
+  });
+
+  it('halves rain press-on energy loss when rain gear is packed', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, ['headlamp', 'rain-gear'], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 4, 731, destination.habitatTypes);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'rain', energy: 100 } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.weather-card button'))
+      .find((button) => button.textContent?.includes('Continue through the rain')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.gearIds).toContain('rain-gear');
+    expect(saved.journey.expedition.pendingWeather).toBeNull();
+    expect(saved.journey.expedition.energy).toBe(95);
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('The rain slows your steps, but your notes stay safe.');
+  });
+
+  it('records a Field scenes observation during a day summary without changing the save', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    const saved = {
+      ...createInitialSave(),
+      day: 5,
+      journey: {
+        ...fieldDay,
+        expedition: {
+          ...fieldDay.expedition!,
+          status: 'summary' as const,
+          summary: {
+            dayStarted: 4,
+            animalsMet: [],
+            choicesMade: [],
+            researchPointsGained: 0,
+            resourcesUsed: { food: 1, energy: 0, batteries: 0 },
+            lastOutcome: null,
+            returnMessage: 'You return to camp with the day’s observations ready to record.',
+          },
+        },
+      },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 42, commonName: 'Poison dart frog', taxonomicClass: 'amphibian', habitatTypes: ['tropical rainforest'] },
+      { id: 43, commonName: 'Jaguar', taxonomicClass: 'mammal', habitatTypes: ['tropical rainforest'] },
+      { id: 44, commonName: 'Toucan', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 45, commonName: 'Leaf insect', taxonomicClass: 'invertebrate', habitatTypes: ['tropical rainforest'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+    expect(JSON.parse(localStorage.getItem(NOTEBOOK_KEY) ?? 'null').observations).toHaveLength(1);
+    expect(['Harpy eagle', 'Poison dart frog', 'Jaguar', 'Toucan', 'Leaf insect'])
+      .toContain(compiled.querySelector('.notebook-entry h2')?.textContent?.trim());
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it('draws desert fallback animals when fewer than six primary matches exist', async () => {
+    const records = [
+      { id: 61, commonName: 'Fennec fox', taxonomicClass: 'mammal', habitatTypes: ['desert'] },
+      { id: 62, commonName: 'Thorny devil', taxonomicClass: 'reptile', habitatTypes: ['desert'] },
+      { id: 63, commonName: 'Sand grouse', taxonomicClass: 'bird', habitatTypes: ['scrubland'] },
+      { id: 64, commonName: 'Desert beetle', taxonomicClass: 'invertebrate', habitatTypes: ['scrubland'] },
+      { id: 65, commonName: 'Sidewinder', taxonomicClass: 'reptile', habitatTypes: ['desert'] },
+      { id: 66, commonName: 'Meerkat', taxonomicClass: 'mammal', habitatTypes: ['savanna'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('#scene-tab-desert-scrub') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const buttons = Array.from(compiled.querySelectorAll('.scene-silhouette')) as HTMLButtonElement[];
+    expect(buttons).toHaveLength(6);
+    const observedNames: string[] = [];
+    for (const button of buttons) {
+      button.click();
+      fixture.detectChanges();
+      observedNames.push(compiled.querySelector('.notebook-entry h2')?.textContent?.trim() ?? '');
+    }
+    expect(observedNames.sort()).toEqual(['Desert beetle', 'Fennec fox', 'Meerkat', 'Sand grouse', 'Sidewinder', 'Thorny devil']);
+  });
+
+  it('shows an observed Field scenes animal that has no thumbnail', async () => {
+    const records = [{
+      id: 41,
+      commonName: 'Harpy eagle',
+      taxonomicClass: 'bird',
+      habitatTypes: ['tropical rainforest'],
+    }];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.notebook-entry h2')?.textContent?.trim()).toBe('Harpy eagle');
+    expect(compiled.querySelector('.notebook-entry img')).toBeNull();
+    expect(compiled.querySelector('.notebook-entry .photo-placeholder')).not.toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeGameAnimal } from './game-data';
 import { GameAnimal } from './game.models';
-import { animalKind, animalsForScene, drawWalk, NOTEBOOK_SCENES } from './notebook-scenes';
+import { animalKind, animalsForScene, drawWalk, NOTEBOOK_SCENES, sceneById } from './notebook-scenes';
 
 const animal = (id: number, habitatTypes: string[], taxonomicClass: string): GameAnimal =>
   normalizeGameAnimal({ id, commonName: `Animal ${id}`, habitatTypes, taxonomicClass }) as GameAnimal;
@@ -121,6 +121,7 @@ describe('notebook scenes', () => {
     expect(animalKind(animal(1, ['coral reef'], 'ray-finned fish'))).toBe('fish');
     expect(animalKind(animal(2, ['forest'], 'insect'))).toBe('invertebrate');
     expect(animalKind(animal(3, ['forest'], 'unknown class'))).toBe('unknown class');
+    expect(animalKind(animal(4, ['forest'], 'invertebrate'))).toBe('invertebrate');
   });
 
   it('fills remaining walk slots with already observed animals', () => {
@@ -169,5 +170,10 @@ describe('notebook scenes', () => {
 
     expect(drawWalk([fish], reef, new Set())[0]?.spot.zone).toBe('open-water');
     expect(drawWalk([mammal], desert, new Set())[0]?.spot.zone).toBe('ground');
+  });
+
+  it('falls back to the rainforest scene when the requested scene is unknown', () => {
+    expect(sceneById('rainforest').id).toBe('rainforest');
+    expect(sceneById('tundra' as typeof rainforest.id).id).toBe('rainforest');
   });
 });
