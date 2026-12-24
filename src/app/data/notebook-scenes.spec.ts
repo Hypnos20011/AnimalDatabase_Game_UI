@@ -122,4 +122,52 @@ describe('notebook scenes', () => {
     expect(animalKind(animal(2, ['forest'], 'insect'))).toBe('invertebrate');
     expect(animalKind(animal(3, ['forest'], 'unknown class'))).toBe('unknown class');
   });
+
+  it('fills remaining walk slots with already observed animals', () => {
+    const records = Array.from({ length: 8 }, (_, index) => animal(index + 1, ['tropical rainforest'], 'bird'));
+    const walk = drawWalk(records, rainforest, new Set([1, 2, 3, 4, 5]));
+    const ids = walk.map((entry) => entry.animal.id);
+
+    expect(walk).toHaveLength(6);
+    expect(ids).toEqual(expect.arrayContaining([6, 7, 8]));
+    expect(ids.filter((id) => id <= 5)).toHaveLength(3);
+  });
+
+  it('still draws a walk when every matching animal is already observed', () => {
+    const records = Array.from({ length: 5 }, (_, index) => animal(index + 1, ['tropical rainforest'], 'bird'));
+    const walk = drawWalk(records, rainforest, new Set([1, 2, 3, 4, 5]));
+
+    expect(walk).toHaveLength(5);
+    expect(walk.map((entry) => entry.animal.id).sort((left, right) => left - right)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('does not duplicate an animal that matches both primary and fallback habitats', () => {
+    const dual = animal(1, ['tropical rainforest', 'forest'], 'mammal');
+    const forestOnly = animal(2, ['forest'], 'bird');
+
+    expect(animalsForScene([dual, forestOnly], rainforest)).toEqual({
+      animals: [dual, forestOnly],
+      usedFallback: true,
+    });
+  });
+
+  it('does not mark fallback used when a short primary pool has no fallback matches', () => {
+    const records = [
+      ...Array.from({ length: 5 }, (_, index) => animal(index + 1, ['tropical rainforest'], 'bird')),
+      animal(20, ['mountains'], 'mammal'),
+    ];
+
+    expect(animalsForScene(records, rainforest)).toEqual({
+      animals: records.slice(0, 5),
+      usedFallback: false,
+    });
+  });
+
+  it('places a lone coral-reef fish on open water and a lone desert mammal on the ground', () => {
+    const fish = animal(1, ['coral reef'], 'fish');
+    const mammal = animal(2, ['desert'], 'mammal');
+
+    expect(drawWalk([fish], reef, new Set())[0]?.spot.zone).toBe('open-water');
+    expect(drawWalk([mammal], desert, new Set())[0]?.spot.zone).toBe('ground');
+  });
 });

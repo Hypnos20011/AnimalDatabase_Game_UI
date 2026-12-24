@@ -162,4 +162,32 @@ describe('notebook persistence', () => {
       localStorage.getItem = originalGetItem;
     }
   });
+
+  it('strips extra stored observation fields and keeps a safe maximum animal id', () => {
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify({
+      schemaVersion: 1,
+      observations: [{
+        animalId: Number.MAX_SAFE_INTEGER,
+        scene: 'rainforest',
+        observedAt: '2026-12-24T12:00:00.000Z',
+        extra: true,
+      }],
+    }));
+
+    expect(readNotebook().observations).toEqual([
+      { animalId: Number.MAX_SAFE_INTEGER, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+    ]);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const notebook = TestBed.inject(NotebookService);
+    notebook.observe(Number.NaN, 'rainforest', '2026-12-24T12:05:00.000Z');
+    notebook.observe(Number.POSITIVE_INFINITY, 'rainforest', '2026-12-24T12:06:00.000Z');
+    notebook.observe(Number.MAX_SAFE_INTEGER, 'coral-reef', '2026-12-24T12:07:00.000Z');
+
+    expect(notebook.notebook().observations).toEqual([
+      { animalId: Number.MAX_SAFE_INTEGER, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+      { animalId: Number.MAX_SAFE_INTEGER, scene: 'coral-reef', observedAt: '2026-12-24T12:07:00.000Z' },
+    ]);
+  });
 });
