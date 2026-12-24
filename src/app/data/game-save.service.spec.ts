@@ -709,4 +709,37 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a current field day whose trail, seed, weather, bonus, or energy is invalid', () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const journey = createFieldDay(baseCamp, 12, 731);
+    const expedition = journey.expedition!;
+    const invalidSaves = [
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...journey,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, phase: 'dawn' } },
+          },
+        },
+      },
+      { ...createInitialSave(), day: 12, journey: { ...journey, expedition: { ...expedition, seed: 1.5 } } },
+      { ...createInitialSave(), day: 12, journey: { ...journey, expedition: { ...expedition, pendingWeather: 3 } } },
+      { ...createInitialSave(), day: 12, journey: { ...journey, expedition: { ...expedition, quietSpotBonus: 'yes' } } },
+      { ...createInitialSave(), day: 12, journey: { ...journey, expedition: { ...expedition, energy: -1 } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

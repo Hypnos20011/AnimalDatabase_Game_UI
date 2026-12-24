@@ -366,6 +366,17 @@ describe('journey system', () => {
     expect(highlandsFlight.has('customs')).toBe(false);
   });
 
+  it('clamps negative packed supplies and never spends food below zero while travelling', () => {
+    const destination = DESTINATIONS[0];
+    const started = createOutboundJourney(destination, [], -3, -2, 19, [calmEvent]);
+    expect(started.food).toBe(0);
+    expect(started.batteries).toBe(0);
+
+    const chosen = applyJourneyChoice(started, calmEvent, 0, { budget: 500, day: 1, reputation: 0 }).journey;
+    const continued = continueJourney(chosen, destination, [calmEvent]).journey;
+    expect(continued.food).toBe(0);
+  });
+
   it('keeps every journey reputation award explicit and limited to configured event choices', () => {
     const reputationChoices = JOURNEY_EVENTS.flatMap((event) => event.choices
       .filter((choice) => choice.effect.reputation !== undefined)

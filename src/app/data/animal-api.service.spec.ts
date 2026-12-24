@@ -138,4 +138,20 @@ describe('animal API loading', () => {
     http.expectOne('/api/animals/33/images').flush(images);
     await expect(loading).resolves.toEqual(images);
   });
+
+  it('rejects failed detail and image requests and negative animal ids', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    expect(() => api.loadAnimalDetails(-1)).toThrow('Animal ID must be a positive integer.');
+    expect(() => api.loadAnimalImages(-4)).toThrow('Animal ID must be a positive integer.');
+
+    const details = api.loadAnimalDetails(33);
+    http.expectOne('/api/animals/33').flush('missing', { status: 404, statusText: 'Not Found' });
+    await expect(details).rejects.toBeTruthy();
+
+    const images = api.loadAnimalImages(33);
+    http.expectOne('/api/animals/33/images').flush('unavailable', { status: 503, statusText: 'Service Unavailable' });
+    await expect(images).rejects.toBeTruthy();
+  });
 });

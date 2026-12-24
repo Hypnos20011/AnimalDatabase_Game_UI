@@ -253,4 +253,41 @@ describe('game data', () => {
     expect(normalizeGameAnimal({ id: '12' })).toBeNull();
     expect(normalizeGameAnimal(null)).toBeNull();
   });
+
+  it('falls back to safe defaults for unknown traits, blank names, and non-finite lengths', () => {
+    expect(normalizeGameAnimal({
+      id: 41,
+      commonName: '   ',
+      kind: 'Aves',
+      habitatTypes: 'forest',
+      rangeAreas: 'Europe',
+      dangerLevel: 'Extreme',
+      activityPattern: 'Always',
+      skittishness: 'Skittish',
+      lengthMmMax: Number.POSITIVE_INFINITY,
+    })).toMatchObject({
+      commonName: 'Unknown animal',
+      kind: 'Aves',
+      habitatTypes: ['forest'],
+      rangeAreas: ['Europe'],
+      dangerLevel: 'Mild',
+      activityPattern: 'Cathemeral',
+      skittishness: 'Medium',
+      lengthMmMax: null,
+    });
+  });
+
+  it('matches Scottish Highlands animals by European range and mountain, forest, or freshwater habitat', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 35, commonName: 'Chamois', rangeAreas: ['Europe'], habitatTypes: ['mountains'] }),
+      normalizeGameAnimal({ id: 42, commonName: 'Highland forest animal', rangeAreas: ['europe'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 43, commonName: 'Amazon forest animal', rangeAreas: ['South America'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 44, commonName: 'European ocean animal', rangeAreas: ['Europe'], habitatTypes: ['ocean'] }),
+    ].filter((animal) => animal !== null);
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
+
+    expect(highlands).toBeDefined();
+    if (!highlands) return;
+    expect(animalsForDestination(animals, highlands).map((animal) => animal.id)).toEqual([35, 42]);
+  });
 });
