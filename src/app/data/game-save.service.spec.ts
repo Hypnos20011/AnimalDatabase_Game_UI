@@ -1108,4 +1108,55 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose remaining required journey, field-day, note, or paper fields are missing', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const { reputation: _reputation, ...saveWithoutReputation } = createInitialSave();
+    const { journey: _journey, ...saveWithoutJourney } = createInitialSave();
+    const { energy: _energy, ...journeyWithoutEnergy } = journey;
+    const { batteries: _batteries, ...journeyWithoutBatteries } = journey;
+    const { randomState: _randomState, ...journeyWithoutRandomState } = journey;
+    const { lastResearchedDay: _lastResearchedDay, ...noteWithoutLastDay } = validNote;
+    const { hoursRemaining: _hoursRemaining, ...expeditionWithoutHours } = expedition;
+    const { pendingEncounter: _pendingEncounter, ...expeditionWithoutEncounter } = expedition;
+    const { seenAnimalIds: _seenAnimalIds, ...expeditionWithoutSeen } = expedition;
+    const { summary: _summary, ...expeditionWithoutSummary } = expedition;
+    const { lastOutcome: _lastOutcome, ...expeditionWithoutOutcome } = expedition;
+    const invalidSaves = [
+      saveWithoutReputation,
+      saveWithoutJourney,
+      { ...createInitialSave(), journey: journeyWithoutEnergy },
+      { ...createInitialSave(), journey: journeyWithoutBatteries },
+      { ...createInitialSave(), journey: journeyWithoutRandomState },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutLastDay } },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, grant: 100, animals: [{ animalId: 33, level: 'studied' as const }] }] },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutHours } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutEncounter } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutSeen } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutSummary } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutOutcome } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, seenAnimalIds: [1.5] } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, animalsMet: [1.5] } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

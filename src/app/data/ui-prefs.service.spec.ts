@@ -63,6 +63,13 @@ describe('ui preferences', () => {
     expect(loadUiPrefs(storage)).toEqual(defaultUiPrefs(null));
   });
 
+  it('falls back to defaults when the preference record is an array', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(UI_PREFS_KEY, JSON.stringify([{ onboardingDone: true, hintsCompact: true }]));
+
+    expect(loadUiPrefs(storage)).toEqual(defaultUiPrefs(null));
+  });
+
   it('does not treat a corrupt save as progress when choosing onboarding defaults', () => {
     const storage = new MemoryStorage();
     storage.setItem(SAVE_KEY, '{not valid json');

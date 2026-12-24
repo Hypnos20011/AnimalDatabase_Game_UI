@@ -2395,4 +2395,126 @@ describe('App', () => {
     expect(fewerHints?.getAttribute('aria-checked')).toBe('false');
     expect(compiled.querySelector('#settings-reset')?.getAttribute('role')).toBe('menuitem');
   });
+
+  it('spends the photo battery after a failed observation without writing a field note', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], skittishness: 'Low', dangerLevel: 'Harmless' });
+    const fieldDay = activeHighlandsFieldDay();
+    let failureState: number | null = null;
+    for (let randomState = 1; randomState <= 80 && failureState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState },
+      };
+      if (animal && !resolveFieldEncounter(journey, animal, 'photo', 4).outcome.success) {
+        failureState = randomState;
+      }
+    }
+    expect(animal).not.toBeNull();
+    expect(failureState).not.toBeNull();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: failureState } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Distant photo')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes).toEqual({});
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.journey.batteries).toBe(fieldDay.batteries - 1);
+    expect(compiled.querySelector('.research-hint')).toBeNull();
+    expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
+
+  it('returns to base camp from the day summary and keeps the finished field day', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, ['headlamp'], 2, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 8, 731, destination.habitatTypes);
+    const summaryJourney = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        status: 'summary' as const,
+        animalsMet: [35],
+        choicesMade: ['Distant photo · Chamois'],
+        summary: {
+          dayStarted: 8,
+          animalsMet: [35],
+          choicesMade: ['Distant photo · Chamois'],
+          researchPointsGained: 2,
+          resourcesUsed: { food: 1, energy: 4, batteries: 1 },
+          lastOutcome: null,
+          returnMessage: 'You return to camp with the day’s observations ready to record.',
+        },
+      },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 9,
+      journey: summaryJourney,
+      fieldNotes: { '35': fieldNote(35, 'sighted', null, 8, 'scottish-highlands') },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: true, tripLog: null }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+    (compiled.querySelector('#next-step-bar-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.basecamp-page')).not.toBeNull();
+    expect(compiled.querySelector('.field-summary-page')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey).toMatchObject({
+      stage: 'basecamp',
+      food: 1,
+      expedition: { status: 'summary' },
+    });
+    expect((compiled.querySelector('#start-field-day-button') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('advances the calendar when travel continues after a resolved journey event', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'flight-delay',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      day: 1,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const waitChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Wait patiently for the next flight')) as HTMLButtonElement;
+
+    waitChoice.click();
+    fixture.detectChanges();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').day).toBe(2);
+
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.day).toBe(2 + journey.legs[0].days);
+    expect(saved.journey).toMatchObject({
+      stage: 'outbound',
+      currentLegIndex: 1,
+      food: 2,
+    });
+    expect(saved.journey.pendingEventId).toBeTruthy();
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
 });

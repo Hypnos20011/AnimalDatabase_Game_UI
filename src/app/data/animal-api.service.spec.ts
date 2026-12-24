@@ -139,6 +139,26 @@ describe('animal API loading', () => {
     await expect(loading).resolves.toEqual(images);
   });
 
+  it('keeps loaded animals when the session cache cannot be written', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const originalSetItem = sessionStorage.setItem.bind(sessionStorage);
+    sessionStorage.setItem = () => {
+      throw new Error('quota');
+    };
+
+    try {
+      const loading = api.loadAnimalsOnce();
+      http.expectOne('/api/animals').flush([petrel]);
+      await loading;
+
+      expect(api.animals().map((animal) => animal.id)).toEqual([33]);
+      expect(api.loading()).toBe(false);
+    } finally {
+      sessionStorage.setItem = originalSetItem;
+    }
+  });
+
   it('rejects failed detail and image requests and negative animal ids', async () => {
     const api = TestBed.inject(AnimalApiService);
     const http = TestBed.inject(HttpTestingController);
