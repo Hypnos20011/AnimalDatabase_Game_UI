@@ -4922,4 +4922,266 @@ describe('App', () => {
     expect(compiled.querySelector('.field-outcome-card')?.textContent)
       .toContain('You pause quietly; the next encounter may reveal a shy or rarely seen animal.');
   });
+
+  it('shows the observed animal photograph, facts, profile, and fun fact', async () => {
+    const records = [{
+      id: 41,
+      commonName: 'Harpy eagle',
+      scientificName: 'Harpia harpyja',
+      taxonomicClass: 'bird',
+      habitat: 'Rainforest canopy',
+      habitatTypes: ['tropical rainforest'],
+      iucnStatus: 'vulnerable',
+      thumbnailUrl: 'https://example.test/harpy.jpg',
+      family: 'Accipitridae',
+      profile: 'A canopy hunter. Fun fact: It nests in tall emergent trees.',
+      lengthMmMax: 1000,
+      activityPattern: 'Diurnal',
+    }];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.scene-silhouette')).toHaveLength(1);
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.notebook-entry h2')?.textContent?.trim()).toBe('Harpy eagle');
+    expect(compiled.querySelector('.scientific-name')?.textContent?.trim()).toBe('Harpia harpyja');
+    expect(compiled.querySelector('.notebook-entry img')?.getAttribute('src')).toBe('https://example.test/harpy.jpg');
+    expect(compiled.querySelector('.notebook-stamps .ink-stamp strong')?.textContent?.trim()).toBe('Vulnerable');
+    expect(compiled.querySelector('.notebook-stamps .ink-stamp span')?.textContent?.trim()).toBe('IUCN');
+    expect(compiled.querySelector('.kind-line')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Bird · Accipitridae');
+    expect(Array.from(compiled.querySelectorAll('.notebook-facts dt'), (item) => item.textContent?.trim()))
+      .toEqual(['Habitat', 'Habitat types', 'Length', 'Activity']);
+    expect(compiled.querySelector('.notebook-profile')?.textContent?.trim()).toBe('A canopy hunter.');
+    expect(compiled.querySelector('.notebook-entry .handwritten-note')?.textContent)
+      .toContain('Fun fact: It nests in tall emergent trees.');
+  });
+
+  it('returns Field notes from Field scenes to the Vienna paper workspace', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#field-scenes-title')).not.toBeNull();
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('#paper-section-title')?.textContent).toBe('Write a paper');
+    expect(compiled.querySelector('#field-scenes-title')).toBeNull();
+    expect(compiled.querySelector('.journal-tab-notes')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('restores observed Field scenes silhouettes from a stored notebook', async () => {
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify({
+      schemaVersion: 1,
+      observations: [
+        { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+        { animalId: 42, scene: 'rainforest', observedAt: '2026-12-24T12:05:00.000Z' },
+        { animalId: 43, scene: 'rainforest', observedAt: '2026-12-24T12:10:00.000Z' },
+        { animalId: 44, scene: 'rainforest', observedAt: '2026-12-24T12:15:00.000Z' },
+        { animalId: 45, scene: 'rainforest', observedAt: '2026-12-24T12:20:00.000Z' },
+      ],
+    }));
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 42, commonName: 'Poison dart frog', taxonomicClass: 'amphibian', habitatTypes: ['tropical rainforest'] },
+      { id: 43, commonName: 'Jaguar', taxonomicClass: 'mammal', habitatTypes: ['tropical rainforest'] },
+      { id: 44, commonName: 'Toucan', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 45, commonName: 'Leaf insect', taxonomicClass: 'invertebrate', habitatTypes: ['tropical rainforest'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const buttons = Array.from(compiled.querySelectorAll('.scene-silhouette')) as HTMLButtonElement[];
+    expect(buttons).toHaveLength(5);
+    expect(buttons.every((button) => button.classList.contains('is-observed'))).toBe(true);
+    expect(buttons.every((button) => /^Observed animal in the /.test(button.getAttribute('aria-label') ?? ''))).toBe(true);
+  });
+
+  it('records a Field scenes observation during the return journey without changing the save', async () => {
+    const journey = returningHome();
+    const saved = { ...createInitialSave(), day: 4, budget: 2000, journey };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 42, commonName: 'Poison dart frog', taxonomicClass: 'amphibian', habitatTypes: ['tropical rainforest'] },
+      { id: 43, commonName: 'Jaguar', taxonomicClass: 'mammal', habitatTypes: ['tropical rainforest'] },
+      { id: 44, commonName: 'Toucan', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 45, commonName: 'Leaf insect', taxonomicClass: 'invertebrate', habitatTypes: ['tropical rainforest'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toEqual(saved);
+    expect(JSON.parse(localStorage.getItem(NOTEBOOK_KEY) ?? 'null').observations).toHaveLength(1);
+    expect(['Harpy eagle', 'Poison dart frog', 'Jaguar', 'Toucan', 'Leaf insect'])
+      .toContain(compiled.querySelector('.notebook-entry h2')?.textContent?.trim());
+  });
+
+  it('opens Field scenes during a pending return-journey event and returns to the unresolved choice', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(highlands, [], 2, 1, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const journey = createReturnJourney(camp, highlands);
+    const saved = { ...createInitialSave(), day: 4, budget: 2000, journey };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    expect(compiled.querySelector('.journey-event-card')).not.toBeNull();
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Rainforest');
+    expect(compiled.querySelector('.journal-date')?.textContent).toContain('Day 4 · Vienna');
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(compiled.querySelector('.journey-event-card')).not.toBeNull();
+    expect(compiled.querySelector('#journey-continue-button')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.pendingEventId).toBe(journey.pendingEventId);
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it('draws no Field scenes silhouettes and no warning when the animal list is empty', async () => {
+    const fixture = await initializeApp([]);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Rainforest');
+    expect(compiled.querySelectorAll('.scene-silhouette')).toHaveLength(0);
+    expect(compiled.querySelector('.api-status.warning')).toBeNull();
+    expect(compiled.textContent).not.toContain('Syncing the animal database');
+  });
+
+  it('returns from the notebook view to observation when a new walk starts', async () => {
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 42, commonName: 'Poison dart frog', taxonomicClass: 'amphibian', habitatTypes: ['tropical rainforest'] },
+      { id: 43, commonName: 'Jaguar', taxonomicClass: 'mammal', habitatTypes: ['tropical rainforest'] },
+      { id: 44, commonName: 'Toucan', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 45, commonName: 'Leaf insect', taxonomicClass: 'invertebrate', habitatTypes: ['tropical rainforest'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.notebook-toggle-button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.field-notebook-page h2')?.textContent).toContain('Rainforest');
+
+    (compiled.querySelector('#new-walk-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.notebook-entry h2')).toBeNull();
+    expect(compiled.querySelector('.field-notebook-page')?.textContent)
+      .toContain('Look closely. When you observe a hidden animal, its real photograph and field notes will appear on this page.');
+  });
+
+  it('keeps the selected observation when the current scene tab is chosen again', async () => {
+    const records = [{
+      id: 41,
+      commonName: 'Harpy eagle',
+      taxonomicClass: 'bird',
+      habitatTypes: ['tropical rainforest'],
+    }];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.notebook-entry h2')?.textContent?.trim()).toBe('Harpy eagle');
+
+    (compiled.querySelector('#scene-tab-rainforest') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.notebook-entry h2')?.textContent?.trim()).toBe('Harpy eagle');
+  });
+
+  it('shows a family name when an observed animal has no taxonomic class', async () => {
+    const records = [{
+      id: 41,
+      commonName: 'Mystery bird',
+      family: 'Accipitridae',
+      habitatTypes: ['tropical rainforest'],
+    }];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.notebook-entry h2')?.textContent?.trim()).toBe('Mystery bird');
+    expect(compiled.querySelector('.kind-line')?.textContent?.trim()).toBe('Accipitridae');
+  });
+
+  it('pages the notebook back to the first page of earlier observations', async () => {
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify({
+      schemaVersion: 1,
+      observations: [
+        { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+        { animalId: 42, scene: 'rainforest', observedAt: '2026-12-24T12:05:00.000Z' },
+        { animalId: 43, scene: 'rainforest', observedAt: '2026-12-24T12:10:00.000Z' },
+      ],
+    }));
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 42, commonName: 'Poison dart frog', taxonomicClass: 'amphibian', habitatTypes: ['tropical rainforest'] },
+      { id: 43, commonName: 'Jaguar', taxonomicClass: 'mammal', habitatTypes: ['tropical rainforest'] },
+      { id: 44, commonName: 'Toucan', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 45, commonName: 'Leaf insect', taxonomicClass: 'invertebrate', habitatTypes: ['tropical rainforest'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.notebook-toggle-button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(compiled.querySelectorAll('.notebook-card-name'), (card) => card.textContent?.trim()))
+      .toEqual(['Jaguar']);
+
+    (compiled.querySelector('[aria-label="Previous page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(compiled.querySelectorAll('.notebook-card-name'), (card) => card.textContent?.trim()))
+      .toEqual(['Harpy eagle', 'Poison dart frog']);
+  });
 });

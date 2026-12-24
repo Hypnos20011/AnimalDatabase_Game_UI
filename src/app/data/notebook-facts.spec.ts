@@ -149,4 +149,36 @@ describe('notebook facts', () => {
       { label: 'Lifespan', value: '18 months' },
     ]);
   });
+
+  it('formats equal measurement bounds as a single value', () => {
+    const animal = normalizeGameAnimal({
+      id: 15,
+      commonName: 'Even measure',
+      lengthMmMin: 1000,
+      lengthMmMax: 1000,
+      weightGramsMin: 250,
+      weightGramsMax: 250,
+      lifespanMonthsMin: 24,
+      lifespanMonthsMax: 24,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Length', value: '1 m' },
+      { label: 'Weight', value: '250 g' },
+      { label: 'Lifespan', value: '2 years' },
+    ]);
+  });
+
+  it('splits a case-insensitive fun fact and drops an empty fun fact', () => {
+    expect(splitProfile('A quiet browser of understory leaves. FUN FACT: It can freeze when startled.')).toEqual({
+      main: 'A quiet browser of understory leaves.',
+      funFact: 'It can freeze when startled.',
+    });
+    expect(splitProfile('A quiet browser of understory leaves. Fun fact:   ')).toEqual({
+      main: 'A quiet browser of understory leaves.',
+      funFact: null,
+    });
+  });
 });
