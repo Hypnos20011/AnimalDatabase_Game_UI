@@ -177,6 +177,35 @@ describe('journey system', () => {
     expect(journey.food).toBe(0);
   });
 
+  it('clears the last outbound event when return travel begins', () => {
+    const destination = DESTINATIONS[0];
+    let journey = createOutboundJourney(destination, [], 5, 2, 124, [calmEvent]);
+    journey = applyJourneyChoice(journey, calmEvent, 0, { budget: 500, day: 1, reputation: 0 }).journey;
+    expect(journey.lastEventId).toBe('calm');
+    while (journey.stage === 'outbound') {
+      journey = continueJourney(journey, destination, [calmEvent]).journey;
+      if (journey.pendingEventId) {
+        journey = applyJourneyChoice(journey, calmEvent, 0, { budget: 500, day: 1, reputation: 0 }).journey;
+      }
+    }
+
+    const returning = createReturnJourney(journey, destination, [calmEvent]);
+    expect(returning.lastEventId).toBeNull();
+    expect(returning.pendingEventId).toBe('calm');
+  });
+
+  it('rejects an unavailable journey choice and continuing before the event is resolved', () => {
+    const destination = DESTINATIONS[0];
+    const journey = createOutboundJourney(destination, [], 5, 2, 124, [calmEvent]);
+
+    expect(() => applyJourneyChoice(journey, calmEvent, 4, { budget: 500, day: 1, reputation: 0 }))
+      .toThrow('The selected journey event or choice is not available.');
+    expect(() => applyJourneyChoice(journey, { ...calmEvent, id: 'other' }, 0, { budget: 500, day: 1, reputation: 0 }))
+      .toThrow('The selected journey event or choice is not available.');
+    expect(() => continueJourney(journey, destination, [calmEvent]))
+      .toThrow('Resolve the current event before continuing the journey.');
+  });
+
   it('defines twelve data-driven events with two or three choices each', () => {
     expect(JOURNEY_EVENTS).toHaveLength(12);
     expect(JOURNEY_EVENTS.every((event) => event.choices.length === 2 || event.choices.length === 3)).toBe(true);

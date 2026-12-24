@@ -430,8 +430,59 @@ describe('game save persistence', () => {
 
   it('resets saves with an unsupported schema version', () => {
     const storage = new MemorySaveStorage();
-    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 5 });
+    storage.value = JSON.stringify({ ...createInitialSave(), schemaVersion: 6 });
 
     expect(readGameSave(storage)).toEqual(createInitialSave());
+    expect(JSON.parse(storage.value ?? 'null')).toEqual(createInitialSave());
+  });
+
+  it('resets a save whose published paper structure is invalid', () => {
+    const validAnimal = { animalId: 33, level: 'studied' as const };
+    const invalidPapers = [
+      { id: '', day: 7, grant: 100, reputation: 2, animals: [validAnimal] },
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [] },
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [validAnimal, { ...validAnimal }] },
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [
+        validAnimal,
+        { animalId: 34, level: 'studied' as const },
+        { animalId: 35, level: 'studied' as const },
+        { animalId: 36, level: 'studied' as const },
+        { animalId: 37, level: 'studied' as const },
+        { animalId: 38, level: 'studied' as const },
+      ] },
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 0, level: 'studied' as const }] },
+      { id: 'paper-1', day: 0, grant: 100, reputation: 2, animals: [validAnimal] },
+    ];
+
+    invalidPapers.forEach((paper) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify({ ...createInitialSave(), papers: [paper] });
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
+
+  it('resets a save whose field notes or reputation are out of range', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const invalidSaves = [
+      { ...createInitialSave(), reputation: 101 },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, lastResearchedDay: 4 } } },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, firstDayMet: 0 } } },
+      { ...createInitialSave(), fieldNotes: { '0': { ...validNote, animalId: 0 } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
   });
 });

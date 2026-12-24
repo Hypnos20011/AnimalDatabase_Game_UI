@@ -74,6 +74,8 @@ describe('publishing rules', () => {
     expect(canPublishAtInstitute(createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14))).toBe(false);
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Bonin petrel');
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Journal of Field Zoology');
+    expect(createPaperResultText(['Bonin petrel', 'Blue whale'], 1)).toContain('Bonin petrel and Blue whale');
+    expect(createPaperResultText(['Bonin petrel'], 3)).toContain('Journal of Field Zoology');
   });
 
   it('keeps the findings recorded when a paper is published', () => {
@@ -142,6 +144,19 @@ describe('publishing rules', () => {
       scientificName: null,
       thumbnailUrl: null,
       destinationName: 'lost-valley',
+      methods: [],
+      points: null,
+      firstDayMet: null,
+    });
+  });
+
+  it('falls back to a generic field destination when neither the paper nor notes name a site', () => {
+    const paper = { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 1, level: 'sighted' as const }] };
+    const reading = describePaper(paper, {}, [], DESTINATIONS);
+
+    expect(paperAnimalNames(paper, [])).toEqual(['Animal #1']);
+    expect(reading.findings[0]).toMatchObject({
+      destinationName: 'the field',
       methods: [],
       points: null,
       firstDayMet: null,

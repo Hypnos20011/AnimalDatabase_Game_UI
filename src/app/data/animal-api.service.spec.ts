@@ -1,0 +1,94 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AnimalApiService } from './animal-api.service';
+
+const SESSION_CACHE_KEY = 'rexp.animals.session.v1';
+
+const petrel = {
+  id: 33,
+  commonName: 'Bonin petrel',
+  scientificName: 'Pterodroma hypoleuca',
+  habitatTypes: ['ocean'],
+};
+
+describe('animal API loading', () => {
+  beforeEach(() => {
+    sessionStorage.removeItem(SESSION_CACHE_KEY);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    sessionStorage.removeItem(SESSION_CACHE_KEY);
+  });
+
+  it('loads animals once, drops invalid records, and reuses the in-flight request', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const first = api.loadAnimalsOnce();
+    const second = api.loadAnimalsOnce();
+    expect(second).toBe(first);
+    http.expectOne('/api/animals').flush([petrel, { commonName: 'Missing id' }, { id: 34, commonName: 'Blue whale' }]);
+    await first;
+
+    expect(api.loading()).toBe(false);
+    expect(api.failed()).toBe(false);
+    expect(api.animals().map((animal) => animal.id)).toEqual([33, 34]);
+    expect(JSON.parse(sessionStorage.getItem(SESSION_CACHE_KEY) ?? 'null')).toHaveLength(2);
+  });
+
+  it('reads a valid session cache without calling the network', async () => {
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([petrel]));
+    const api = TestBed.inject(AnimalApiService);
+
+    await api.loadAnimalsOnce();
+
+    expect(api.animals()).toMatchObject([{ id: 33, commonName: 'Bonin petrel' }]);
+    expect(api.loading()).toBe(false);
+    expect(api.failed()).toBe(false);
+  });
+
+  it('discards a non-array session cache and falls back to the network', async () => {
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ id: 33 }));
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loading = api.loadAnimalsOnce();
+    expect(sessionStorage.getItem(SESSION_CACHE_KEY)).toBeNull();
+    http.expectOne('/api/animals').flush([petrel]);
+    await loading;
+
+    expect(api.animals().map((animal) => animal.id)).toEqual([33]);
+  });
+
+  it('marks the catalogue unavailable when the animal list request fails', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loading = api.loadAnimalsOnce();
+    http.expectOne('/api/animals').flush('unavailable', { status: 503, statusText: 'Service Unavailable' });
+    await loading;
+
+    expect(api.failed()).toBe(true);
+    expect(api.loading()).toBe(false);
+    expect(api.animals()).toEqual([]);
+  });
+
+  it('treats a non-array animal list as empty and rejects invalid detail ids', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loading = api.loadAnimalsOnce();
+    http.expectOne('/api/animals').flush({ animals: [petrel] });
+    await loading;
+
+    expect(api.animals()).toEqual([]);
+    expect(() => api.loadAnimalDetails(0)).toThrow('Animal ID must be a positive integer.');
+    expect(() => api.loadAnimalImages(1.5)).toThrow('Animal ID must be a positive integer.');
+  });
+});
