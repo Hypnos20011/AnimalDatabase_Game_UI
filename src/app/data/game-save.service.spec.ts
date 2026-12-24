@@ -517,6 +517,28 @@ describe('game save persistence', () => {
     expect(storage.value).toBe('{not valid json');
   });
 
+  it('peeks a current save with the previous handling label without rewriting storage', () => {
+    const storage = new MemorySaveStorage();
+    storage.value = JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: {
+        '33': {
+          animalId: 33,
+          points: 3,
+          level: 'sighted',
+          firstDayMet: 4,
+          lastResearchedDay: 4,
+          destinationId: 'scottish-highlands',
+          methods: ['Yoink it'],
+          publishedLevel: null,
+        },
+      },
+    });
+
+    expect(peekGameSave(storage)?.fieldNotes['33']?.methods).toEqual(['Handle with care']);
+    expect(JSON.parse(storage.value ?? 'null').fieldNotes['33'].methods).toEqual(['Yoink it']);
+  });
+
   it('resets a save whose paper level, grant, field-note publication, or budget is invalid', () => {
     const validNote = {
       animalId: 33,
@@ -1262,7 +1284,7 @@ describe('game save persistence', () => {
     });
   });
 
-  it('resets a save whose remaining journey legs, field-day resources, or trail labels are missing', () => {
+  it('resets a save whose remaining journey legs, field-day resources, or trail identity fields are missing', () => {
     const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
     const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
     const fieldDay = createFieldDay(baseCamp, 12, 731);
@@ -1277,6 +1299,8 @@ describe('game save persistence', () => {
     const { type: _campType, ...campWithoutType } = expedition.trail.backToCamp;
     const { label: _campLabel, ...campWithoutLabel } = expedition.trail.backToCamp;
     const { row: _campRow, ...campWithoutRow } = expedition.trail.backToCamp;
+    const { id: _startId, ...startWithoutId } = expedition.trail.startNode;
+    const { phase: _campPhase, ...campWithoutPhase } = expedition.trail.backToCamp;
     const invalidSaves = [
       { ...createInitialSave(), journey: journeyWithoutLegs },
       { ...createInitialSave(), journey: { ...journey, legs: journey.legs.map(({ days: _days, ...leg }) => leg) } },
@@ -1354,6 +1378,87 @@ describe('game save persistence', () => {
                 if (index !== 0) return row;
                 const { phase: _rowPhase, ...nodeWithoutPhase } = row[0];
                 return [nodeWithoutPhase, ...row.slice(1)];
+              }),
+            },
+          },
+        },
+      },
+      { ...createInitialSave(), journey: { ...journey, batteries: '2' } },
+      { ...createInitialSave(), journey: { ...journey, currentLegIndex: '0' } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, hoursRemaining: '12' } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, energy: '100' } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, batteries: '2' } } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: startWithoutId },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, backToCamp: campWithoutPhase },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => {
+                if (index !== 0) return row;
+                const { id: _rowId, ...nodeWithoutId } = row[0];
+                return [nodeWithoutId, ...row.slice(1)];
+              }),
+            },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => {
+                if (index !== 0) return row;
+                const { type: _rowType, ...nodeWithoutType } = row[0];
+                return [nodeWithoutType, ...row.slice(1)];
+              }),
+            },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => {
+                if (index !== 0) return row;
+                const { row: _rowNumber, ...nodeWithoutRow } = row[0];
+                return [nodeWithoutRow, ...row.slice(1)];
               }),
             },
           },

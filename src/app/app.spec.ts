@@ -653,6 +653,22 @@ describe('App', () => {
     expect(document.activeElement).toBe(compiled.querySelector('#paper-section-title'));
   });
 
+  it('hides the base stipend while unpublished findings remain, even when funds are empty', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 0,
+      day: 2,
+      fieldNotes: { '35': fieldNote(35, 'sighted', null, 5, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.base-stipend-card')).toBeNull();
+    expect(compiled.querySelector('#base-stipend-button')).toBeNull();
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Publish your findings. One animal has new findings ready for a paper.');
+  });
+
   it('opens field notes from a fresh hub even before any notes exist', async () => {
     const fixture = await initializeApp();
     const compiled = fixture.nativeElement as HTMLElement;
@@ -2379,6 +2395,14 @@ describe('App', () => {
       journey: { pendingEventId: null, lastEventId: 'flight-delay', food: 3, energy: 102, batteries: 2 },
     });
     expect(compiled.querySelector('#journey-continue-button')).not.toBeNull();
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('+1 day · +2 energy points');
+    expect(compiled.querySelector('.journey-event-card')).toBeNull();
+
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.event-result-card')).toBeNull();
+    expect(compiled.querySelector('.journey-event-card')).not.toBeNull();
   });
 
   it('warns on the world map when animal records cannot be loaded', async () => {
@@ -2863,6 +2887,12 @@ describe('App', () => {
     expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Field animal 6');
 
     search.value = '  FIELD ANIMAL 6  ';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
+    expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Field animal 6');
+
+    search.value = '  ANIMALIA TESTUS 6  ';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
