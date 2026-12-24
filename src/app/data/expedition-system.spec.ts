@@ -156,6 +156,9 @@ describe('destination animal selection', () => {
     expect(getAnimalSelectionWeight(animal(7, { iucnStatus: 'EN' })!, false)).toBe(25);
     expect(getAnimalSelectionWeight(animal(8, { iucnStatus: 'VU' })!, false)).toBe(50);
     expect(getAnimalSelectionWeight(animal(9, { iucnStatus: 'LC' })!, false)).toBe(100);
+    expect(getAnimalSelectionWeight(animal(10, { iucnStatus: 'NT' })!, false)).toBe(70);
+    expect(getAnimalSelectionWeight(animal(11, { iucnStatus: 'NE' })!, false)).toBe(100);
+    expect(getAnimalSelectionWeight(animal(12, { iucnStatus: 'DD' })!, false)).toBe(100);
 
     const counts = new Map<number, number>();
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -190,6 +193,27 @@ describe('destination animal selection', () => {
     expect(next?.id).not.toBe(first?.id);
     expect(selectEncounterAnimal([diurnal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
     expect([1, 4]).toContain(selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [1, 4], false, 1).animal?.id);
+  });
+
+  it('matches dusk and night activity and keeps freshwater or deep-sea animals behind a snorkel', () => {
+    const crepuscularA = animal(20, { activityPattern: 'Crepuscular' })!;
+    const crepuscularB = animal(21, { activityPattern: 'Crepuscular' })!;
+    const cathemeralA = animal(22, { activityPattern: 'Cathemeral' })!;
+    const cathemeralB = animal(23, { activityPattern: 'Cathemeral' })!;
+    const diurnalA = animal(24, { activityPattern: 'Diurnal' })!;
+    const diurnalB = animal(25, { activityPattern: 'Diurnal' })!;
+    const freshwaterA = animal(26, { habitatTypes: ['freshwater'] })!;
+    const freshwaterB = animal(27, { habitatTypes: ['Freshwater'] })!;
+    const deepSeaA = animal(28, { habitatTypes: ['deep sea'] })!;
+    const deepSeaB = animal(29, { habitatTypes: ['Deep Sea'] })!;
+
+    expect([20, 21]).toContain(selectEncounterAnimal([crepuscularA, crepuscularB, diurnalA], 'dusk', [], [], false, 1).animal?.id);
+    expect(selectEncounterAnimal([diurnalA, diurnalB], 'dusk', [], [], false, 1).fallback).toBe('field-sign');
+    expect([22, 23]).toContain(selectEncounterAnimal([cathemeralA, cathemeralB], 'night', ['headlamp'], [], false, 1).animal?.id);
+    expect(selectEncounterAnimal([freshwaterA, freshwaterB], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect([26, 27]).toContain(selectEncounterAnimal([freshwaterA, freshwaterB], 'morning', ['snorkel'], [], false, 1).animal?.id);
+    expect(selectEncounterAnimal([deepSeaA, deepSeaB], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect([28, 29]).toContain(selectEncounterAnimal([deepSeaA, deepSeaB], 'morning', ['snorkel'], [], false, 1).animal?.id);
   });
 
   it('falls back safely when the pool is empty and favors shy or rare animals at quiet spots', () => {
@@ -242,6 +266,8 @@ describe('encounter choice rules', () => {
     expect(getEncounterSuccessChance(tiny, 'approach', ['macro-lens'])).toBeGreaterThan(getEncounterSuccessChance(tiny, 'approach', []));
     expect(getEncounterSuccessChance(tiny, 'photo', ['binoculars'])).toBeGreaterThan(getEncounterSuccessChance(tiny, 'photo', []));
     expect(getEncounterSuccessChance(tiny, 'photo', ['macro-lens'])).toBeGreaterThan(getEncounterSuccessChance(tiny, 'photo', []));
+    expect(getEncounterSuccessChance(tiny, 'photo', ['binoculars', 'macro-lens'])).toBe(EXPEDITION_CONFIG.encounter.chanceCeiling);
+    expect(getEncounterSuccessChance(tiny, 'approach', ['macro-lens'])).toBe(EXPEDITION_CONFIG.encounter.chanceCeiling);
 
     const result = resolveEncounterChoice(tiny, 'approach', { ...context, gearIds: ['macro-lens', 'field-guide'] }, 1);
     expect(result.effects.hours).toBe(-1);
@@ -256,6 +282,10 @@ describe('encounter choice rules', () => {
     const leave = resolveEncounterChoice(animal(3)!, 'leave', context, 1);
     expect(leave).toMatchObject({ success: false, points: 0, effects: { reputation: 1 } });
     expect(Object.keys(leave.effects)).toEqual(['reputation']);
+    const wait = resolveEncounterChoice(animal(6)!, 'wait', context, 1);
+    expect(wait.effects.hours).toBeGreaterThanOrEqual(-3);
+    expect(wait.effects.hours).toBeLessThanOrEqual(-2);
+    expect(wait.effects.energy).toBe(-EXPEDITION_CONFIG.energy.waitCost);
     expect(() => resolveEncounterChoice(animal(8, { dangerLevel: 'Dangerous' })!, 'approach', context, 1))
       .toThrow('Too risky to get close');
   });
@@ -496,6 +526,17 @@ describe('field-day resources', () => {
     const result = resolveWeatherChoice(withRain, 'press-on', 8);
     expect(result.journey.energy).toBe(95);
     expect(result.journey.expedition?.lastOutcome?.effects.energy).toBe(-5);
+
+    const heatCamp = { ...createOutboundJourney(DESTINATIONS[0], ['rain-gear'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const heatDay = createFieldDay(heatCamp, 8, 999);
+    const heatResult = resolveWeatherChoice({
+      ...heatDay,
+      expedition: { ...heatDay.expedition!, pendingWeather: 'heat' },
+    }, 'steady-pace', 8);
+    expect(heatResult.journey.energy).toBe(91);
+    expect(heatResult.journey.expedition?.lastOutcome?.effects.energy).toBe(-9);
+    expect(getWeatherChoices('heat', 12, false).every((choice) => choice.enabled)).toBe(true);
+    expect(getWeatherChoices('wind', 12, false).every((choice) => choice.enabled)).toBe(true);
   });
 
   it('adds research into persistent field notes and upgrades the documentation level', () => {
@@ -603,6 +644,19 @@ describe('field-day resources', () => {
     expect(secondDay.expedition?.status).toBe('active');
     expect(secondDay.expedition?.dayStarted).toBe(9);
     expect(secondDay.expedition?.seed).toBe(1001);
+  });
+
+  it('caps field-day energy at the maximum when camp energy is already above it', () => {
+    const overcharged = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+      energy: 140,
+    };
+    const fieldDay = createFieldDay(overcharged, 8, 999);
+
+    expect(fieldDay.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+    expect(fieldDay.expedition?.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
   });
 
   it('applies rest, quiet-spot, weather, encounter, and return-node outcomes on the trail', () => {

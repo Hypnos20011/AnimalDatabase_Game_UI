@@ -56,6 +56,24 @@ describe('trip planning', () => {
       'Your available funds do not cover this trip.',
     ]);
   });
+
+  it('does not charge negative supplies and floors fractional ration counts', () => {
+    expect(calculateTripTotal(DESTINATIONS[0], {
+      gearIds: [],
+      ownedGearIds: [],
+      food: -2,
+      batteries: -1,
+      permitSelected: false,
+    })).toBe(DESTINATIONS[0].travelCost);
+
+    expect(calculateTripTotal(DESTINATIONS[0], {
+      gearIds: [],
+      ownedGearIds: [],
+      food: 1.9,
+      batteries: 1.2,
+      permitSelected: false,
+    })).toBe(DESTINATIONS[0].travelCost + 18 + 12);
+  });
 });
 
 describe('shared effect formatting', () => {

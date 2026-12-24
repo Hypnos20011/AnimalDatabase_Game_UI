@@ -742,4 +742,51 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose field-day resources, note points, paper reputation, or journey generator state is invalid', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const invalidSaves = [
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, batteries: -1 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, researchPointsGained: -1 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, food: -1 } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, dayStarted: 0 } } },
+      { ...createInitialSave(), journey: { ...journey, randomState: 1.5 } },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, points: -1 } } },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, level: 'draft' } } },
+      {
+        ...createInitialSave(),
+        papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: -1, animals: [{ animalId: 33, level: 'studied' as const }] }],
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, connectsTo: [1] } },
+          },
+        },
+      },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });
