@@ -53,6 +53,28 @@ describe('animal API loading', () => {
     expect(api.failed()).toBe(false);
   });
 
+  it('keeps a missing activity pattern unknown after the session cache is read again', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const loading = api.loadAnimalsOnce();
+    http.expectOne('/api/animals').flush([{ id: 33, commonName: 'Bonin petrel' }]);
+    await loading;
+
+    expect(api.animals()[0]?.activityPattern).toBe('Cathemeral');
+    expect(api.animals()[0]?.activityPatternKnown).toBeNull();
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const cachedApi = TestBed.inject(AnimalApiService);
+    await cachedApi.loadAnimalsOnce();
+    TestBed.inject(HttpTestingController).expectNone('/api/animals');
+
+    expect(cachedApi.animals()[0]?.activityPattern).toBe('Cathemeral');
+    expect(cachedApi.animals()[0]?.activityPatternKnown).toBeNull();
+  });
+
   it('discards a non-array session cache and falls back to the network', async () => {
     sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ id: 33 }));
     const api = TestBed.inject(AnimalApiService);

@@ -78,6 +78,11 @@ app-desert-scrub-scene {
   pointer-events: none;
 }
 
+.scene-foreground {
+  z-index: 3;
+  pointer-events: none;
+}
+
 app-animal-silhouette {
   display: block;
   width: 100%;

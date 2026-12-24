@@ -136,6 +136,11 @@ export class FieldScenesPageComponent {
 
   private refreshWalk(): void {
     const scene = this.scene();
+    if (this.loading() || this.animals().length === 0) {
+      this.walk.set([]);
+      this.drawnScene = null;
+      return;
+    }
     const observedIds = new Set(this.notebookService.observationsFor(scene.id).map((item) => item.animalId));
     this.walk.set(drawWalk(this.animals(), scene, observedIds));
     this.drawnScene = scene.id;

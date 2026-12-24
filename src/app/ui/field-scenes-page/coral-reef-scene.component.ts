@@ -1,9 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-coral-reef-scene',
   standalone: true,
   template: `
+    @if (layer() === 'back') {
     <svg class="habitat-scene habitat-scene-back" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <rect width="640" height="480" fill="#7fb7c4"></rect>
       <path d="M0 0h640v90c-70 18-130-8-210 6-90 16-150-12-250 8C90 122 40 96 0 110Z" fill="#9fd0d8"></path>
@@ -20,6 +21,7 @@ import { Component } from '@angular/core';
       <path d="M0 400c90-16 150 8 240 10 100 4 170-14 250-4 70 8 110 2 150 8v66H0Z" fill="#e2d2a6"></path>
       <ellipse cx="500" cy="390" rx="54" ry="22" fill="#c4b48a"></ellipse>
     </svg>
+    } @else {
     <svg class="habitat-scene habitat-scene-front" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <ellipse cx="176" cy="268" rx="36" ry="22" fill="#b85a4a" opacity="0.9"></ellipse>
       <path d="M360 250c16 18 18 40 8 62-20-10-30-28-24-50Z" fill="#5b946c" opacity="0.92"></path>
@@ -27,6 +29,9 @@ import { Component } from '@angular/core';
       <path d="M250 400c40-8 80-6 120 4-36 12-84 12-120-4Z" fill="#d8c79a" opacity="0.7"></path>
       <path d="M70 360c16-20 30-18 42-4-16 10-28 18-42 4Z" fill="#4f8a62" opacity="0.9"></path>
     </svg>
+    }
   `,
 })
-export class CoralReefSceneComponent {}
+export class CoralReefSceneComponent {
+  readonly layer = input<'back' | 'front'>('back');
+}

@@ -74,7 +74,9 @@ export function normalizeGameAnimal(value: unknown): GameAnimal | null {
     heightMmMax: readNumber(animal['heightMmMax']),
     wingspanMmMin: readNumber(animal['wingspanMmMin']),
     wingspanMmMax: readNumber(animal['wingspanMmMax']),
-    activityPatternKnown: readKnownEnum(animal['activityPattern'], activityPatterns),
+    activityPatternKnown: 'activityPatternKnown' in animal
+      ? readKnownEnum(animal['activityPatternKnown'], activityPatterns)
+      : readKnownEnum(animal['activityPattern'], activityPatterns),
   };
 }
 

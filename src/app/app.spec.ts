@@ -3516,6 +3516,44 @@ describe('App', () => {
     expect(firstWalk.length).toBe(6);
   });
 
+  it('draws the walk after animals load even if a scene was chosen while records were still loading', async () => {
+    const records = [
+      { id: 51, commonName: 'Clownfish', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+      { id: 52, commonName: 'Reef shark', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+      { id: 53, commonName: 'Sea fan shrimp', taxonomicClass: 'invertebrate', habitatTypes: ['coral reef'] },
+      { id: 54, commonName: 'Parrotfish', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+      { id: 55, commonName: 'Brain coral crab', taxonomicClass: 'invertebrate', habitatTypes: ['coral reef'] },
+    ];
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('#intro-skip') as HTMLButtonElement | null)?.click();
+    fixture.detectChanges();
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Syncing the animal database');
+    (compiled.querySelector('#scene-tab-coral-reef') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#new-walk-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.scene-silhouette')).toHaveLength(0);
+
+    TestBed.inject(HttpTestingController).expectOne('/api/animals').flush(records);
+    await TestBed.inject(AnimalApiService).loadAnimalsOnce();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Coral reef');
+    expect(compiled.querySelectorAll('.scene-silhouette').length).toBe(5);
+    const plate = compiled.querySelector('.scene-plate') as HTMLElement;
+    const children = Array.from(plate.children);
+    const silhouetteIndex = children.findIndex((child) => child.classList.contains('scene-silhouette'));
+    const foregroundIndex = children.findIndex((child) => child.classList.contains('scene-foreground'));
+    expect(silhouetteIndex).toBeGreaterThan(-1);
+    expect(foregroundIndex).toBeGreaterThan(silhouetteIndex);
+    expect(plate.querySelector('.scene-foreground .habitat-scene-front')).not.toBeNull();
+  });
+
   it('loads an existing schema version 5 save unchanged after notebook observations', async () => {
     const saved = { ...createInitialSave(), budget: 90, day: 32 };
     localStorage.setItem(SAVE_KEY, JSON.stringify(saved));

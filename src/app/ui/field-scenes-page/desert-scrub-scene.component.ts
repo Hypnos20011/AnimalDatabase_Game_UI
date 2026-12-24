@@ -1,9 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-desert-scrub-scene',
   standalone: true,
   template: `
+    @if (layer() === 'back') {
     <svg class="habitat-scene habitat-scene-back" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <rect width="640" height="480" fill="#f0dfb8"></rect>
       <path d="M0 0h640v160c-80 10-140-16-220 0-90 18-160-12-250 6C90 184 40 160 0 174Z" fill="#f6e7c4"></path>
@@ -22,6 +23,7 @@ import { Component } from '@angular/core';
       <path d="M470 372c6-16 4-26 12-36 6 12 4 24 10 36" fill="none" stroke="#8a9a52" stroke-width="4"></path>
       <ellipse cx="250" cy="392" rx="18" ry="10" fill="#b08958"></ellipse>
     </svg>
+    } @else {
     <svg class="habitat-scene habitat-scene-front" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <ellipse cx="168" cy="188" rx="34" ry="16" fill="#5d7a40" opacity="0.92"></ellipse>
       <path d="M390 250c24 8 40 4 54-10-8 22-6 40 6 54-22-6-38-4-56 8 4-18 4-36-4-52Z" fill="#c98458" opacity="0.92"></path>
@@ -29,6 +31,9 @@ import { Component } from '@angular/core';
       <ellipse cx="500" cy="376" rx="40" ry="12" fill="#c9a86c" opacity="0.88"></ellipse>
       <ellipse cx="318" cy="332" rx="22" ry="10" fill="#7a8f4e" opacity="0.9"></ellipse>
     </svg>
+    }
   `,
 })
-export class DesertScrubSceneComponent {}
+export class DesertScrubSceneComponent {
+  readonly layer = input<'back' | 'front'>('back');
+}

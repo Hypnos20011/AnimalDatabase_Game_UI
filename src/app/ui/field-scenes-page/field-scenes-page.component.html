@@ -21,11 +21,11 @@
   </div>
   <div class="scene-plate" [attr.data-scene]="sceneId()">
     @if (sceneId() === 'rainforest') {
-      <app-rainforest-scene></app-rainforest-scene>
+      <app-rainforest-scene layer="back"></app-rainforest-scene>
     } @else if (sceneId() === 'coral-reef') {
-      <app-coral-reef-scene></app-coral-reef-scene>
+      <app-coral-reef-scene layer="back"></app-coral-reef-scene>
     } @else {
-      <app-desert-scrub-scene></app-desert-scrub-scene>
+      <app-desert-scrub-scene layer="back"></app-desert-scrub-scene>
     }
     @for (entry of walk(); track entry.spot.id) {
       <button
@@ -43,6 +43,13 @@
           </span>
         }
       </button>
+    }
+    @if (sceneId() === 'rainforest') {
+      <app-rainforest-scene class="scene-foreground" layer="front"></app-rainforest-scene>
+    } @else if (sceneId() === 'coral-reef') {
+      <app-coral-reef-scene class="scene-foreground" layer="front"></app-coral-reef-scene>
+    } @else {
+      <app-desert-scrub-scene class="scene-foreground" layer="front"></app-desert-scrub-scene>
     }
   </div>
   <div class="scene-actions">

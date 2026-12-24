@@ -44,6 +44,9 @@ describe('game data', () => {
     });
     expect(normalizeGameAnimal({ id: 42 })?.activityPatternKnown).toBeNull();
     expect(normalizeGameAnimal({ id: 42 })?.activityPattern).toBe('Cathemeral');
+    const cached = normalizeGameAnimal({ id: 42 });
+    expect(normalizeGameAnimal(cached)?.activityPattern).toBe('Cathemeral');
+    expect(normalizeGameAnimal(cached)?.activityPatternKnown).toBeNull();
   });
 
   it('preserves API conservation status, maximum length and lazy thumbnail metadata', () => {
