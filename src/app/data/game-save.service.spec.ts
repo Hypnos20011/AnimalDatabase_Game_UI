@@ -906,4 +906,43 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose remaining journey, list, or institute fields are invalid', () => {
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const { expedition: _expedition, ...journeyWithoutExpedition } = journey;
+    const { papers: _papers, ...saveWithoutPapers } = createInitialSave();
+    const { grantsEarned: _grantsEarned, ...saveWithoutGrants } = createInitialSave();
+    const invalidSaves = [
+      { ...createInitialSave(), journey: { ...journey, selectedEventEffect: 'delay' } },
+      { ...createInitialSave(), journey: { ...journey, legs: null } },
+      { ...createInitialSave(), journey: { ...journey, legs: [], currentLegIndex: 0 } },
+      { ...createInitialSave(), journey: { ...journey, currentLegIndex: 1.5 } },
+      { ...createInitialSave(), journey: journeyWithoutExpedition },
+      { ...createInitialSave(), documentedAnimalIds: '17' },
+      { ...createInitialSave(), ownedGearIds: 'headlamp' },
+      { ...createInitialSave(), budget: null },
+      saveWithoutPapers,
+      saveWithoutGrants,
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, backToCamp: { ...expedition.trail.backToCamp, phase: 'dawn' } },
+          },
+        },
+      },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

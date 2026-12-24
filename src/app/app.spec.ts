@@ -313,6 +313,28 @@ describe('App', () => {
     expect(compiled.textContent).not.toContain('This destination requires a permit before departure.');
   });
 
+  it('suggests the next unvisited affordable destination after a Highlands visit', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      fieldNotes: { '35': fieldNote(35, 'studied', 'studied', 7, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.glance-row')?.textContent).toContain('EUR 640');
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Amazon Rainforest is new to you and within your budget.');
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#expedition-card-amazon')?.textContent).toContain('Suggested');
+    expect(compiled.querySelector('#expedition-card-amazon')?.getAttribute('aria-pressed')).toBe('true');
+    revealExpeditionCard(compiled, fixture, 'scottish-highlands');
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).toContain('visited');
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).not.toContain('Suggested');
+  });
+
   it('marks visited and unaffordable cards without showing permit chips at other sites', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),

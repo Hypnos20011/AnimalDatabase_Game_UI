@@ -224,6 +224,39 @@ describe('next-step guidance', () => {
     expect(borneoNote?.text).toBe('Plan your next expedition. Chamois in Borneo could still be fully documented.');
   });
 
+  it('uses remaining destination location copy and prefers the most recently researched unfinished animal', () => {
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback')!;
+    const savanna = DESTINATIONS.find((destination) => destination.id === 'east-african-savanna')!;
+    const galapagosNote = nextStep(input({
+      save: saveWithNotes([note(33, galapagos.id, 'studied', 'studied')], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    const outbackNote = nextStep(input({
+      save: saveWithNotes([note(33, outback.id, 'studied', 'studied')], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    const savannaNote = nextStep(input({
+      save: saveWithNotes([note(33, savanna.id, 'studied', 'studied')], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    const recentAnimal = nextStep(input({
+      save: saveWithNotes([
+        note(33, highlands.id, 'studied', 'studied', 3),
+        note(34, highlands.id, 'sighted', 'sighted', 8),
+      ], { day: 8, budget: packingPresetPrice(highlands, 'light') }),
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+
+    expect(galapagosNote?.text).toBe('Plan your next expedition. Chamois in the Galápagos Islands could still be fully documented.');
+    expect(outbackNote?.text).toBe('Plan your next expedition. Chamois in the Australian Outback could still be fully documented.');
+    expect(savannaNote?.text).toBe('Plan your next expedition. Chamois in the East African Savanna could still be fully documented.');
+    expect(recentAnimal).toMatchObject({
+      id: 'H4',
+      text: 'Plan your next expedition. Blue whale in the Scottish Highlands could still be fully documented.',
+      target: { action: 'open-world-map', destinationId: highlands.id },
+    });
+  });
+
   it('derives map states and Light affordability from destination data', () => {
     const noSite = nextStep(input({ activeView: 'map', selectedDestination: null }));
     const affordable = nextStep(input({
