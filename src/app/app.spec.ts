@@ -2870,6 +2870,82 @@ describe('App', () => {
     expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
   });
 
+  it('names the Amazon trip on the World map lock banner while Highlands stays the selected card', async () => {
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon')!;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey: createOutboundJourney(amazon, [], 2, 0, 11),
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.classList.contains('is-selected')).toBe(true);
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Amazon Rainforest');
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).not.toContain('Scottish Highlands');
+    expect((compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).textContent).toContain('Back to journey');
+  });
+
+  it('keeps extras and Depart locked on the World map during an active trip', async () => {
+    const journey = createOutboundJourney(DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!, ['binoculars'], 2, 0, 11);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const extras = Array.from(compiled.querySelectorAll('.packing-extra-option')) as HTMLButtonElement[];
+    const depart = compiled.querySelector('#depart-button') as HTMLButtonElement;
+    expect(compiled.querySelector('.packing-preset-picker')?.classList.contains('is-locked')).toBe(true);
+    expect(extras.length).toBeGreaterThan(0);
+    expect(extras.every((button) => button.disabled)).toBe(true);
+    expect(depart.disabled).toBe(true);
+
+    extras[0].click();
+    depart.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400,
+      journey: { destinationId: 'scottish-highlands', stage: 'outbound', gearIds: ['binoculars'] },
+    });
+    expect(compiled.querySelector('.journey-page')).toBeNull();
+    expect(compiled.querySelector('.mid-trip-lock-banner')).not.toBeNull();
+  });
+
+  it('returns from the World map lock banner to an unresolved journey event without changing the save', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'flight-delay',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      day: 1,
+      reputation: 4,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Scottish Highlands');
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(compiled.querySelector('#journey-continue-button')).toBeNull();
+    expect(compiled.querySelector('.journey-event-card')).not.toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
   it('returns Field notes to base camp while a field trip is still in progress', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),

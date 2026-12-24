@@ -47,4 +47,61 @@ describe('packing preset picker lock', () => {
     expect(extraEvents).toBe(0);
     expect(departEvents).toBe(0);
   });
+
+  it('keeps ordinary planning unlocked and still emits preset, extra, and depart actions', () => {
+    const fixture = TestBed.createComponent(PackingPresetPickerComponent);
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    fixture.componentRef.setInput('destination', destination);
+    fixture.componentRef.setInput('selectedPreset', 'standard');
+    fixture.componentRef.setInput('selectedGearIds', []);
+    fixture.componentRef.setInput('ownedGearIds', []);
+    fixture.componentRef.setInput('budget', 2400);
+    fixture.componentRef.setInput('disabled', false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('section.packing-preset-picker')?.classList.contains('is-locked')).toBe(false);
+    expect((compiled.querySelector('#packing-preset-group') as HTMLFieldSetElement).disabled).toBe(false);
+
+    const selectedPresets: string[] = [];
+    const toggledExtras: string[] = [];
+    let departEvents = 0;
+    fixture.componentInstance.presetSelected.subscribe((preset) => { selectedPresets.push(preset); });
+    fixture.componentInstance.extraToggled.subscribe((id) => { toggledExtras.push(id); });
+    fixture.componentInstance.departRequested.subscribe(() => { departEvents += 1; });
+
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    (compiled.querySelector('.packing-extra-option') as HTMLButtonElement).click();
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(selectedPresets).toEqual(['light']);
+    expect(toggledExtras).toHaveLength(1);
+    expect(departEvents).toBe(1);
+  });
+
+  it('does not mark the packing picker locked when Depart is unavailable or the extra cap is reached', () => {
+    const fixture = TestBed.createComponent(PackingPresetPickerComponent);
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    fixture.componentRef.setInput('destination', destination);
+    fixture.componentRef.setInput('selectedPreset', null);
+    fixture.componentRef.setInput('selectedGearIds', []);
+    fixture.componentRef.setInput('ownedGearIds', []);
+    fixture.componentRef.setInput('budget', 2400);
+    fixture.componentRef.setInput('disabled', false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('section.packing-preset-picker')?.classList.contains('is-locked')).toBe(false);
+    expect((compiled.querySelector('#depart-button') as HTMLButtonElement).disabled).toBe(true);
+
+    fixture.componentRef.setInput('selectedPreset', 'standard');
+    fixture.componentRef.setInput('selectedGearIds', ['binoculars', 'field-guide', 'headlamp', 'rain-gear']);
+    fixture.detectChanges();
+
+    const extras = Array.from(compiled.querySelectorAll('.packing-extra-option')) as HTMLButtonElement[];
+    expect(compiled.querySelector('section.packing-preset-picker')?.classList.contains('is-locked')).toBe(false);
+    expect(extras.some((button) => button.disabled)).toBe(true);
+    expect(extras.some((button) => !button.disabled)).toBe(true);
+  });
 });
