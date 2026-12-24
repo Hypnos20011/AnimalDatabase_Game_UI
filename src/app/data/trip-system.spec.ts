@@ -206,6 +206,14 @@ describe('journey system', () => {
       .toThrow('Resolve the current event before continuing the journey.');
   });
 
+  it('starts return travel only from base camp', () => {
+    const destination = DESTINATIONS[0];
+    const outbound = createOutboundJourney(destination, [], 5, 2, 124, [calmEvent]);
+
+    expect(() => createReturnJourney(outbound, destination, [calmEvent]))
+      .toThrow('Return travel can only begin from base camp.');
+  });
+
   it('defines twelve data-driven events with two or three choices each', () => {
     expect(JOURNEY_EVENTS).toHaveLength(12);
     expect(JOURNEY_EVENTS.every((event) => event.choices.length === 2 || event.choices.length === 3)).toBe(true);

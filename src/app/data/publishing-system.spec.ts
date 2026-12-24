@@ -189,4 +189,16 @@ describe('publishing rules', () => {
     selected.note.methods.push('Photograph');
     expect(published.animals[0].methods).toEqual(['Wait and observe']);
   });
+
+  it('keeps an empty published method list instead of falling back to later notes', () => {
+    const reading = describePaper(
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 1, level: 'fully documented', methods: [] }] },
+      { '1': note(1, 'fully documented', 'studied') },
+      [selection('fully documented').animal!],
+      DESTINATIONS,
+    );
+
+    expect(reading.findings[0].methods).toEqual([]);
+    expect(reading.findings[0].levelLabel).toBe('Fully documented');
+  });
 });

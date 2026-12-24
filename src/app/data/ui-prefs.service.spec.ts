@@ -61,6 +61,14 @@ describe('ui preferences', () => {
     expect(loadUiPrefs(storage)).toEqual(defaultUiPrefs(null));
   });
 
+  it('does not treat a corrupt save as progress when choosing onboarding defaults', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, '{not valid json');
+
+    expect(loadUiPrefs(storage).onboardingDone).toBe(false);
+    expect(storage.getItem(SAVE_KEY)).toBe('{not valid json');
+  });
+
   it('keeps valid fields when the preference record is only partly valid', () => {
     const storage = new MemoryStorage();
     storage.setItem(SAVE_KEY, JSON.stringify(progressSave()));

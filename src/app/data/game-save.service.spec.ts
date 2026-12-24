@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createInitialSave,
+  peekGameSave,
   readGameSave,
   resetGameSave,
   SAVE_KEY,
@@ -477,6 +478,58 @@ describe('game save persistence', () => {
       { ...createInitialSave(), fieldNotes: { '33': { ...validNote, lastResearchedDay: 4 } } },
       { ...createInitialSave(), fieldNotes: { '33': { ...validNote, firstDayMet: 0 } } },
       { ...createInitialSave(), fieldNotes: { '0': { ...validNote, animalId: 0 } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
+
+  it('peeks a valid save without rewriting storage and ignores a corrupt save', () => {
+    const storage = new MemorySaveStorage();
+    const saved = { ...createInitialSave(), budget: 1875, day: 4 };
+    writeGameSave(storage, saved);
+
+    expect(peekGameSave(storage)).toEqual(saved);
+    expect(JSON.parse(storage.value ?? 'null')).toEqual(saved);
+
+    storage.value = '{not valid json';
+    expect(peekGameSave(storage)).toBeNull();
+    expect(storage.value).toBe('{not valid json');
+  });
+
+  it('resets a save whose paper level, grant, field-note publication, or budget is invalid', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: 'studied' as const,
+    };
+    const invalidSaves = [
+      {
+        ...createInitialSave(),
+        papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'draft' }] }],
+      },
+      {
+        ...createInitialSave(),
+        papers: [{ id: 'paper-1', day: 7, grant: 100.5, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }],
+      },
+      {
+        ...createInitialSave(),
+        papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2.5, animals: [{ animalId: 33, level: 'studied' as const }] }],
+      },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, publishedLevel: 'draft' } } },
+      { ...createInitialSave(), budget: -1 },
+      {
+        ...createInitialSave(),
+        journey: { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357), stage: 'lost' },
+      },
     ];
 
     invalidSaves.forEach((save) => {

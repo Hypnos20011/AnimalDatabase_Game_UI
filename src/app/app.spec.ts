@@ -888,6 +888,152 @@ describe('App', () => {
     expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Bonin petrel');
   });
 
+  it('publishes later findings as a new paper and leaves the earlier snapshot unchanged', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      reputation: 0,
+      grantsEarned: 120,
+      papers: [{
+        id: 'paper-1',
+        day: 4,
+        grant: 120,
+        reputation: 2,
+        acceptanceText: 'Accepted by the Journal of Field Zoology.',
+        animals: [{ animalId: 33, level: 'studied', destinationId: 'amazon', methods: ['Wait and observe'], points: 6, firstDayMet: 5 }],
+      }],
+      fieldNotes: {
+        '33': { ...fieldNote(33, 'fully documented', 'studied', 12, 'amazon'), methods: ['Photograph'], points: 12 },
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
+
+    const checkbox = compiled.querySelector('.paper-animal-option input') as HTMLInputElement;
+    expect(checkbox.disabled).toBe(false);
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    (compiled.querySelector('.paper-preview-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const publishedSave = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(publishedSave.papers).toHaveLength(2);
+    expect(publishedSave.papers[0].animals[0]).toMatchObject({
+      level: 'studied',
+      methods: ['Wait and observe'],
+      points: 6,
+    });
+    expect(publishedSave.papers[1]).toMatchObject({
+      id: 'paper-2',
+      grant: 216,
+      reputation: 2,
+      animals: [{
+        animalId: 33,
+        level: 'fully documented',
+        destinationId: 'amazon',
+        methods: ['Photograph'],
+        points: 12,
+        firstDayMet: 5,
+      }],
+    });
+    expect(publishedSave).toMatchObject({
+      budget: 2616,
+      reputation: 2,
+      grantsEarned: 336,
+      fieldNotes: { '33': { publishedLevel: 'fully documented' } },
+    });
+
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const paperLinks = Array.from(compiled.querySelectorAll('.published-paper-link')) as HTMLButtonElement[];
+    expect(paperLinks).toHaveLength(2);
+    paperLinks[1].click();
+    fixture.detectChanges();
+    const earlierFinding = compiled.querySelector('.paper-finding')?.textContent ?? '';
+    expect(earlierFinding).toContain('Studied');
+    expect(earlierFinding).toContain('Wait and observe');
+    expect(earlierFinding).not.toContain('Photograph');
+    expect(earlierFinding).not.toContain('Fully documented');
+  });
+
+  it('lists the newest published paper first in the archive', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [
+        { id: 'paper-1', day: 4, grant: 40, reputation: 1, animals: [{ animalId: 33, level: 'sighted' }] },
+        { id: 'paper-2', day: 9, grant: 120, reputation: 2, animals: [{ animalId: 34, level: 'studied' }] },
+      ],
+      fieldNotes: {
+        '33': fieldNote(33, 'sighted', 'sighted'),
+        '34': fieldNote(34, 'studied', 'studied'),
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const paperLinks = Array.from(compiled.querySelectorAll('.published-paper-link'));
+    expect(paperLinks[0].querySelector('strong')?.textContent).toBe('Field notes on Blue whale');
+    expect(paperLinks[0].querySelector('span')?.textContent).toBe('Day 9');
+    expect(paperLinks[1].querySelector('strong')?.textContent).toBe('Field notes on Bonin petrel');
+    expect(paperLinks[1].querySelector('span')?.textContent).toBe('Day 4');
+  });
+
+  it('shows that no method was recorded when a paper snapshot stored an empty method list', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{
+        id: 'paper-1',
+        day: 7,
+        grant: 100,
+        reputation: 2,
+        animals: [{ animalId: 33, level: 'studied', methods: [] }],
+      }],
+      fieldNotes: { '33': fieldNote(33, 'studied', 'studied') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.published-paper-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.paper-finding')?.textContent).toContain('No method recorded');
+    expect(compiled.querySelector('.paper-finding')?.textContent).not.toContain('Wait and observe');
+  });
+
+  it('closes an open paper and returns to the institute when a new game starts', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' }] }],
+      fieldNotes: { '33': fieldNote(33, 'studied', 'studied') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.published-paper-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#paper-reader-title')).not.toBeNull();
+
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (compiled.querySelector('#settings-reset') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#paper-reader-title')).toBeNull();
+    expect(compiled.querySelector('.hub-page')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({ papers: [], day: 1 });
+  });
+
   it('clears the previous paper result when starting a new game', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),
