@@ -203,6 +203,15 @@ describe('ui preferences', () => {
       tripLog: { ...tripLog, animalIds: [-1] },
     }));
     expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    const unknownDeparture = { ...tripLog, startDay: null, budgetAtDeparture: null };
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: unknownDeparture,
+    }));
+    expect(loadUiPrefs(storage).tripLog).toEqual(unknownDeparture);
   });
 
   it('leaves onboarding in place when only the trip log is cleared', () => {
@@ -246,6 +255,36 @@ describe('ui preference service', () => {
     prefs.markTripShown();
     prefs.recordObservedAnimals([37]);
     expect(prefs.prefs().tripLog).toEqual({ ...tripLog, animalIds: [35, 36], shown: true });
+  });
+
+  it('persists onboarding, hint, first-field-day, and trip-log changes', () => {
+    const prefs = TestBed.inject(UiPrefsService);
+    const tripLog: TripLog = {
+      destinationId: 'scottish-highlands',
+      startDay: 1,
+      budgetAtDeparture: 2400,
+      animalIds: [],
+      shown: false,
+    };
+
+    prefs.setOnboardingDone(true);
+    prefs.setHintsCompact(true);
+    prefs.markFirstFieldDayDone();
+    prefs.beginTrip(tripLog);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null')).toEqual({
+      onboardingDone: true,
+      hintsCompact: true,
+      firstFieldDayDone: true,
+      tripLog,
+    });
+
+    prefs.clearTripLog();
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null')).toEqual({
+      onboardingDone: true,
+      hintsCompact: true,
+      firstFieldDayDone: true,
+      tripLog: null,
+    });
   });
 });
 

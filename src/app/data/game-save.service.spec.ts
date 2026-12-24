@@ -789,4 +789,69 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose journey legs, notes, papers, or field-day lists are invalid', () => {
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const invalidSaves = [
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], to: 12 }] } },
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], days: -1 }] } },
+      { ...createInitialSave(), fieldNotes: null },
+      { ...createInitialSave(), papers: { id: 'paper-1' } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, rows: {} } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, lastOutcome: 'tired' } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, summary: 'done' } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
+
+  it('resets invalid legacy saves instead of migrating corrupt progress', () => {
+    const invalidLegacySaves = [
+      {
+        schemaVersion: 2,
+        instituteName: 'Vienna Field Institute',
+        budget: 1730,
+        reputation: 31,
+        day: 9,
+        documentedAnimalIds: [17],
+        ownedGearIds: ['headlamp'],
+        journey: { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357), food: -1 },
+      },
+      {
+        schemaVersion: 3,
+        instituteName: 'Vienna Field Institute',
+        budget: 1730,
+        reputation: 31,
+        day: 12,
+        documentedAnimalIds: [17],
+        ownedGearIds: ['headlamp'],
+        journey: null,
+        fieldNotes: {
+          '33': {
+            animalId: 33,
+            points: 8,
+            level: 'fully documented',
+            firstDayMet: 8,
+            destinationId: 'amazon',
+            methods: ['Wait and observe'],
+            status: 'published',
+          },
+        },
+      },
+      { ...createInitialSave(), schemaVersion: 4, reputation: 101 },
+    ];
+
+    invalidLegacySaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

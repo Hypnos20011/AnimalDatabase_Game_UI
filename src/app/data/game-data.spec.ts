@@ -315,4 +315,17 @@ describe('game data', () => {
     if (!unranged) return;
     expect(DESTINATIONS.every((destination) => animalsForDestination([unranged], destination).length === 0)).toBe(true);
   });
+
+  it('matches Galápagos desert animals only when they are endemic', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 71, commonName: 'Galápagos desert endemic', rangeAreas: ['South America'], habitatTypes: ['desert'], isEndemic: true, endemicTo: 'Galápagos' }),
+      normalizeGameAnimal({ id: 72, commonName: 'South American desert animal', rangeAreas: ['South America'], habitatTypes: ['desert'] }),
+      normalizeGameAnimal({ id: 73, commonName: 'Galápagos forest endemic', rangeAreas: ['South America'], habitatTypes: ['forest'], isEndemic: true, endemicTo: 'Galapagos' }),
+    ].filter((animal) => animal !== null);
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+
+    expect(galapagos).toBeDefined();
+    if (!galapagos) return;
+    expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([71, 73]);
+  });
 });
