@@ -111,4 +111,25 @@ describe('notebook facts', () => {
     });
     expect(splitProfile(null)).toEqual({ main: null, funFact: null });
   });
+
+  it('formats whole years, kilograms, and prefers a range region over range areas', () => {
+    const animal = normalizeGameAnimal({
+      id: 13,
+      commonName: 'Coastal seal',
+      rangeRegion: 'North Atlantic',
+      rangeAreas: ['Atlantic Ocean'],
+      weightGramsMin: 1000,
+      weightGramsMax: 1500,
+      lifespanMonthsMin: 1,
+      lifespanMonthsMax: 12,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Range', value: 'North Atlantic' },
+      { label: 'Weight', value: '1 kg to 1.5 kg' },
+      { label: 'Lifespan', value: '1 month to 1 year' },
+    ]);
+  });
 });

@@ -146,4 +146,17 @@ describe('notebook persistence', () => {
       localStorage.setItem = originalSetItem;
     }
   });
+
+  it('starts with an empty notebook when stored data cannot be read', () => {
+    const originalGetItem = localStorage.getItem.bind(localStorage);
+    localStorage.getItem = () => {
+      throw new Error('blocked');
+    };
+
+    try {
+      expect(readNotebook()).toEqual({ schemaVersion: 1, observations: [] });
+    } finally {
+      localStorage.getItem = originalGetItem;
+    }
+  });
 });
