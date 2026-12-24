@@ -84,6 +84,24 @@ describe('animal API loading', () => {
     expect(cachedApi.animals()[0]?.activityPatternKnown).toBeNull();
   });
 
+  it('reloads the animal list when a current session cache is missing the activity known flag', async () => {
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([{
+      id: 33,
+      commonName: 'Poison dart frog',
+      activityPattern: 'Cathemeral',
+    }]));
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loading = api.loadAnimalsOnce();
+    expect(sessionStorage.getItem(SESSION_CACHE_KEY)).toBeNull();
+    http.expectOne('/api/animals').flush([{ id: 33, commonName: 'Poison dart frog' }]);
+    await loading;
+
+    expect(api.animals()[0]?.activityPatternKnown).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(SESSION_CACHE_KEY) ?? 'null')[0]?.activityPatternKnown).toBeNull();
+  });
+
   it('reloads the animal list when a master session cache stored a defaulted activity without a known flag', async () => {
     sessionStorage.setItem(LEGACY_SESSION_CACHE_KEY, JSON.stringify([{
       id: 33,
