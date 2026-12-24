@@ -52,6 +52,12 @@ describe('notebook persistence', () => {
     expect(readNotebook().observations).toEqual([
       { animalId: 7, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
     ]);
+
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify({ schemaVersion: 1, observations: {} }));
+    expect(readNotebook()).toEqual({ schemaVersion: 1, observations: [] });
+
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify([]));
+    expect(readNotebook()).toEqual({ schemaVersion: 1, observations: [] });
   });
 
   it('never writes rexp.save.v1 or rexp.ui.v1', () => {
