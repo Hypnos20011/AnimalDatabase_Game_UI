@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { AnimalApiService } from './data/animal-api.service';
 import { ArchiveUiService } from './data/archive-ui.service';
-import { createInitialSave, SAVE_KEY } from './data/game-save.service';
+import { createInitialSave, GameSaveService, SAVE_KEY } from './data/game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
 import { FieldNote, TrailNode } from './data/game.models';
 import { recommendedFirstDestination } from './data/guidance';
@@ -4118,5 +4118,226 @@ describe('App', () => {
 
     expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').reputation).toBe(100);
     expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+  });
+
+  it('opens Field scenes during an active field day without changing the pending encounter', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Harmless', handlingOk: false });
+    const fieldDay = activeHighlandsFieldDay();
+    const saved = {
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal } },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Rainforest');
+    expect(compiled.querySelector('.journal-date')?.textContent).toContain('Day 4 · Vienna');
+    expect(compiled.querySelector('.next-step-bar')).toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+
+    (compiled.querySelector('.journal-tab-field') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+    expect(compiled.querySelector('.encounter-card, .field-choice-card')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.expedition.pendingEncounter.id).toBe(35);
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it('opens Field scenes during a day summary and returns to the summary without changing the save', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    const saved = {
+      ...createInitialSave(),
+      day: 5,
+      journey: {
+        ...fieldDay,
+        expedition: {
+          ...fieldDay.expedition!,
+          status: 'summary' as const,
+          summary: {
+            dayStarted: 4,
+            animalsMet: [],
+            choicesMade: [],
+            researchPointsGained: 0,
+            resourcesUsed: { food: 1, energy: 0, batteries: 0 },
+            lastOutcome: null,
+            returnMessage: 'You return to camp with the day’s observations ready to record.',
+          },
+        },
+      },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Rainforest');
+    expect(compiled.querySelector('.journal-date')?.textContent).toContain('Day 5 · Vienna');
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it('opens Field scenes during the return journey and keeps Field notes on the trip home', async () => {
+    const journey = returningHome();
+    const saved = { ...createInitialSave(), day: 4, budget: 2000, journey };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Rainforest');
+    expect(compiled.querySelector('.journal-date')?.textContent).toContain('Day 4 · Vienna');
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it('keeps the World map lock when it is opened from Field scenes during a trip', async () => {
+    const journey = {
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+      pendingEventId: null,
+    };
+    const saved = { ...createInitialSave(), day: 6, budget: 1760, journey };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#field-scenes-title')).not.toBeNull();
+
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Amazon Rainforest');
+    expect((compiled.querySelector('#packing-preset-group') as HTMLFieldSetElement).disabled).toBe(true);
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it('charges a Long preset and packs food for four Highlands field days', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-long') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400 - packingPresetPrice(highlands, 'long'),
+      journey: { destinationId: 'scottish-highlands', food: 6, batteries: 2, gearIds: [] },
+    });
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
+  it('disables a slow approach without a headlamp when three field hours remain', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, [], 3, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 4, 731, destination.habitatTypes);
+    const animal = normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Harmless', handlingOk: false });
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, hoursRemaining: 3, pendingEncounter: animal } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const approach = encounterCard(compiled, 'Approach slowly');
+    const confirmButton = compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement;
+
+    expect(approach.disabled).toBe(true);
+    expect(approach.querySelector('.choice-copy small')?.textContent).toBe('Not enough daylight remains');
+
+    approach.click();
+    fixture.detectChanges();
+    expect(approach.getAttribute('aria-pressed')).not.toBe('true');
+    expect(confirmButton.disabled).toBe(true);
+    expect(compiled.querySelector('.field-outcome-card')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.expedition.pendingEncounter.id).toBe(35);
+  });
+
+  it('starts a fresh institute game when the stored save is corrupt', async () => {
+    localStorage.setItem(SAVE_KEY, '{not valid json');
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toEqual(createInitialSave());
+    expect(compiled.querySelector('.hub-page')).not.toBeNull();
+    expect(compiled.querySelector('.journey-page')).toBeNull();
+    expect(compiled.textContent).toContain('EUR 2400');
+  });
+
+  it('clears a selected encounter choice when a new game starts', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], dangerLevel: 'Harmless', handlingOk: false });
+    const fieldDay = activeHighlandsFieldDay();
+    const pendingSave = {
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal } },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(pendingSave));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const wait = encounterCard(compiled, 'Wait and observe');
+    wait.click();
+    fixture.detectChanges();
+    expect(wait.getAttribute('aria-pressed')).toBe('true');
+    expect((compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).disabled).toBe(false);
+
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (compiled.querySelector('#settings-reset') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+
+    TestBed.inject(GameSaveService).update(() => pendingSave);
+    fixture.detectChanges();
+    openFieldNotes(compiled, fixture);
+
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+    expect(encounterCard(compiled, 'Wait and observe').getAttribute('aria-pressed')).not.toBe('true');
+    expect((compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).disabled).toBe(true);
   });
 });

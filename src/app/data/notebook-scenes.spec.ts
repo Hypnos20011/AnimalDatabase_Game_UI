@@ -36,4 +36,27 @@ describe('notebook scenes', () => {
     expect(walk.every((entry) => entry.animal.habitatTypes.includes('tropical rainforest'))).toBe(true);
     expect(new Set(walk.map((entry) => entry.spot.id)).size).toBe(6);
   });
+
+  it('draws every animal when the matching pool has exactly five records', () => {
+    const records = Array.from({ length: 5 }, (_, index) => animal(index + 1, ['tropical rainforest'], 'bird'));
+    const walk = drawWalk(records, rainforest, new Set());
+    expect(walk).toHaveLength(5);
+    expect(walk.map((entry) => entry.animal.id).sort((left, right) => left - right)).toEqual([1, 2, 3, 4, 5]);
+    expect(new Set(walk.map((entry) => entry.spot.id)).size).toBe(5);
+  });
+
+  it('uses desert fallback habitats only when fewer than six primary matches exist', () => {
+    const desertPrimary = Array.from({ length: 6 }, (_, index) => animal(index + 1, ['desert'], 'reptile'));
+    const grassland = animal(20, ['grassland'], 'mammal');
+    const shortPrimary = desertPrimary.slice(0, 5);
+
+    expect(animalsForScene([...desertPrimary, grassland], desert)).toEqual({
+      animals: desertPrimary,
+      usedFallback: false,
+    });
+    expect(animalsForScene([...shortPrimary, grassland], desert)).toEqual({
+      animals: [...shortPrimary, grassland],
+      usedFallback: true,
+    });
+  });
 });

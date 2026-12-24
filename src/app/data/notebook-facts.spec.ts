@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeGameAnimal } from './game-data';
-import { iucnTitle, notebookFacts, splitProfile } from './notebook-facts';
+import { iucnTitle, kindLabel, notebookFacts, splitProfile } from './notebook-facts';
 
 describe('notebook facts', () => {
   it('formats real measurements, skips missing fields and splits a fun fact', () => {
@@ -48,5 +48,24 @@ describe('notebook facts', () => {
     expect(animal?.activityPattern).toBe('Cathemeral');
     expect(animal?.activityPatternKnown).toBeNull();
     expect(notebookFacts(animal!).some((fact) => fact.label === 'Activity')).toBe(false);
+  });
+
+  it('omits an endemic fact without a place and formats kind and IUCN labels', () => {
+    const animal = normalizeGameAnimal({
+      id: 12,
+      commonName: 'Island bird',
+      taxonomicClass: 'aves',
+      isEndemic: true,
+      endemicTo: null,
+      iucnStatus: 'near threatened',
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal).some((fact) => fact.label === 'Endemic')).toBe(false);
+    expect(kindLabel(animal.kind)).toBe('Aves');
+    expect(kindLabel(null)).toBeNull();
+    expect(iucnTitle(animal.iucnStatus)).toBe('Near Threatened');
+    expect(iucnTitle(null)).toBeNull();
   });
 });

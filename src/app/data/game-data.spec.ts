@@ -47,6 +47,14 @@ describe('game data', () => {
     const cached = normalizeGameAnimal({ id: 42 });
     expect(normalizeGameAnimal(cached)?.activityPattern).toBe('Cathemeral');
     expect(normalizeGameAnimal(cached)?.activityPatternKnown).toBeNull();
+    expect(normalizeGameAnimal({
+      id: 43,
+      activityPattern: 'Nocturnal',
+      activityPatternKnown: 'Always',
+    })).toMatchObject({
+      activityPattern: 'Nocturnal',
+      activityPatternKnown: null,
+    });
   });
 
   it('preserves API conservation status, maximum length and lazy thumbnail metadata', () => {
