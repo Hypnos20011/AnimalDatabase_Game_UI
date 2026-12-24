@@ -181,4 +181,19 @@ describe('notebook facts', () => {
       funFact: null,
     });
   });
+
+  it('formats a one-centimetre length and a one-and-a-half-metre length', () => {
+    const animal = normalizeGameAnimal({
+      id: 16,
+      commonName: 'Tiny then long',
+      lengthMmMin: 10,
+      lengthMmMax: 1500,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Length', value: '1 cm to 1.5 m' },
+    ]);
+  });
 });
