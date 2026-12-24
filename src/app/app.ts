@@ -414,6 +414,27 @@ export class App {
     }
   }
 
+  protected activeTripActionLabel(): string {
+    const stage = this.currentTrip()?.stage;
+    if (stage === 'outbound' || stage === 'returning') return 'Back to journey';
+    if (stage === 'basecamp' && this.currentFieldDay()?.status === 'active') return 'Back to field day';
+    if (stage === 'basecamp' && this.currentFieldDay()?.status === 'summary') return 'Back to day summary';
+    return 'Return to base camp';
+  }
+
+  protected returnToActiveTrip(): void {
+    const journey = this.currentTrip();
+    if (!journey) return;
+    if (journey.stage === 'outbound' || journey.stage === 'returning') {
+      this.activeView.set('journey');
+      this.scrollJournalToTop();
+      return;
+    }
+    if (journey.stage === 'basecamp') {
+      this.showCurrentField();
+    }
+  }
+
   protected showFieldNotes(): void {
     const stage = this.currentTrip()?.stage;
     if (stage === 'basecamp') {
