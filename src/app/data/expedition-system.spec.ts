@@ -847,6 +847,11 @@ describe('field-day resources', () => {
     expect(leave.effects.reputation).toBeUndefined();
   });
 
+  it('refuses to finish a journey that has no field day', () => {
+    const outbound = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21);
+    expect(() => finishFieldDay(outbound, 8)).toThrow('There is no field day to finish.');
+  });
+
   it('starts another field day after the previous day is summarized', () => {
     const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
     const firstDay = createFieldDay(baseCamp, 8, 999);

@@ -1273,13 +1273,22 @@ describe('game save persistence', () => {
     const { label: _label, ...startWithoutLabel } = expedition.trail.startNode;
     const { phase: _phase, ...startWithoutPhase } = expedition.trail.startNode;
     const { connectsTo: _connectsTo, ...campWithoutLinks } = expedition.trail.backToCamp;
+    const { id: _campId, ...campWithoutId } = expedition.trail.backToCamp;
+    const { type: _campType, ...campWithoutType } = expedition.trail.backToCamp;
+    const { label: _campLabel, ...campWithoutLabel } = expedition.trail.backToCamp;
+    const { row: _campRow, ...campWithoutRow } = expedition.trail.backToCamp;
     const invalidSaves = [
       { ...createInitialSave(), journey: journeyWithoutLegs },
+      { ...createInitialSave(), journey: { ...journey, legs: journey.legs.map(({ days: _days, ...leg }) => leg) } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutEnergy } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutBatteries } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutLabel } } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutPhase } } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutLinks } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutId } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutType } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutLabel } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutRow } } } },
       { ...createInitialSave(), papers: null },
       { ...createInitialSave(), fieldNotes: 'notes' },
       { ...createInitialSave(), journey: 'trip' },
@@ -1309,6 +1318,42 @@ describe('game save persistence', () => {
                 if (index !== 0) return row;
                 const { connectsTo: _rowConnectsTo, ...nodeWithoutLinks } = row[0];
                 return [nodeWithoutLinks, ...row.slice(1)];
+              }),
+            },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => {
+                if (index !== 0) return row;
+                const { label: _rowLabel, ...nodeWithoutLabel } = row[0];
+                return [nodeWithoutLabel, ...row.slice(1)];
+              }),
+            },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => {
+                if (index !== 0) return row;
+                const { phase: _rowPhase, ...nodeWithoutPhase } = row[0];
+                return [nodeWithoutPhase, ...row.slice(1)];
               }),
             },
           },

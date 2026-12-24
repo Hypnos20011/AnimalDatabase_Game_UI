@@ -2367,6 +2367,7 @@ describe('App', () => {
       .find((button) => button.textContent?.includes('Wait patiently for the next flight')) as HTMLButtonElement;
 
     expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(compiled.querySelector('#journey-continue-button')).toBeNull();
     expect(waitChoice).toBeTruthy();
     waitChoice.click();
     fixture.detectChanges();
@@ -2860,5 +2861,41 @@ describe('App', () => {
     fixture.detectChanges();
     expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
     expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Field animal 6');
+
+    search.value = '  FIELD ANIMAL 6  ';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
+    expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Field animal 6');
+  });
+
+  it('records the departure day and funds on the trip log and replaces a previous summary', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, budget: 2100 }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'amazon', startDay: 1, budgetAtDeparture: 2400, animalIds: [33], shown: true },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      day: 4,
+      journey: { destinationId: 'scottish-highlands' },
+    });
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog).toEqual({
+      destinationId: 'scottish-highlands',
+      startDay: 4,
+      budgetAtDeparture: 2100,
+      animalIds: [],
+      shown: false,
+    });
   });
 });
