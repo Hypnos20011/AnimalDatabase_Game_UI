@@ -652,6 +652,22 @@ describe('App', () => {
     expect(compiled.querySelector('.journey-page')).not.toBeNull();
   });
 
+  it('does not let the return fare drive funds below zero', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 10,
+      journey: basecampJourney(0),
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('#return-to-vienna-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').budget).toBe(0);
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
 
   it('uses relative map assets and a same-tab link back to the main site', async () => {
     const fixture = await initializeApp();

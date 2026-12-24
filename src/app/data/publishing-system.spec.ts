@@ -33,6 +33,12 @@ describe('publishing rules', () => {
       expect(calculatePaperRewards([selection('sighted', status)], 0).grant).toBe(Math.round(40 * multiplier));
     });
     expect(calculatePaperRewards([selection('sighted', null)], 0).grant).toBe(40);
+    expect(calculatePaperRewards([selection('sighted', 'Endangered')], 0).grant)
+      .toBe(calculatePaperRewards([selection('sighted', 'endangered')], 0).grant);
+  });
+
+  it('does not let a negative reputation increase the publication grant', () => {
+    expect(calculatePaperRewards([selection('sighted')], -20)).toMatchObject({ grant: 40, reputationMultiplier: 1 });
   });
 
   it('applies the grant reputation bonus before publication, capped at fifty percent', () => {

@@ -153,6 +153,9 @@ describe('destination animal selection', () => {
     expect(getAnimalSelectionWeight(rare!, false)).toBe(10);
     expect(getAnimalSelectionWeight(lowercaseRare!, false)).toBe(10);
     expect(getAnimalSelectionWeight(animal(4, { iucnStatus: 'CR' })!, false)).toBe(10);
+    expect(getAnimalSelectionWeight(animal(7, { iucnStatus: 'EN' })!, false)).toBe(25);
+    expect(getAnimalSelectionWeight(animal(8, { iucnStatus: 'VU' })!, false)).toBe(50);
+    expect(getAnimalSelectionWeight(animal(9, { iucnStatus: 'LC' })!, false)).toBe(100);
 
     const counts = new Map<number, number>();
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -175,6 +178,11 @@ describe('destination animal selection', () => {
     expect(selectEncounterAnimal([oceanOnly, landAnimal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
     const snorkelEncounter = selectEncounterAnimal([waterOnly, oceanOnly], 'morning', ['snorkel'], [], false, 1).animal;
     expect([3, 5]).toContain(snorkelEncounter?.id);
+
+    const mixedA = animal(10, { habitatTypes: ['ocean', 'forest'], activityPattern: 'Diurnal' })!;
+    const mixedB = animal(11, { habitatTypes: ['freshwater', 'forest'], activityPattern: 'Diurnal' })!;
+    const mixedEncounter = selectEncounterAnimal([mixedA, mixedB, waterOnly], 'morning', [], [], false, 1).animal;
+    expect([10, 11]).toContain(mixedEncounter?.id);
 
     const secondDiurnal = animal(4, { activityPattern: 'Diurnal' })!;
     const first = selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [], false, 1).animal;
@@ -536,6 +544,17 @@ describe('field-day resources', () => {
     expect(nextNote.lastResearchedDay).toBe(9);
   });
 
+  it('keeps the published research level when later fieldwork adds more notes', () => {
+    const subject = animal(43)!;
+    const published = {
+      ...addFieldNote(undefined, { animal: subject, points: 3, method: 'Wait and observe' }, 8, 'amazon'),
+      publishedLevel: 'sighted' as const,
+    };
+    const nextNote = addFieldNote(published, { animal: subject, points: 3, method: 'Distant photo' }, 9, 'amazon');
+
+    expect(nextNote).toMatchObject({ points: 6, level: 'studied', publishedLevel: 'sighted' });
+  });
+
   it('keeps trail movement locked during weather and rejects a missing or unavailable weather choice', () => {
     const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
     const fieldDay = createFieldDay(baseCamp, 8, 999);
@@ -753,5 +772,106 @@ describe('field-day resources', () => {
     expect(result.transition.day).toBe(9);
     expect(result.transition.journey.expedition?.status).toBe('summary');
     expect(result.transition.journey.expedition?.pendingEncounter).toBeNull();
+  });
+
+  it('turns a thin encounter pool into a field sign and awards the named animal', () => {
+    const subject = animal(35, { commonName: 'Chamois', activityPattern: 'Diurnal' })!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    const encounterDay = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        trail: {
+          ...fieldDay.expedition!.trail,
+          rows: fieldDay.expedition!.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'encounter' as const } : node)),
+        },
+      },
+    };
+
+    const entered = enterTrailNode(encounterDay, firstNode.id, [subject], 8);
+    expect(entered.award).toMatchObject({ animal: subject, points: 1, method: 'field sign' });
+    expect(entered.journey.expedition?.trail.rows[0][0].type).toBe('field-sign');
+    expect(entered.journey.expedition?.animalsMet).toEqual([35]);
+    expect(entered.journey.expedition?.pendingEncounter).toBeNull();
+  });
+
+  it('clears the quiet-spot bonus after the next encounter starts', () => {
+    const first = animal(1, { activityPattern: 'Diurnal' })!;
+    const second = animal(2, { activityPattern: 'Diurnal' })!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    const quietDay = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        trail: {
+          ...fieldDay.expedition!.trail,
+          rows: fieldDay.expedition!.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'quiet-spot' as const } : node)),
+        },
+      },
+    };
+
+    const quiet = enterTrailNode(quietDay, firstNode.id, [first, second], 8);
+    const nextNode = quiet.journey.expedition!.trail.rows[0][0].connectsTo[0]!;
+    const encounterReady = {
+      ...quiet.journey,
+      expedition: {
+        ...quiet.journey.expedition!,
+        trail: {
+          ...quiet.journey.expedition!.trail,
+          rows: quiet.journey.expedition!.trail.rows.map((row) => row.map((node) => node.id === nextNode ? { ...node, type: 'encounter' as const } : node)),
+        },
+      },
+    };
+    const encounter = enterTrailNode(encounterReady, nextNode, [first, second], 8);
+
+    expect(quiet.journey.expedition?.quietSpotBonus).toBe(true);
+    expect(encounter.journey.expedition?.pendingEncounter?.id).toBeGreaterThan(0);
+    expect(encounter.journey.expedition?.quietSpotBonus).toBe(false);
+  });
+
+  it('caps restored rest energy at the field maximum', () => {
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+      energy: 90,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    const restDay = {
+      ...fieldDay,
+      energy: 90,
+      expedition: {
+        ...fieldDay.expedition!,
+        energy: 90,
+        trail: {
+          ...fieldDay.expedition!.trail,
+          rows: fieldDay.expedition!.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'rest' as const } : node)),
+        },
+      },
+    };
+
+    const rested = enterTrailNode(restDay, firstNode.id, [], 8);
+    expect(rested.journey.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+    expect(rested.journey.expedition?.lastOutcome?.effects.energy).toBe(14);
+  });
+
+  it('ends the field day when a weather choice uses the last energy', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const exhausted = {
+      ...fieldDay,
+      energy: 5,
+      expedition: { ...fieldDay.expedition!, energy: 5, pendingWeather: 'rain' },
+    };
+
+    const result = resolveWeatherChoice(exhausted, 'press-on', 8);
+    expect(result.day).toBe(9);
+    expect(result.journey.expedition?.status).toBe('summary');
+    expect(result.journey.expedition?.pendingWeather).toBeNull();
   });
 });
