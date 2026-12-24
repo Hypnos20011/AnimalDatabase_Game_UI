@@ -335,6 +335,22 @@ describe('encounter choice rules', () => {
     expect(photo.effects.batteries).toBe(-1);
     const patient = resolveEncounterChoice(animal(6, { skittishness: 'High' })!, 'wait', context, 1);
     expect(patient.points).toBe(5);
+    let longWaitState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && longWaitState === null; randomState += 1) {
+      const fullWait = resolveEncounterChoice(animal(6)!, 'wait', { ...context, gearIds: ['headlamp'] }, randomState);
+      if (fullWait.effects.hours === -EXPEDITION_CONFIG.encounter.waitHours[1]) {
+        longWaitState = randomState;
+      }
+    }
+    expect(longWaitState).not.toBeNull();
+    const clampedWait = resolveEncounterChoice(animal(6)!, 'wait', {
+      ...context,
+      dayPart: 'night',
+      hoursRemaining: 2,
+      gearIds: ['headlamp'],
+    }, longWaitState!);
+    expect(clampedWait.effects.hours).toBe(-2);
+    expect(clampedWait.hoursRemaining).toBe(0);
     const leave = resolveEncounterChoice(animal(3)!, 'leave', context, 1);
     expect(leave).toMatchObject({ success: false, points: 0, effects: { reputation: 1 } });
     expect(Object.keys(leave.effects)).toEqual(['reputation']);
@@ -1088,6 +1104,45 @@ describe('field-day resources', () => {
     expect(quiet.journey.expedition?.quietSpotBonus).toBe(true);
     expect(encounter.journey.expedition?.pendingEncounter?.id).toBeGreaterThan(0);
     expect(encounter.journey.expedition?.quietSpotBonus).toBe(false);
+  });
+
+  it('uses the quiet-spot bonus when choosing the next encounter animal', () => {
+    const shyRare = animal(51, { activityPattern: 'Diurnal', skittishness: 'High', iucnStatus: 'Endangered' })!;
+    const calmCommon = animal(52, { activityPattern: 'Diurnal', skittishness: 'Low', iucnStatus: 'Least Concern' })!;
+    const pool = [shyRare, calmCommon];
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    let changedSeed: number | null = null;
+    for (let randomState = 1; randomState <= 80 && changedSeed === null; randomState += 1) {
+      const withoutBonus = selectEncounterAnimal(pool, 'morning', ['headlamp'], [], false, randomState).animal?.id;
+      const withBonus = selectEncounterAnimal(pool, 'morning', ['headlamp'], [], true, randomState).animal?.id;
+      if (withoutBonus && withBonus && withoutBonus !== withBonus) {
+        changedSeed = randomState;
+      }
+    }
+    expect(changedSeed).not.toBeNull();
+
+    const encounterDay = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        randomState: changedSeed!,
+        quietSpotBonus: true,
+        trail: {
+          ...fieldDay.expedition!.trail,
+          rows: fieldDay.expedition!.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'encounter' as const } : node)),
+        },
+      },
+    };
+    const entered = enterTrailNode(encounterDay, firstNode.id, pool, 8);
+    const expected = selectEncounterAnimal(pool, 'morning', ['headlamp'], [], true, changedSeed!).animal;
+
+    expect(entered.journey.expedition?.pendingEncounter?.id).toBe(expected?.id);
+    expect(entered.journey.expedition?.pendingEncounter?.id).not.toBe(
+      selectEncounterAnimal(pool, 'morning', ['headlamp'], [], false, changedSeed!).animal?.id,
+    );
+    expect(entered.journey.expedition?.quietSpotBonus).toBe(false);
   });
 
   it('caps restored rest energy at the field maximum', () => {

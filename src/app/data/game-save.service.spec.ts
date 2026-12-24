@@ -1280,6 +1280,27 @@ describe('game save persistence', () => {
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutLabel } } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutPhase } } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutLinks } } } },
+      { ...createInitialSave(), papers: null },
+      { ...createInitialSave(), fieldNotes: 'notes' },
+      { ...createInitialSave(), journey: 'trip' },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => {
+                if (index !== 0) return row;
+                const { connectsTo: _rowConnectsTo, ...nodeWithoutLinks } = row[0];
+                return [nodeWithoutLinks, ...row.slice(1)];
+              }),
+            },
+          },
+        },
+      },
     ];
 
     invalidSaves.forEach((save) => {
