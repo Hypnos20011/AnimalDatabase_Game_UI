@@ -1598,6 +1598,17 @@ describe('game save persistence', () => {
       },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, seenAnimalIds: [Number.MAX_SAFE_INTEGER + 1] } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, animalsMet: [Number.MAX_SAFE_INTEGER + 1] } } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { rows: expedition.trail.rows, backToCamp: expedition.trail.backToCamp },
+          },
+        },
+      },
     ];
 
     invalidSaves.forEach((save) => {

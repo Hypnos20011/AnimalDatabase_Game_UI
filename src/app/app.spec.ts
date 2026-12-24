@@ -6270,4 +6270,270 @@ describe('App', () => {
     expect(compiled.querySelector('.catalogue-no-results')?.textContent)
       .toContain('No researched animals match those controls.');
   });
+
+  it('buys market rations and spends the journey-event fare', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'market',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      day: 1,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const buyChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Buy two food rations')) as HTMLButtonElement;
+
+    expect(buyChoice).toBeTruthy();
+    buyChoice.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2382,
+      day: 1,
+      journey: { pendingEventId: null, lastEventId: 'market', food: 5, energy: journey.energy, batteries: 2 },
+    });
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+    expect(compiled.querySelector('#journey-continue-button')).not.toBeNull();
+  });
+
+  it('adds a camera battery after exchanging observations with a fellow researcher', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'researcher',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      reputation: 4,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const exchangeChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Exchange observations')) as HTMLButtonElement;
+
+    expect(exchangeChoice).toBeTruthy();
+    exchangeChoice.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      reputation: 6,
+      journey: { pendingEventId: null, lastEventId: 'researcher', food: 3, batteries: 3 },
+    });
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+  });
+
+  it('spends a food ration when sharing a meal with a fellow researcher', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'researcher',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      reputation: 4,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const mealChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Share a meal and compare notes')) as HTMLButtonElement;
+
+    expect(mealChoice).toBeTruthy();
+    mealChoice.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      reputation: 7,
+      journey: { pendingEventId: null, lastEventId: 'researcher', food: 2, batteries: 2 },
+    });
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+  });
+
+  it('spends funds when a lost bag is forwarded during the journey', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const journey = {
+      ...createOutboundJourney(highlands, [], 3, 2, 772),
+      pendingEventId: 'lost-luggage',
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      budget: 2400,
+      journey,
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const forwardChoice = Array.from(compiled.querySelectorAll('.event-choices button'))
+      .find((button) => button.textContent?.includes('Ask the desk to forward it')) as HTMLButtonElement;
+
+    expect(forwardChoice).toBeTruthy();
+    forwardChoice.click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2380,
+      journey: { pendingEventId: null, lastEventId: 'lost-luggage', food: 3, batteries: 2 },
+    });
+    expect(compiled.querySelector('.event-result-card')?.textContent).toContain('Decision made');
+  });
+
+  it('charges a Long Amazon departure and packs food for four field days', async () => {
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon')!;
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    revealExpeditionCard(compiled, fixture, 'amazon');
+    (compiled.querySelector('#expedition-card-amazon') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-long') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#depart-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      budget: 2400 - packingPresetPrice(amazon, 'long'),
+      journey: { destinationId: 'amazon', food: 7, batteries: 2, gearIds: [] },
+    });
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
+  it('halves slip mishap energy loss when a first-aid kit is packed', async () => {
+    const journey = forcedTrailJourney('mishap', 'Rough ground', {
+      gearIds: ['headlamp', 'first-aid-kit'],
+      randomState: mishapRandomState('slip'),
+    });
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    clickElement(compiled.querySelector('[data-node-id="node-1"]') as Element);
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.journey.gearIds).toContain('first-aid-kit');
+    expect(saved.journey.expedition.energy).toBe(87);
+    expect(saved.journey.expedition.hoursRemaining).toBe(11);
+    expect(compiled.querySelector('.field-outcome-card')?.textContent)
+      .toContain('You slip on the uneven path and take a moment to recover.');
+  });
+
+  it('spends the last camera battery after a successful distant photo', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], skittishness: 'Low', dangerLevel: 'Harmless' });
+    const fieldDay = activeHighlandsFieldDay();
+    let successState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && successState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        batteries: 1,
+        expedition: { ...fieldDay.expedition!, batteries: 1, pendingEncounter: animal, randomState },
+      };
+      if (animal && resolveFieldEncounter(journey, animal, 'photo', 4).outcome.success) {
+        successState = randomState;
+      }
+    }
+    expect(animal).not.toBeNull();
+    expect(successState).not.toBeNull();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: {
+        ...fieldDay,
+        batteries: 1,
+        expedition: { ...fieldDay.expedition!, batteries: 1, pendingEncounter: animal, randomState: successState },
+      },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Distant photo')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes['35']).toMatchObject({ methods: ['Distant photo'] });
+    expect(saved.journey.batteries).toBe(0);
+    expect(saved.journey.expedition.batteries).toBe(0);
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+  });
+
+  it('records a coral-reef Field scenes observation without changing the save', async () => {
+    const records = [
+      { id: 51, commonName: 'Clownfish', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+      { id: 52, commonName: 'Reef shark', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+      { id: 53, commonName: 'Sea fan shrimp', taxonomicClass: 'invertebrate', habitatTypes: ['coral reef'] },
+      { id: 54, commonName: 'Parrotfish', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+      { id: 55, commonName: 'Brain coral crab', taxonomicClass: 'invertebrate', habitatTypes: ['coral reef'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const before = localStorage.getItem(SAVE_KEY);
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('#scene-tab-coral-reef') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('.scene-silhouette') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+    expect(JSON.parse(localStorage.getItem(NOTEBOOK_KEY) ?? 'null').observations).toEqual([
+      expect.objectContaining({ scene: 'coral-reef' }),
+    ]);
+    expect(['Clownfish', 'Reef shark', 'Sea fan shrimp', 'Parrotfish', 'Brain coral crab'])
+      .toContain(compiled.querySelector('.notebook-entry h2')?.textContent?.trim());
+  });
+
+  it('draws no coral-reef silhouettes when no loaded animal matches that scene', async () => {
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 34, commonName: 'Blue whale', taxonomicClass: 'mammal', habitatTypes: ['ocean', 'deep sea'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('#scene-tab-coral-reef') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Coral reef');
+    expect(compiled.querySelectorAll('.scene-silhouette')).toHaveLength(0);
+    expect(compiled.querySelector('.notebook-entry h2')).toBeNull();
+  });
+
+  it('draws no desert silhouettes when no loaded animal matches that scene', async () => {
+    const records = [
+      { id: 41, commonName: 'Harpy eagle', taxonomicClass: 'bird', habitatTypes: ['tropical rainforest'] },
+      { id: 51, commonName: 'Clownfish', taxonomicClass: 'fish', habitatTypes: ['coral reef'] },
+    ];
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-scenes') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    (compiled.querySelector('#scene-tab-desert-scrub') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#field-scenes-title')?.textContent).toContain('Desert and scrub');
+    expect(compiled.querySelectorAll('.scene-silhouette')).toHaveLength(0);
+    expect(compiled.querySelector('.notebook-entry h2')).toBeNull();
+  });
 });
