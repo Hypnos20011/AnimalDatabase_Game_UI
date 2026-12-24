@@ -335,6 +335,41 @@ describe('App', () => {
     expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).not.toContain('Suggested');
   });
 
+  it('suggests the most recently researched site after every destination has notes', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 12,
+      fieldNotes: Object.fromEntries(DESTINATIONS.map((destination, index) => {
+        const animalId = 40 + index;
+        return [String(animalId), fieldNote(animalId, 'studied', 'studied', destination.id === 'madagascar' ? 12 : 7, destination.id)];
+      })),
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#expedition-card-madagascar')?.textContent).toContain('Suggested');
+    expect(compiled.querySelector('#expedition-card-madagascar')?.getAttribute('aria-pressed')).toBe('true');
+    revealExpeditionCard(compiled, fixture, 'scottish-highlands');
+    expect(compiled.querySelector('#expedition-card-scottish-highlands')?.textContent).not.toContain('Suggested');
+  });
+
+  it('prefers a Madagascar land thumbnail over an ocean thumbnail on the island card', async () => {
+    const records = [
+      { id: 41, commonName: 'Madagascar reef fish', scientificName: 'Oceanus testus', habitatTypes: ['ocean'], rangeAreas: ['indian ocean'], thumbnailUrl: 'https://example.test/madagascar-ocean.jpg' },
+      { id: 42, commonName: 'Ring-tailed lemur', scientificName: 'Lemur catta', habitatTypes: ['forest'], rangeAreas: ['africa'], isEndemic: true, endemicTo: 'Madagascar', thumbnailUrl: 'https://example.test/lemur.jpg' },
+      ...animalRecords,
+    ] as unknown as typeof animalRecords;
+    const fixture = await initializeApp(records);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#expedition-card-madagascar img')?.getAttribute('src')).toBe('https://example.test/lemur.jpg');
+    expect(compiled.querySelector('#expedition-card-madagascar img')?.getAttribute('alt')).toBe('Ring-tailed lemur');
+  });
+
   it('marks visited and unaffordable cards without showing permit chips at other sites', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),

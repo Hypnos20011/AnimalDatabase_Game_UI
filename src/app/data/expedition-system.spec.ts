@@ -394,6 +394,37 @@ describe('encounter choice rules', () => {
     expect(handled.effects.energy).toBe(-EXPEDITION_CONFIG.energy.handlingCost);
     expect(handled.energyRemaining).toBe(context.energy - EXPEDITION_CONFIG.energy.handlingCost);
   });
+
+  it('awards macro and field-guide bonuses together and still spends handling energy after a failed examination', () => {
+    const tiny = animal(1, { lengthMmMax: 20, skittishness: 'Low' })!;
+    let approachState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && approachState === null; randomState += 1) {
+      if (resolveEncounterChoice(tiny, 'approach', { ...context, gearIds: ['macro-lens', 'field-guide'] }, randomState).success) {
+        approachState = randomState;
+      }
+    }
+    expect(approachState).not.toBeNull();
+    const approached = resolveEncounterChoice(tiny, 'approach', { ...context, gearIds: ['macro-lens', 'field-guide'] }, approachState!);
+    expect(approached.points).toBe(
+      EXPEDITION_CONFIG.encounter.choicePoints.approach
+        + EXPEDITION_CONFIG.encounter.macroResearchBonus
+        + EXPEDITION_CONFIG.encounter.fieldGuideResearchBonus,
+    );
+
+    const harmless = animal(9, { handlingOk: true, dangerLevel: 'Harmless', skittishness: 'High' })!;
+    let failureState: number | null = null;
+    for (let randomState = 1; randomState <= 80 && failureState === null; randomState += 1) {
+      if (!resolveEncounterChoice(harmless, 'handle', context, randomState).success) {
+        failureState = randomState;
+      }
+    }
+    expect(failureState).not.toBeNull();
+    const failed = resolveEncounterChoice(harmless, 'handle', context, failureState!);
+    expect(failed.success).toBe(false);
+    expect(failed.points).toBe(0);
+    expect(failed.hoursRemaining).toBe(context.hoursRemaining);
+    expect(failed.effects.energy).toBe(-EXPEDITION_CONFIG.energy.handlingCost);
+  });
 });
 
 describe('field-day resources', () => {
@@ -611,6 +642,21 @@ describe('field-day resources', () => {
     }, 'sheltered-route', 8);
     expect(windResult.journey.energy).toBe(94);
     expect(windResult.journey.expedition?.lastOutcome?.effects.energy).toBe(-6);
+  });
+
+  it('restores energy from weather pauses without exceeding the field maximum', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const recover = (weather: string, choiceId: string) => resolveWeatherChoice({
+      ...fieldDay,
+      energy: 99,
+      expedition: { ...fieldDay.expedition!, energy: 99, pendingWeather: weather },
+    }, choiceId, 8);
+
+    expect(recover('rain', 'shelter').journey.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+    expect(recover('heat', 'shade').journey.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+    expect(recover('wind', 'wait-gusts').journey.energy).toBe(EXPEDITION_CONFIG.energy.maximum);
+    expect(recover('rain', 'shelter').journey.expedition?.lastOutcome?.effects).toMatchObject({ energy: 1, hours: -1 });
   });
 
   it('adds research into persistent field notes and upgrades the documentation level', () => {

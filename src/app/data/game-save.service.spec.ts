@@ -945,4 +945,92 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose remaining identity, list, paper, or infinite resource fields are invalid', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const { publishedLevel: _publishedLevel, ...noteWithoutPublishedLevel } = validNote;
+    const { gearIds: _gearIds, ...journeyWithoutGear } = journey;
+    const { pendingEventId: _pendingEventId, ...journeyWithoutPendingEvent } = journey;
+    const { selectedEventEffect: _selectedEventEffect, ...journeyWithoutEffect } = journey;
+    const { food: _food, ...journeyWithoutFood } = journey;
+    const invalidSaves = [
+      { ...createInitialSave(), documentedAnimalIds: [1.5] },
+      { ...createInitialSave(), documentedAnimalIds: [-1] },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, lastResearchedDay: 7.5 } } },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, methods: 'Wait and observe' } } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutPublishedLevel } },
+      { ...createInitialSave(), papers: [{ id: 1, day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7.5, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: { animalId: 33, level: 'studied' as const } }] },
+      { ...createInitialSave(), journey: journeyWithoutGear },
+      { ...createInitialSave(), journey: journeyWithoutPendingEvent },
+      { ...createInitialSave(), journey: journeyWithoutEffect },
+      { ...createInitialSave(), journey: journeyWithoutFood },
+      { ...createInitialSave(), journey: { ...journey, legs: journey.legs.map(({ from: _from, ...leg }) => leg) } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, id: 12 } },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, label: 12 } },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, row: 1.5 } },
+          },
+        },
+      },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, choicesMade: 'wait' } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, seenAnimalIds: 33 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, animalsMet: 33 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, visitedNodeIds: 'trailhead' } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+
+    const infiniteBudget = new MemorySaveStorage();
+    infiniteBudget.value = JSON.stringify(createInitialSave()).replace('"budget":2400', '"budget":1e999');
+    expect(readGameSave(infiniteBudget)).toEqual(createInitialSave());
+
+    const infiniteReputation = new MemorySaveStorage();
+    infiniteReputation.value = JSON.stringify(createInitialSave()).replace('"reputation":0', '"reputation":1e999');
+    expect(readGameSave(infiniteReputation)).toEqual(createInitialSave());
+  });
 });
