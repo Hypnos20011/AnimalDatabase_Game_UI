@@ -3216,4 +3216,144 @@ describe('App', () => {
       shown: false,
     });
   });
+
+  it('writes a field note after a successful slow approach and spends the approach hour and energy', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], skittishness: 'Low', dangerLevel: 'Harmless' });
+    const fieldDay = activeHighlandsFieldDay();
+    let successState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && successState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState },
+      };
+      if (animal && resolveFieldEncounter(journey, animal, 'approach', 4).outcome.success) {
+        successState = randomState;
+      }
+    }
+    expect(animal).not.toBeNull();
+    expect(successState).not.toBeNull();
+    const expected = resolveFieldEncounter({
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: successState! },
+    }, animal!, 'approach', 4);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: successState } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: false,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Approach slowly')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes['35']).toMatchObject({
+      animalId: 35,
+      destinationId: 'scottish-highlands',
+      methods: ['Approach slowly'],
+    });
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.journey.expedition.hoursRemaining).toBe(expected.outcome.hoursRemaining);
+    expect(saved.journey.energy).toBe(expected.outcome.energyRemaining);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.animalIds).toEqual([35]);
+    expect(compiled.querySelector('.research-hint')?.textContent).toContain('Chamois');
+  });
+
+  it('spends wait hours and energy after a failed wait without writing a field note', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], skittishness: 'Low', dangerLevel: 'Harmless' });
+    const fieldDay = activeHighlandsFieldDay();
+    let failureState: number | null = null;
+    for (let randomState = 1; randomState <= 80 && failureState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState },
+      };
+      if (animal && !resolveFieldEncounter(journey, animal, 'wait', 4).outcome.success) {
+        failureState = randomState;
+      }
+    }
+    expect(animal).not.toBeNull();
+    expect(failureState).not.toBeNull();
+    const expected = resolveFieldEncounter({
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: failureState! },
+    }, animal!, 'wait', 4);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: failureState } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Wait and observe')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes).toEqual({});
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.journey.expedition.hoursRemaining).toBe(expected.outcome.hoursRemaining);
+    expect(saved.journey.energy).toBe(expected.outcome.energyRemaining);
+    expect(compiled.querySelector('.research-hint')).toBeNull();
+    expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
+
+  it('spends handling energy after a failed careful examination without writing a field note', async () => {
+    const animal = normalizeGameAnimal({
+      ...animalRecords[2],
+      handlingOk: true,
+      dangerLevel: 'Harmless',
+      skittishness: 'High',
+    });
+    const fieldDay = activeHighlandsFieldDay();
+    let failureState: number | null = null;
+    for (let randomState = 1; randomState <= 80 && failureState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState },
+      };
+      if (animal && !resolveFieldEncounter(journey, animal, 'handle', 4).outcome.success) {
+        failureState = randomState;
+      }
+    }
+    expect(animal).not.toBeNull();
+    expect(failureState).not.toBeNull();
+    const expected = resolveFieldEncounter({
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: failureState! },
+    }, animal!, 'handle', 4);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: failureState } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Handle with care')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes).toEqual({});
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.journey.expedition.hoursRemaining).toBe(fieldDay.expedition!.hoursRemaining);
+    expect(saved.journey.energy).toBe(expected.outcome.energyRemaining);
+    expect(compiled.querySelector('.research-hint')).toBeNull();
+    expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
 });

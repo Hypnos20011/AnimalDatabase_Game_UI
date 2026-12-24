@@ -1535,4 +1535,73 @@ describe('game save persistence', () => {
     arrayStorage.value = '[]';
     expect(readGameSave(arrayStorage)).toEqual(createInitialSave());
   });
+
+  it('resets a save whose remaining bonus, encounter, grant, note, trail, or summary shapes are invalid', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const invalidSaves = [
+      { ...createInitialSave(), grantsEarned: null },
+      { ...createInitialSave(), day: Number.MAX_SAFE_INTEGER + 1 },
+      { ...createInitialSave(), documentedAnimalIds: [Number.MAX_SAFE_INTEGER + 1] },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, lastResearchedDay: '7' } } },
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], from: 12 }] } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, quietSpotBonus: 1 } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, pendingEncounter: {} } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, summary: {} } } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, phase: 'Night' } },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, backToCamp: { ...expedition.trail.backToCamp, connectsTo: [1] } },
+          },
+        },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: {
+              ...expedition.trail,
+              rows: expedition.trail.rows.map((row, index) => index === 0 ? [{ ...row[0], connectsTo: [1] }, ...row.slice(1)] : row),
+            },
+          },
+        },
+      },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

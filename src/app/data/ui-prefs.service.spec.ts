@@ -305,6 +305,38 @@ describe('ui preferences', () => {
       tripLog: { ...tripLog, startDay: '1' },
     }));
     expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, animalIds: '35' },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: [],
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, startDay: Number.MAX_SAFE_INTEGER + 1 },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, animalIds: [Number.MAX_SAFE_INTEGER + 1] },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
   });
 
   it('falls back to default hint and first-field-day flags when those values are not booleans', () => {
@@ -321,6 +353,24 @@ describe('ui preferences', () => {
       onboardingDone: true,
       hintsCompact: false,
       firstFieldDayDone: false,
+      tripLog: null,
+    });
+  });
+
+  it('falls back to the default onboarding flag when that value is not a boolean', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, JSON.stringify(createInitialSave()));
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: 1,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: null,
+    }));
+
+    expect(loadUiPrefs(storage)).toEqual({
+      onboardingDone: false,
+      hintsCompact: false,
+      firstFieldDayDone: true,
       tripLog: null,
     });
   });
@@ -396,6 +446,40 @@ describe('ui preference service', () => {
       firstFieldDayDone: true,
       tripLog: null,
     });
+  });
+
+  it('ignores observed animals when no trip is open or no ids are given', () => {
+    const prefs = TestBed.inject(UiPrefsService);
+    prefs.recordObservedAnimals([35]);
+    expect(prefs.prefs().tripLog).toBeNull();
+
+    const tripLog: TripLog = {
+      destinationId: 'scottish-highlands',
+      startDay: 1,
+      budgetAtDeparture: 2400,
+      animalIds: [],
+      shown: false,
+    };
+    prefs.beginTrip(tripLog);
+    prefs.recordObservedAnimals([]);
+    expect(prefs.prefs().tripLog).toEqual(tripLog);
+  });
+
+  it('keeps preference changes in memory when storage cannot be written', () => {
+    const prefs = TestBed.inject(UiPrefsService);
+    const originalSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = () => {
+      throw new Error('quota');
+    };
+
+    try {
+      prefs.setHintsCompact(true);
+      prefs.markFirstFieldDayDone();
+      expect(prefs.prefs().hintsCompact).toBe(true);
+      expect(prefs.prefs().firstFieldDayDone).toBe(true);
+    } finally {
+      localStorage.setItem = originalSetItem;
+    }
   });
 });
 
