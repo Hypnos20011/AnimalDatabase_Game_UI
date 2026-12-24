@@ -17,4 +17,11 @@ describe('effect formatting', () => {
     expect(formatEffectSummary({ food: 0, energy: 0, batteries: 0 }, 'usage'))
       .toBe('No resources used');
   });
+  it('formats signed journey and field effects, including an empty change', () => {
+    expect(formatEffectSummary({ money: -30, days: 1, hours: -2, research: 1 }))
+      .toBe('-30 funds · +1 day · -2 hours · +1 research point');
+    expect(formatEffectSummary({ money: 1, reputation: -1 }))
+      .toBe('+1 fund · -1 reputation point');
+    expect(formatEffectSummary({})).toBe('No resource change');
+  });
 });
