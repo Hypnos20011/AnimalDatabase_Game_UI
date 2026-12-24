@@ -72,6 +72,11 @@ describe('publishing rules', () => {
   it('allows publication only when the journey is complete and formats a configured result', () => {
     expect(canPublishAtInstitute(null)).toBe(true);
     expect(canPublishAtInstitute(createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14))).toBe(false);
+    expect(canPublishAtInstitute({
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14),
+      stage: 'basecamp',
+      pendingEventId: null,
+    })).toBe(false);
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Bonin petrel');
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Journal of Field Zoology');
     expect(createPaperResultText(['Bonin petrel', 'Blue whale'], 1)).toContain('Bonin petrel and Blue whale');

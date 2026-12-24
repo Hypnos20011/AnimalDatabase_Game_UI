@@ -538,4 +538,57 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('loads a save at the reputation ceiling and resets remaining out-of-range progress fields', () => {
+    const storage = new MemorySaveStorage();
+    const valid = { ...createInitialSave(), reputation: 100, grantsEarned: 40, documentedAnimalIds: [33], ownedGearIds: ['headlamp'] };
+    writeGameSave(storage, valid);
+    expect(readGameSave(storage)).toEqual(valid);
+
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const invalidSaves = [
+      { ...createInitialSave(), grantsEarned: -1 },
+      { ...createInitialSave(), grantsEarned: 1.5 },
+      { ...createInitialSave(), documentedAnimalIds: [0] },
+      { ...createInitialSave(), ownedGearIds: [12] },
+      { ...createInitialSave(), day: 0 },
+      { ...createInitialSave(), reputation: -1 },
+      { ...createInitialSave(), fieldNotes: { '33': { ...validNote, animalId: 34 } } },
+      { ...createInitialSave(), journey: { ...journey, currentLegIndex: journey.legs.length } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const nextStorage = new MemorySaveStorage();
+      nextStorage.value = JSON.stringify(save);
+      expect(readGameSave(nextStorage)).toEqual(createInitialSave());
+    });
+  });
+
+  it('resets a current field day that is missing its visited route', () => {
+    const storage = new MemorySaveStorage();
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const journey = createFieldDay(baseCamp, 12, 731);
+    const { visitedNodeIds: _visitedNodeIds, ...expeditionWithoutRoute } = journey.expedition!;
+    storage.value = JSON.stringify({
+      ...createInitialSave(),
+      day: 12,
+      journey: { ...journey, expedition: expeditionWithoutRoute },
+    });
+
+    expect(readGameSave(storage)).toEqual(createInitialSave());
+  });
 });

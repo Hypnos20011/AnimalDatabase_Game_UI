@@ -482,4 +482,30 @@ describe('field-day resources', () => {
     expect(nextNote).toMatchObject({ points: 8, level: 'fully documented', firstDayMet: 8, lastResearchedDay: 9, destinationId: 'amazon', publishedLevel: null });
     expect(nextNote.methods).toEqual(['Wait and observe', 'Field sign']);
   });
+
+  it('refuses a field day away from base camp or while one is already active', () => {
+    const outbound = createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21);
+    const baseCamp = { ...outbound, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+
+    expect(() => createFieldDay(outbound, 8, 999)).toThrow('A field day cannot start right now.');
+    expect(() => createFieldDay(fieldDay, 8, 1)).toThrow('A field day cannot start right now.');
+  });
+
+  it('keeps trail movement locked during an encounter and does not advance a finished day twice', () => {
+    const subject = animal(33)!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const firstNode = fieldDay.expedition!.trail.rows[0][0];
+    const blocked = {
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingEncounter: subject },
+    };
+
+    expect(() => enterTrailNode(blocked, firstNode.id, [subject], 8)).toThrow('The next trail node is not available.');
+    expect(() => resolveFieldEncounter(fieldDay, subject, 'wait', 8)).toThrow('There is no matching animal encounter to resolve.');
+
+    const finished = finishFieldDay(fieldDay, 8);
+    expect(finishFieldDay(finished.journey, finished.day)).toEqual(finished);
+  });
 });

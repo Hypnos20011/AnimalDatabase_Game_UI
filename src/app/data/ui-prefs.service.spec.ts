@@ -95,6 +95,33 @@ describe('ui preferences', () => {
     expect(saveShowsProgress({ ...createInitialSave(), budget: 10 })).toBe(false);
   });
 
+  it('loads a valid trip log and drops one whose animal ids are invalid', () => {
+    const storage = new MemoryStorage();
+    const tripLog = {
+      destinationId: 'scottish-highlands',
+      startDay: 1,
+      budgetAtDeparture: 2400,
+      animalIds: [35],
+      shown: false,
+    };
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog,
+    }));
+
+    expect(loadUiPrefs(storage).tripLog).toEqual(tripLog);
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, animalIds: [0] },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+  });
+
   it('leaves onboarding in place when only the trip log is cleared', () => {
     const prefs: UiPrefs = {
       onboardingDone: true,
