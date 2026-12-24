@@ -1221,6 +1221,14 @@ describe('App', () => {
     expect(remaining.some((checkbox) => checkbox.checked)).toBe(true);
     expect(remaining.filter((checkbox) => !checkbox.checked).every((checkbox) => checkbox.disabled)).toBe(true);
     expect((compiled.querySelector('.paper-preview-card button') as HTMLButtonElement).disabled).toBe(false);
+
+    const selected = remaining.find((checkbox) => checkbox.checked)!;
+    selected.checked = false;
+    selected.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.paper-section-heading .pill')?.textContent).toContain('4 animals selected');
+    expect((Array.from(compiled.querySelectorAll('.paper-animal-option input')) as HTMLInputElement[])
+      .some((checkbox) => !checkbox.checked && !checkbox.disabled)).toBe(true);
   });
 
   it('clears archive filters when a new game starts', async () => {
@@ -2679,6 +2687,10 @@ describe('App', () => {
     fixture.detectChanges();
 
     const extraNames = () => Array.from(compiled.querySelectorAll('.packing-extra-option strong'), (label) => label.textContent?.trim());
+    expect(extraNames()[0]).toBe('Snorkel');
+    expect(compiled.querySelector('.packing-extras')?.textContent)
+      .toContain('Snorkel: enable encounters with water-only animals.');
+
     revealExpeditionCard(compiled, fixture, 'australian-outback');
     (compiled.querySelector('#expedition-card-australian-outback') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -2690,5 +2702,54 @@ describe('App', () => {
     expect(extraNames()[0]).toBe('Snorkel');
     expect(compiled.querySelector('.packing-extras')?.textContent)
       .toContain('Snorkel: enable encounters with water-only animals.');
+  });
+
+  it('keeps Field notes on the return journey and locks the world map until Vienna', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: returningHome(),
+      fieldNotes: { '35': fieldNote(35, 'sighted', null, 5, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(compiled.querySelector('#paper-section-title')).toBeNull();
+    expect(compiled.querySelector('.paper-section')).toBeNull();
+
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.destination-footnote')?.textContent)
+      .toContain('Finish your current journey before planning another trip.');
+    const cards = Array.from(compiled.querySelectorAll('.expedition-card')) as HTMLButtonElement[];
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.every((card) => card.disabled)).toBe(true);
+    expect((compiled.querySelector('#packing-preset-group') as HTMLFieldSetElement).disabled).toBe(true);
+  });
+
+  it('ignores clicks on future or unreachable trail nodes', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: fieldDay }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const future = compiled.querySelector('.trail-map-node.is-future') as Element | null;
+    const unreachable = compiled.querySelector('.trail-map-node.is-unreachable') as Element | null;
+    const startId = fieldDay.expedition!.trail.startNode.id;
+
+    expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('data-node-id')).toBe(startId);
+    expect(future).not.toBeNull();
+    clickElement(future!);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('data-node-id')).toBe(startId);
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.expedition.currentNodeId).toBe(startId);
+
+    if (unreachable) {
+      clickElement(unreachable);
+      fixture.detectChanges();
+      expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('data-node-id')).toBe(startId);
+    }
   });
 });

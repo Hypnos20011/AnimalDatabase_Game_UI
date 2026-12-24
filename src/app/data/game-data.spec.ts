@@ -479,6 +479,24 @@ describe('game data', () => {
     expect(animalsForDestination(animals, madagascar)).toEqual([]);
   });
 
+  it('keeps Indian Ocean animals off Pacific destinations', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 305, commonName: 'Indian Ocean animal', rangeAreas: ['Indian Ocean'], habitatTypes: ['ocean', 'coral reef'] }),
+      normalizeGameAnimal({ id: 306, commonName: 'Pacific Ocean animal', rangeAreas: ['Pacific Ocean'], habitatTypes: ['ocean', 'coral reef'] }),
+    ].filter((animal) => animal !== null);
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar');
+
+    expect(reef).toBeDefined();
+    expect(galapagos).toBeDefined();
+    expect(madagascar).toBeDefined();
+    if (!reef || !galapagos || !madagascar) return;
+    expect(animalsForDestination(animals, reef).map((animal) => animal.id)).toEqual([306]);
+    expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([306]);
+    expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([305]);
+  });
+
   it('matches padded range and habitat names after trimming and case folding', () => {
     const animal = normalizeGameAnimal({
       id: 304,

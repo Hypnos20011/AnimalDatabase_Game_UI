@@ -50,6 +50,7 @@ describe('expedition packing presets', () => {
       batteries: 2,
       permitSelected: true,
     });
+    expect(createPresetTripPlan(reef, 'long').food).toBe(outboundTravelStepCount(reef) + 4);
   });
 
   it('charges extras only when they are not already owned', () => {
