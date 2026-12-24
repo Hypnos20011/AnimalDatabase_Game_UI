@@ -159,6 +159,8 @@ describe('destination animal selection', () => {
     expect(getAnimalSelectionWeight(animal(10, { iucnStatus: 'NT' })!, false)).toBe(70);
     expect(getAnimalSelectionWeight(animal(11, { iucnStatus: 'NE' })!, false)).toBe(100);
     expect(getAnimalSelectionWeight(animal(12, { iucnStatus: 'DD' })!, false)).toBe(100);
+    expect(getAnimalSelectionWeight(animal(13, { iucnStatus: null })!, false)).toBe(EXPEDITION_CONFIG.selection.defaultIucnWeight);
+    expect(getAnimalSelectionWeight(animal(14, { iucnStatus: 'Least Concernish' })!, false)).toBe(EXPEDITION_CONFIG.selection.defaultIucnWeight);
 
     const counts = new Map<number, number>();
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -289,6 +291,14 @@ describe('encounter choice rules', () => {
     const lateDuskChoices = getEncounterChoices(animal(5)!, { ...context, dayPart: 'dusk', hoursRemaining: 3 });
     expect(lateDuskChoices.find((choice) => choice.id === 'approach')).toMatchObject({ enabled: false, reason: 'Not enough daylight remains' });
     expect(lateDuskChoices.find((choice) => choice.id === 'wait')?.enabled).toBe(false);
+
+    const fiveHoursWithoutLamp = getEncounterChoices(animal(7)!, { ...context, hoursRemaining: 5, gearIds: [] });
+    expect(fiveHoursWithoutLamp.find((choice) => choice.id === 'approach')?.enabled).toBe(true);
+    expect(fiveHoursWithoutLamp.find((choice) => choice.id === 'wait')).toMatchObject({
+      enabled: false,
+      reason: 'Not enough daylight remains',
+    });
+    expect(getEncounterChoices(animal(7)!, { ...context, hoursRemaining: 5, gearIds: ['headlamp'] }).find((choice) => choice.id === 'wait')?.enabled).toBe(true);
   });
 
   it('covers safe and unsafe handling for every danger category', () => {
