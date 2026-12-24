@@ -533,4 +533,40 @@ describe('game data', () => {
     if (!animal || !highlands) return;
     expect(animalsForDestination([animal], highlands)).toEqual([animal]);
   });
+
+  it('matches worldwide freshwater animals at freshwater land sites and keeps ocean-range island endemics off the land path', () => {
+    const worldwideRiver = normalizeGameAnimal({
+      id: 501,
+      commonName: 'Worldwide river animal',
+      rangeAreas: ['worldwide'],
+      habitatTypes: ['freshwater'],
+    });
+    const galapagosOceanRangeEndemic = normalizeGameAnimal({
+      id: 502,
+      commonName: 'Galápagos forest endemic with an ocean range',
+      rangeAreas: ['Pacific Ocean'],
+      habitatTypes: ['forest'],
+      isEndemic: true,
+      endemicTo: 'Galápagos',
+    });
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon');
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
+
+    expect(worldwideRiver).not.toBeNull();
+    expect(galapagosOceanRangeEndemic).not.toBeNull();
+    expect(amazon).toBeDefined();
+    expect(highlands).toBeDefined();
+    expect(outback).toBeDefined();
+    expect(galapagos).toBeDefined();
+    expect(reef).toBeDefined();
+    if (!worldwideRiver || !galapagosOceanRangeEndemic || !amazon || !highlands || !outback || !galapagos || !reef) return;
+    expect(animalsForDestination([worldwideRiver], amazon)).toEqual([worldwideRiver]);
+    expect(animalsForDestination([worldwideRiver], highlands)).toEqual([worldwideRiver]);
+    expect(animalsForDestination([worldwideRiver], outback)).toEqual([]);
+    expect(animalsForDestination([worldwideRiver], reef)).toEqual([]);
+    expect(animalsForDestination([galapagosOceanRangeEndemic], galapagos)).toEqual([]);
+  });
 });

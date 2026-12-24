@@ -159,6 +159,27 @@ describe('animal API loading', () => {
     }
   });
 
+  it('falls back to the network when the session cache cannot be read', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const originalGetItem = sessionStorage.getItem.bind(sessionStorage);
+    sessionStorage.getItem = () => {
+      throw new Error('blocked');
+    };
+
+    try {
+      const loading = api.loadAnimalsOnce();
+      http.expectOne('/api/animals').flush([petrel]);
+      await loading;
+
+      expect(api.animals().map((animal) => animal.id)).toEqual([33]);
+      expect(api.loading()).toBe(false);
+      expect(api.failed()).toBe(false);
+    } finally {
+      sessionStorage.getItem = originalGetItem;
+    }
+  });
+
   it('rejects failed detail and image requests and negative animal ids', async () => {
     const api = TestBed.inject(AnimalApiService);
     const http = TestBed.inject(HttpTestingController);
