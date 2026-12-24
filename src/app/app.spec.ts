@@ -2597,4 +2597,98 @@ describe('App', () => {
     expect(saved.journey.pendingEventId).toBeTruthy();
     expect(compiled.querySelector('.journey-page')).not.toBeNull();
   });
+
+  it('keeps Field notes on the journey and locks the world map while a trip is underway', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey: createOutboundJourney(DESTINATIONS[0], [], 1, 0, 123),
+      fieldNotes: { '33': fieldNote(33, 'sighted') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+    expect(compiled.querySelector('#paper-section-title')).toBeNull();
+    expect(compiled.querySelector('.paper-section')).toBeNull();
+
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.destination-footnote')?.textContent)
+      .toContain('Finish your current journey before planning another trip.');
+    const cards = Array.from(compiled.querySelectorAll('.expedition-card')) as HTMLButtonElement[];
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.every((card) => card.disabled)).toBe(true);
+    expect((compiled.querySelector('#packing-preset-group') as HTMLFieldSetElement).disabled).toBe(true);
+    cards[0].click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.expedition-choice-page')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.stage).toBe('outbound');
+  });
+
+  it('returns Field notes to base camp while a field trip is still in progress', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey: basecampJourney(2),
+      fieldNotes: { '35': fieldNote(35, 'sighted', null, 5, 'scottish-highlands') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('.journal-tab-institute') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.hub-page')).not.toBeNull();
+
+    openFieldNotes(compiled, fixture);
+    expect(compiled.querySelector('.basecamp-page')).not.toBeNull();
+    expect(compiled.querySelector('#paper-section-title')).toBeNull();
+    expect(compiled.querySelector('#start-field-day-button')).not.toBeNull();
+  });
+
+  it('lets Enter choose the next reachable trail node', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: fieldSignJourney() }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sign = compiled.querySelector('[data-node-id="sign-1"]') as Element;
+
+    sign.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('data-node-id')).toBe('sign-1');
+    expect(compiled.querySelector('.research-hint')?.textContent).toBe('Chamois: now Sighted.');
+  });
+
+  it('lets Space choose the next reachable trail node', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: fieldSignJourney() }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sign = compiled.querySelector('[data-node-id="sign-1"]') as Element;
+
+    sign.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('data-node-id')).toBe('sign-1');
+    expect(compiled.querySelector('.research-hint')?.textContent).toBe('Chamois: now Sighted.');
+  });
+
+  it('lists the snorkel first at water destinations and keeps the usual extra order on land', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const extraNames = () => Array.from(compiled.querySelectorAll('.packing-extra-option strong'), (label) => label.textContent?.trim());
+    revealExpeditionCard(compiled, fixture, 'australian-outback');
+    (compiled.querySelector('#expedition-card-australian-outback') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(extraNames()[0]).toBe('Headlamp');
+
+    revealExpeditionCard(compiled, fixture, 'great-barrier-reef');
+    (compiled.querySelector('#expedition-card-great-barrier-reef') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(extraNames()[0]).toBe('Snorkel');
+    expect(compiled.querySelector('.packing-extras')?.textContent)
+      .toContain('Snorkel: enable encounters with water-only animals.');
+  });
 });

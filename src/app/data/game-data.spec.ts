@@ -459,4 +459,38 @@ describe('game data', () => {
     expect(animalsForDestination(animals, highlands)).toEqual([]);
     expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([204]);
   });
+
+  it('keeps Arctic and Southern Ocean animals off destinations that do not include those oceans', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 301, commonName: 'Arctic ocean animal', rangeAreas: ['Arctic Ocean'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 302, commonName: 'Southern ocean animal', rangeAreas: ['Southern Ocean'], habitatTypes: ['ocean', 'coral reef'] }),
+      normalizeGameAnimal({ id: 303, commonName: 'Atlantic ocean animal', rangeAreas: ['Atlantic Ocean'], habitatTypes: ['ocean'] }),
+    ].filter((animal) => animal !== null);
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar');
+
+    expect(reef).toBeDefined();
+    expect(galapagos).toBeDefined();
+    expect(madagascar).toBeDefined();
+    if (!reef || !galapagos || !madagascar) return;
+    expect(animalsForDestination(animals, reef)).toEqual([]);
+    expect(animalsForDestination(animals, galapagos)).toEqual([]);
+    expect(animalsForDestination(animals, madagascar)).toEqual([]);
+  });
+
+  it('matches padded range and habitat names after trimming and case folding', () => {
+    const animal = normalizeGameAnimal({
+      id: 304,
+      commonName: 'Padded highland animal',
+      rangeAreas: [' Europe '],
+      habitatTypes: [' Mountains '],
+    });
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
+
+    expect(animal).toMatchObject({ rangeAreas: ['Europe'], habitatTypes: ['Mountains'] });
+    expect(highlands).toBeDefined();
+    if (!animal || !highlands) return;
+    expect(animalsForDestination([animal], highlands)).toEqual([animal]);
+  });
 });
