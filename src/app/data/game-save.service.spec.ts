@@ -1084,6 +1084,22 @@ describe('game save persistence', () => {
           expedition: { ...expedition, trail: null },
         },
       },
+      { ...createInitialSave(), fieldNotes: { '33': { animalId: 33, points: 6, level: 'studied', firstDayMet: 5.5, lastResearchedDay: 7, destinationId: 'amazon', methods: ['Wait and observe'], publishedLevel: null } } },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const, firstDayMet: 5.5 }] }] },
+      { ...createInitialSave(), journey: { ...journey, legs: journey.legs.map(({ transportType: _transportType, ...leg }) => leg) } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, pendingWeather: undefined } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: undefined } } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, startNode: { ...expedition.trail.startNode, type: undefined } },
+          },
+        },
+      },
     ];
 
     invalidSaves.forEach((save) => {

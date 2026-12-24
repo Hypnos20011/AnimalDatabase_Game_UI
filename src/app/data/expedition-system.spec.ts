@@ -783,6 +783,14 @@ describe('field-day resources', () => {
       ...withRain,
       expedition: { ...withRain.expedition!, hoursRemaining: 0 },
     }, 'shelter', 8)).toThrow('This weather choice is unavailable.');
+    expect(() => resolveWeatherChoice({
+      ...withRain,
+      expedition: { ...withRain.expedition!, hoursRemaining: 3 },
+    }, 'shelter', 8)).toThrow('This weather choice is unavailable.');
+    expect(resolveWeatherChoice({
+      ...withRain,
+      expedition: { ...withRain.expedition!, hoursRemaining: 3 },
+    }, 'press-on', 8).journey.expedition?.pendingWeather).toBeNull();
   });
 
   it('ends the field day when a weather choice uses the last remaining hour', () => {

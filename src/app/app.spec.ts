@@ -8,7 +8,7 @@ import { createInitialSave, SAVE_KEY } from './data/game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
 import { FieldNote, TrailNode } from './data/game.models';
 import { recommendedFirstDestination } from './data/guidance';
-import { createFieldDay } from './data/expedition-system';
+import { createFieldDay, resolveFieldEncounter } from './data/expedition-system';
 import { createOutboundJourney, createReturnJourney, effectSummary, journeyLegCountForDestination } from './data/trip-system';
 import { JOURNEY_EVENTS } from './data/trip-data';
 import { packingPresetPrice } from './data/packing-presets';
@@ -2072,6 +2072,70 @@ describe('App', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('.research-hint')).toBeNull();
     expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? 'null').tripLog.animalIds).toEqual([35]);
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').reputation).toBe(1);
+  });
+
+  it('writes a field note after a successful encounter observation and spends the photo battery', async () => {
+    const animal = normalizeGameAnimal({ ...animalRecords[2], skittishness: 'Low', dangerLevel: 'Harmless' });
+    const fieldDay = activeHighlandsFieldDay();
+    let successState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && successState === null; randomState += 1) {
+      const journey = {
+        ...fieldDay,
+        expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState },
+      };
+      if (animal && resolveFieldEncounter(journey, animal, 'photo', 4).outcome.success) {
+        successState = randomState;
+      }
+    }
+    expect(animal).not.toBeNull();
+    expect(successState).not.toBeNull();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: animal, randomState: successState } },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (Array.from(compiled.querySelectorAll('.field-choice-card')).find((button) => button.textContent?.includes('Distant photo')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.encounter-confirm-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(saved.fieldNotes['35']).toMatchObject({
+      animalId: 35,
+      destinationId: 'scottish-highlands',
+      methods: ['Distant photo'],
+    });
+    expect(saved.journey.expedition.pendingEncounter).toBeNull();
+    expect(saved.journey.batteries).toBe(fieldDay.batteries - 1);
+    expect(compiled.querySelector('.research-hint')?.textContent).toContain('Chamois');
+  });
+
+  it('disables a late weather pause when no headlamp is packed', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, [], 2, 1, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 8, 731, destination.habitatTypes);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 8,
+      journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingWeather: 'rain', hoursRemaining: 3 } },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const weatherButtons = Array.from(compiled.querySelectorAll('.weather-card button')) as HTMLButtonElement[];
+    const shelter = weatherButtons.find((button) => button.textContent?.includes('Wait beneath the canopy'));
+    const pressOn = weatherButtons.find((button) => button.textContent?.includes('Continue through the rain'));
+
+    expect(shelter?.disabled).toBe(true);
+    expect(pressOn?.disabled).toBe(false);
   });
 
   it('asks for another observation on paper cards below fully documented', async () => {
