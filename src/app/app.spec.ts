@@ -2754,8 +2754,9 @@ describe('App', () => {
 
     (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(compiled.querySelector('.destination-footnote')?.textContent)
-      .toContain('Finish your current journey before planning another trip.');
+    expect(compiled.querySelector('.destination-footnote')).toBeNull();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent)
+      .toContain('Finish your current expedition before planning another trip.');
     const cards = Array.from(compiled.querySelectorAll('.expedition-card')) as HTMLButtonElement[];
     expect(cards.length).toBeGreaterThan(0);
     expect(cards.every((card) => card.disabled)).toBe(true);
@@ -2764,6 +2765,109 @@ describe('App', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('.expedition-choice-page')).not.toBeNull();
     expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.stage).toBe('outbound');
+  });
+
+  it('hides the mid-trip lock banner on World map when no trip is active', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')).toBeNull();
+    expect(compiled.querySelector('#return-to-active-trip-button')).toBeNull();
+    expect(compiled.querySelector('.destination-footnote')).toBeNull();
+    expect(compiled.querySelector('.packing-preset-picker')?.classList.contains('is-locked')).toBe(false);
+    expect((compiled.querySelector('#packing-preset-group') as HTMLFieldSetElement).disabled).toBe(false);
+  });
+
+  it('names the Highlands on the World map lock banner and returns to the outbound journey', async () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      journey: createOutboundJourney(highlands, [], 2, 0, 11),
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Scottish Highlands');
+    expect(compiled.querySelector('.destination-footnote')).toBeNull();
+    expect((compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).textContent).toContain('Back to journey');
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
+  it('returns from the World map lock banner to the return journey', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: returningHome() }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Scottish Highlands');
+    expect((compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).textContent).toContain('Back to journey');
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.journey-page')).not.toBeNull();
+  });
+
+  it('returns from the World map lock banner to base camp', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), journey: basecampJourney(2) }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Scottish Highlands');
+    expect((compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).textContent).toContain('Return to base camp');
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.basecamp-page')).not.toBeNull();
+  });
+
+  it('returns from the World map lock banner to the active field day', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 4, journey: activeHighlandsFieldDay() }));
+    localStorage.setItem(UI_PREFS_KEY, laterFieldDayPrefs());
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Scottish Highlands');
+    expect((compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).textContent).toContain('Back to field day');
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+  });
+
+  it('returns from the World map lock banner to the day summary', async () => {
+    const fieldDay = activeHighlandsFieldDay();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      journey: {
+        ...fieldDay,
+        expedition: {
+          ...fieldDay.expedition!,
+          status: 'summary' as const,
+          summary: {
+            dayStarted: 4,
+            animalsMet: [],
+            choicesMade: [],
+            researchPointsGained: 0,
+            resourcesUsed: { food: 1, energy: 0, batteries: 0 },
+            lastOutcome: null,
+            returnMessage: 'You return to camp with the day’s observations ready to record.',
+          },
+        },
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent).toContain('Expedition in progress · Scottish Highlands');
+    expect((compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).textContent).toContain('Back to day summary');
+    (compiled.querySelector('#return-to-active-trip-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
   });
 
   it('returns Field notes to base camp while a field trip is still in progress', async () => {
@@ -2881,8 +2985,9 @@ describe('App', () => {
 
     (compiled.querySelector('.journal-tab-world') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(compiled.querySelector('.destination-footnote')?.textContent)
-      .toContain('Finish your current journey before planning another trip.');
+    expect(compiled.querySelector('.destination-footnote')).toBeNull();
+    expect(compiled.querySelector('.mid-trip-lock-banner')?.textContent)
+      .toContain('Finish your current expedition before planning another trip.');
     const cards = Array.from(compiled.querySelectorAll('.expedition-card')) as HTMLButtonElement[];
     expect(cards.length).toBeGreaterThan(0);
     expect(cards.every((card) => card.disabled)).toBe(true);

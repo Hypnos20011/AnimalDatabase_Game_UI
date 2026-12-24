@@ -41,7 +41,32 @@
 
 .expedition-card:disabled {
   cursor: not-allowed;
-  opacity: 0.62;
+  opacity: 1;
+  border-style: dashed;
+  border-color: var(--journal-border-strong);
+  background: var(--journal-paper-deep);
+  color: var(--journal-ink);
+  box-shadow: none;
+}
+
+.expedition-card:disabled:hover,
+.expedition-card:disabled:active {
+  border-color: var(--journal-border-strong);
+  box-shadow: none;
+  transform: none;
+}
+
+.expedition-card.is-selected:disabled {
+  border-color: var(--journal-muted);
+  box-shadow: none;
+}
+
+.expedition-card:disabled .expedition-card-title {
+  color: var(--journal-ink);
+}
+
+.expedition-card:disabled .expedition-card-chip {
+  color: var(--journal-muted);
 }
 
 .expedition-card-image {
