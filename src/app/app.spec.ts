@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { ArchiveUiService } from './data/archive-ui.service';
 import { createInitialSave, SAVE_KEY } from './data/game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './data/game-data';
 import { FieldNote, TrailNode } from './data/game.models';
@@ -920,6 +921,85 @@ describe('App', () => {
       day: 1,
       papers: [],
     });
+  });
+
+  it('stops paper selection at five animals and keeps the remaining notes unselected', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: {
+        '33': fieldNote(33, 'sighted'),
+        '34': fieldNote(34, 'sighted'),
+        '35': fieldNote(35, 'sighted'),
+        '36': fieldNote(36, 'sighted'),
+        '101': fieldNote(101, 'sighted'),
+        '102': fieldNote(102, 'sighted'),
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    openFieldNotes(compiled, fixture);
+
+    const selectVisible = () => {
+      Array.from(compiled.querySelectorAll('.paper-animal-option input')).forEach((input) => {
+        const checkbox = input as HTMLInputElement;
+        if (!checkbox.disabled && !checkbox.checked) {
+          checkbox.checked = true;
+          checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+          fixture.detectChanges();
+        }
+      });
+    };
+
+    selectVisible();
+    expect(compiled.querySelector('.paper-section-heading .pill')?.textContent).toContain('4 animals selected');
+    (compiled.querySelector('.paper-workspace [aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    selectVisible();
+
+    expect(compiled.querySelector('.paper-section-heading .pill')?.textContent).toContain('5 animals selected');
+    const remaining = Array.from(compiled.querySelectorAll('.paper-animal-option input')) as HTMLInputElement[];
+    expect(remaining.some((checkbox) => checkbox.checked)).toBe(true);
+    expect(remaining.filter((checkbox) => !checkbox.checked).every((checkbox) => checkbox.disabled)).toBe(true);
+    expect((compiled.querySelector('.paper-preview-card button') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('clears archive filters when a new game starts', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: {
+        '33': fieldNote(33, 'studied', 'studied', 12, 'amazon'),
+        '34': fieldNote(34, 'fully documented', 'fully documented', 10, 'east-african-savanna'),
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const destination = compiled.querySelectorAll('.catalogue-filters select')[2] as HTMLSelectElement;
+    destination.value = 'amazon';
+    destination.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
+
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      (compiled.querySelector('#settings-button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (compiled.querySelector('#settings-reset') as HTMLButtonElement).click();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+    fixture.detectChanges();
+
+    const archiveUi = TestBed.inject(ArchiveUiService);
+    expect(archiveUi.catalogueDestinationFilter()).toBe('all');
+    expect(archiveUi.catalogueSearch()).toBe('');
+    expect(archiveUi.cataloguePage()).toBe(1);
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.empty-catalogue')).not.toBeNull();
   });
 
   it('keeps already published research out of the paper selection and shows the no-new-findings reason', async () => {
