@@ -68,4 +68,47 @@ describe('notebook facts', () => {
     expect(iucnTitle(animal.iucnStatus)).toBe('Near Threatened');
     expect(iucnTitle(null)).toBeNull();
   });
+
+  it('formats remaining measurements and falls back to range areas', () => {
+    const animal = normalizeGameAnimal({
+      id: 11,
+      commonName: 'Reef crab',
+      habitatTypes: ['coral reef'],
+      rangeAreas: ['Pacific Ocean', 'Indian Ocean'],
+      isEndemic: true,
+      lengthMmMax: 24,
+      weightGramsMin: 450,
+      weightGramsMax: 450,
+      lifespanMonthsMin: 1,
+      lifespanMonthsMax: 30,
+      wingspanMmMin: 1000,
+      heightMmMax: 1800,
+      activityPattern: 'Nocturnal',
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Habitat types', value: 'coral reef' },
+      { label: 'Range', value: 'Pacific Ocean, Indian Ocean' },
+      { label: 'Length', value: '2.4 cm' },
+      { label: 'Weight', value: '450 g' },
+      { label: 'Lifespan', value: '1 month to 2.5 years' },
+      { label: 'Wingspan', value: '1 m' },
+      { label: 'Height', value: '1.8 m' },
+      { label: 'Activity', value: 'Nocturnal' },
+    ]);
+  });
+
+  it('keeps a profile without a fun fact and splits a fun-fact-only profile', () => {
+    expect(splitProfile('A quiet browser of understory leaves.')).toEqual({
+      main: 'A quiet browser of understory leaves.',
+      funFact: null,
+    });
+    expect(splitProfile('Fun fact: It can freeze when startled.')).toEqual({
+      main: null,
+      funFact: 'It can freeze when startled.',
+    });
+    expect(splitProfile(null)).toEqual({ main: null, funFact: null });
+  });
 });

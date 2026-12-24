@@ -70,4 +70,80 @@ describe('notebook persistence', () => {
     expect(localStorage.getItem(UI_PREFS_KEY)).toBe('{"onboardingDone":true}');
     expect(localStorage.getItem(NOTEBOOK_KEY)).toContain('desert-scrub');
   });
+
+  it('drops unsafe ids, unknown scenes, blank timestamps, and duplicate scene observations', () => {
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify({
+      schemaVersion: 1,
+      observations: [
+        { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+        { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:05:00.000Z' },
+        { animalId: 41, scene: 'coral-reef', observedAt: '2026-12-24T12:10:00.000Z' },
+        { animalId: 0, scene: 'rainforest', observedAt: '2026-12-24T12:15:00.000Z' },
+        { animalId: -3, scene: 'rainforest', observedAt: '2026-12-24T12:16:00.000Z' },
+        { animalId: 1.5, scene: 'rainforest', observedAt: '2026-12-24T12:17:00.000Z' },
+        { animalId: Number.MAX_SAFE_INTEGER + 1, scene: 'rainforest', observedAt: '2026-12-24T12:18:00.000Z' },
+        { animalId: 52, scene: 'tundra', observedAt: '2026-12-24T12:19:00.000Z' },
+        { animalId: 53, scene: 'desert-scrub', observedAt: '   ' },
+        { animalId: 54, scene: 'desert-scrub' },
+        null,
+      ],
+    }));
+
+    expect(readNotebook().observations).toEqual([
+      { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+      { animalId: 41, scene: 'coral-reef', observedAt: '2026-12-24T12:10:00.000Z' },
+    ]);
+  });
+
+  it('rejects invalid observe ids and keeps the first observation timestamp', () => {
+    const notebook = TestBed.inject(NotebookService);
+    notebook.observe(0, 'rainforest', '2026-12-24T12:00:00.000Z');
+    notebook.observe(-2, 'rainforest', '2026-12-24T12:00:00.000Z');
+    notebook.observe(1.5, 'rainforest', '2026-12-24T12:00:00.000Z');
+    notebook.observe(41, 'rainforest', '2026-12-24T12:00:00.000Z');
+    notebook.observe(41, 'rainforest', '2026-12-24T12:30:00.000Z');
+    notebook.observe(41, 'coral-reef', '2026-12-24T12:40:00.000Z');
+
+    expect(notebook.notebook().observations).toEqual([
+      { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+      { animalId: 41, scene: 'coral-reef', observedAt: '2026-12-24T12:40:00.000Z' },
+    ]);
+    expect(notebook.hasObserved(41, 'rainforest')).toBe(true);
+    expect(notebook.hasObserved(41, 'desert-scrub')).toBe(false);
+  });
+
+  it('reloads saved observations in a new notebook service', () => {
+    const notebook = TestBed.inject(NotebookService);
+    notebook.observe(41, 'rainforest', '2026-12-24T12:00:00.000Z');
+    notebook.observe(52, 'coral-reef', '2026-12-24T12:10:00.000Z');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const reloaded = TestBed.inject(NotebookService);
+
+    expect(reloaded.observationsFor('rainforest')).toEqual([
+      { animalId: 41, scene: 'rainforest', observedAt: '2026-12-24T12:00:00.000Z' },
+    ]);
+    expect(reloaded.observationsFor('coral-reef')).toEqual([
+      { animalId: 52, scene: 'coral-reef', observedAt: '2026-12-24T12:10:00.000Z' },
+    ]);
+  });
+
+  it('keeps notebook observations in memory when storage cannot be written', () => {
+    const notebook = TestBed.inject(NotebookService);
+    const originalSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = () => {
+      throw new Error('quota');
+    };
+
+    try {
+      notebook.observe(18, 'desert-scrub', '2026-12-24T13:00:00.000Z');
+      expect(notebook.hasObserved(18, 'desert-scrub')).toBe(true);
+      expect(notebook.observationsFor('desert-scrub')).toEqual([
+        { animalId: 18, scene: 'desert-scrub', observedAt: '2026-12-24T13:00:00.000Z' },
+      ]);
+    } finally {
+      localStorage.setItem = originalSetItem;
+    }
+  });
 });

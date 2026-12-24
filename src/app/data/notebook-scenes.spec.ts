@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeGameAnimal } from './game-data';
 import { GameAnimal } from './game.models';
-import { animalsForScene, drawWalk, NOTEBOOK_SCENES } from './notebook-scenes';
+import { animalKind, animalsForScene, drawWalk, NOTEBOOK_SCENES } from './notebook-scenes';
 
 const animal = (id: number, habitatTypes: string[], taxonomicClass: string): GameAnimal =>
   normalizeGameAnimal({ id, commonName: `Animal ${id}`, habitatTypes, taxonomicClass }) as GameAnimal;
@@ -58,5 +58,52 @@ describe('notebook scenes', () => {
       animals: [...shortPrimary, grassland],
       usedFallback: true,
     });
+  });
+
+  it('uses fallback habitats only when the primary pool is smaller than the scene spots', () => {
+    const rainforestPrimary = Array.from({ length: 6 }, (_, index) => animal(index + 1, ['tropical rainforest'], 'bird'));
+    const forestOnly = animal(20, ['forest'], 'mammal');
+    const paddedForest = animal(21, ['  Forest  '], 'mammal');
+    const reef = animal(30, ['coral reef'], 'fish');
+    const ocean = animal(31, ['ocean'], 'fish');
+
+    expect(animalsForScene([...rainforestPrimary, forestOnly], rainforest)).toEqual({
+      animals: rainforestPrimary,
+      usedFallback: false,
+    });
+    expect(animalsForScene([forestOnly, paddedForest], rainforest)).toEqual({
+      animals: [forestOnly, paddedForest],
+      usedFallback: true,
+    });
+    expect(animalsForScene([ocean, reef], NOTEBOOK_SCENES[1])).toEqual({
+      animals: [reef],
+      usedFallback: false,
+    });
+    expect(animalsForScene([ocean], NOTEBOOK_SCENES[1])).toEqual({
+      animals: [],
+      usedFallback: false,
+    });
+  });
+
+  it('prefers unseen animals and draws every match when the pool is smaller than five', () => {
+    const records = Array.from({ length: 8 }, (_, index) => animal(index + 1, ['tropical rainforest'], 'bird'));
+    const walk = drawWalk(records, rainforest, new Set([1, 2, 3, 4, 5, 6, 7]));
+    expect(walk).toHaveLength(6);
+    expect(walk.map((entry) => entry.animal.id)).toContain(8);
+
+    const smallPool = records.slice(0, 4);
+    const smallWalk = drawWalk(smallPool, rainforest, new Set());
+    expect(smallWalk).toHaveLength(4);
+    expect(smallWalk.map((entry) => entry.animal.id).sort((left, right) => left - right)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('maps taxonomic class aliases onto silhouette kinds', () => {
+    expect(animalKind(animal(1, ['forest'], 'Mammalia'))).toBe('mammal');
+    expect(animalKind(animal(2, ['forest'], 'Aves'))).toBe('bird');
+    expect(animalKind(animal(3, ['forest'], 'Amphibia'))).toBe('amphibian');
+    expect(animalKind(animal(4, ['coral reef'], 'fish'))).toBe('fish');
+    expect(animalKind(animal(5, ['desert'], 'Reptilia'))).toBe('reptile');
+    expect(animalKind(animal(6, ['forest'], 'Insecta'))).toBe('invertebrate');
+    expect(animalKind(animal(7, ['forest'], ''))).toBe('generic');
   });
 });
