@@ -77,6 +77,16 @@ describe('publishing rules', () => {
       stage: 'basecamp',
       pendingEventId: null,
     })).toBe(false);
+    expect(canPublishAtInstitute({
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14),
+      stage: 'returning',
+      pendingEventId: null,
+    })).toBe(false);
+    expect(canPublishAtInstitute({
+      ...createOutboundJourney(DESTINATIONS[0], [], 1, 0, 14),
+      stage: 'complete',
+      pendingEventId: null,
+    })).toBe(false);
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Bonin petrel');
     expect(createPaperResultText(['Bonin petrel'], 0)).toContain('Journal of Field Zoology');
     expect(createPaperResultText(['Bonin petrel', 'Blue whale'], 1)).toContain('Bonin petrel and Blue whale');

@@ -137,6 +137,21 @@ describe('ui preferences', () => {
     expect(saveShowsProgress({ ...createInitialSave(), papers: [{ id: 'paper', day: 2, animals: [{ animalId: 1, level: 'sighted' }], grant: 1, reputation: 1 }] })).toBe(true);
     expect(saveShowsProgress({ ...createInitialSave(), day: 2 })).toBe(true);
     expect(saveShowsProgress({ ...createInitialSave(), budget: 10 })).toBe(false);
+    expect(saveShowsProgress({
+      ...createInitialSave(),
+      fieldNotes: {
+        '33': {
+          animalId: 33,
+          points: 1,
+          level: 'sighted',
+          firstDayMet: 1,
+          lastResearchedDay: 1,
+          destinationId: 'amazon',
+          methods: ['Wait and observe'],
+          publishedLevel: null,
+        },
+      },
+    })).toBe(true);
   });
 
   it('loads a valid trip log and drops one whose animal ids are invalid', () => {
@@ -162,6 +177,14 @@ describe('ui preferences', () => {
       hintsCompact: false,
       firstFieldDayDone: true,
       tripLog: { ...tripLog, animalIds: [0] },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, budgetAtDeparture: -1 },
     }));
     expect(loadUiPrefs(storage).tripLog).toBeNull();
   });
