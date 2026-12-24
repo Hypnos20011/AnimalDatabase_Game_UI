@@ -176,4 +176,13 @@ describe('notebook scenes', () => {
     expect(sceneById('rainforest').id).toBe('rainforest');
     expect(sceneById('tundra' as typeof rainforest.id).id).toBe('rainforest');
   });
+
+  it('places remaining lone animals on their preferred hiding spots', () => {
+    expect(drawWalk([animal(1, ['tropical rainforest'], 'mammal')], rainforest, new Set())[0]?.spot.zone).toBe('ground');
+    expect(drawWalk([animal(2, ['tropical rainforest'], 'reptile')], rainforest, new Set())[0]?.spot.zone).toBe('trunk');
+    expect(drawWalk([animal(3, ['tropical rainforest'], 'invertebrate')], rainforest, new Set())[0]?.spot.zone).toBe('understory');
+    expect(drawWalk([animal(4, ['coral reef'], 'invertebrate')], reef, new Set())[0]?.spot.zone).toBe('coral');
+    expect(drawWalk([animal(5, ['desert'], 'bird')], desert, new Set())[0]?.spot.zone).toBe('sky');
+    expect(drawWalk([animal(6, ['desert'], 'reptile')], desert, new Set())[0]?.spot.zone).toBe('rock');
+  });
 });
