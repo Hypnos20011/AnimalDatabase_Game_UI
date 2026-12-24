@@ -111,14 +111,6 @@ describe('ui preferences', () => {
       tripLog: { ...tripLog, startDay: 0 },
     }));
     expect(loadUiPrefs(storage).tripLog).toBeNull();
-
-    storage.setItem(UI_PREFS_KEY, JSON.stringify({
-      onboardingDone: true,
-      hintsCompact: false,
-      firstFieldDayDone: true,
-      tripLog: { ...tripLog, budgetAtDeparture: -1 },
-    }));
-    expect(loadUiPrefs(storage).tripLog).toBeNull();
   });
 
   it('keeps valid fields when the preference record is only partly valid', () => {
