@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeGameAnimal } from './game-data';
+import { iucnTitle, notebookFacts, splitProfile } from './notebook-facts';
+
+describe('notebook facts', () => {
+  it('formats real measurements, skips missing fields and splits a fun fact', () => {
+    const animal = normalizeGameAnimal({
+      id: 9,
+      commonName: 'Forest deer',
+      habitat: 'Rainforest edge',
+      habitatTypes: ['tropical rainforest'],
+      rangeRegion: 'South America',
+      isEndemic: true,
+      endemicTo: 'Brazil',
+      lengthMmMin: 800,
+      lengthMmMax: 1200,
+      weightGramsMin: 12000,
+      weightGramsMax: 18000,
+      lifespanMonthsMin: 96,
+      lifespanMonthsMax: 144,
+      activityPattern: 'Diurnal',
+      iucnStatus: 'least concern',
+      profile: 'A quiet browser of understory leaves. Fun fact: It can freeze when startled.',
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(iucnTitle(animal.iucnStatus)).toBe('Least Concern');
+    expect(notebookFacts(animal).map((fact) => fact.label)).toEqual([
+      'Habitat',
+      'Habitat types',
+      'Range',
+      'Endemic',
+      'Length',
+      'Weight',
+      'Lifespan',
+      'Activity',
+    ]);
+    expect(notebookFacts(animal).find((fact) => fact.label === 'Length')?.value).toBe('80 cm to 1.2 m');
+    expect(splitProfile(animal.profile)).toEqual({
+      main: 'A quiet browser of understory leaves.',
+      funFact: 'It can freeze when startled.',
+    });
+  });
+
+  it('does not invent activity when the list record omitted it', () => {
+    const animal = normalizeGameAnimal({ id: 10, commonName: 'Unknown pattern' });
+    expect(animal?.activityPattern).toBe('Cathemeral');
+    expect(animal?.activityPatternKnown).toBeNull();
+    expect(notebookFacts(animal!).some((fact) => fact.label === 'Activity')).toBe(false);
+  });
+});

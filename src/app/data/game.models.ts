@@ -23,6 +23,18 @@ export interface GameAnimal {
   thumbnailUrl: string | null;
   isEndemic: boolean;
   endemicTo: string | null;
+  family?: string | null;
+  profile?: string | null;
+  lengthMmMin?: number | null;
+  weightGramsMin?: number | null;
+  weightGramsMax?: number | null;
+  lifespanMonthsMin?: number | null;
+  lifespanMonthsMax?: number | null;
+  heightMmMin?: number | null;
+  heightMmMax?: number | null;
+  wingspanMmMin?: number | null;
+  wingspanMmMax?: number | null;
+  activityPatternKnown?: ActivityPattern | null;
 }
 
 export interface Destination {

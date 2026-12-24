@@ -1,0 +1,278 @@
+app-field-scenes-page {
+  display: contents;
+}
+
+app-rainforest-scene,
+app-coral-reef-scene,
+app-desert-scrub-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.field-scenes-page,
+.field-notebook-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.scene-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.7rem;
+}
+
+.scene-switch,
+.notebook-toggle-button {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--journal-border-strong);
+  border-radius: 999px;
+  background: var(--journal-paper-bright);
+  color: var(--journal-ink);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.scene-switch.is-active,
+.notebook-toggle-button.is-active {
+  background: var(--journal-leaf);
+  border-color: var(--journal-leaf);
+  color: var(--journal-paper-bright);
+}
+
+.scene-switch:focus-visible,
+.notebook-toggle-button:focus-visible,
+.scene-silhouette:focus-visible,
+.notebook-card:focus-visible,
+#new-walk-button:focus-visible {
+  outline: 3px solid var(--journal-terracotta);
+  outline-offset: 2px;
+}
+
+.scene-plate {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 16rem;
+  overflow: hidden;
+  border: 2px solid var(--journal-ink);
+  border-radius: 0.2rem;
+  background: var(--journal-paper-deep);
+  box-shadow: inset 0 0 0 4px var(--journal-paper), 0 8px 16px rgba(66, 44, 29, 0.16);
+}
+
+.habitat-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.habitat-scene-front {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+app-animal-silhouette {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+app-animal-silhouette svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.scene-silhouette {
+  position: absolute;
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0.2rem;
+  border: 0;
+  background: transparent;
+  color: rgba(39, 50, 78, 0.62);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.scene-silhouette[data-spot="rf-sky"] { left: 78%; top: 14%; }
+.scene-silhouette[data-spot="rf-canopy"] { left: 30%; top: 24%; }
+.scene-silhouette[data-spot="rf-trunk"] { left: 46%; top: 42%; }
+.scene-silhouette[data-spot="rf-understory"] { left: 22%; top: 58%; }
+.scene-silhouette[data-spot="rf-ground"] { left: 62%; top: 70%; }
+.scene-silhouette[data-spot="rf-water"] { left: 38%; top: 86%; }
+.scene-silhouette[data-spot="cr-water"] { left: 72%; top: 22%; }
+.scene-silhouette[data-spot="cr-coral"] { left: 28%; top: 48%; }
+.scene-silhouette[data-spot="cr-fan"] { left: 58%; top: 42%; }
+.scene-silhouette[data-spot="cr-sand"] { left: 40%; top: 78%; }
+.scene-silhouette[data-spot="cr-crevice"] { left: 78%; top: 62%; }
+.scene-silhouette[data-spot="cr-water-2"] { left: 46%; top: 28%; }
+.scene-silhouette[data-spot="ds-sky"] { left: 74%; top: 16%; }
+.scene-silhouette[data-spot="ds-bush"] { left: 24%; top: 48%; }
+.scene-silhouette[data-spot="ds-rock"] { left: 62%; top: 50%; }
+.scene-silhouette[data-spot="ds-burrow"] { left: 38%; top: 72%; }
+.scene-silhouette[data-spot="ds-dune"] { left: 78%; top: 74%; }
+.scene-silhouette[data-spot="ds-ground"] { left: 50%; top: 64%; }
+
+.scene-silhouette.is-observed {
+  color: rgba(39, 50, 78, 0.88);
+}
+
+.scene-silhouette:hover,
+.scene-silhouette:focus-visible {
+  color: var(--journal-ink);
+  transform: translate(-50%, calc(-50% - 2px));
+}
+
+.observed-mark {
+  position: absolute;
+  right: -0.15rem;
+  bottom: -0.1rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--journal-stamp);
+}
+
+.observed-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.7rem;
+}
+
+.notebook-toggle {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+.notebook-entry,
+.field-notebook-page app-page-turner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(66, 44, 29, 0.45) transparent;
+}
+
+.scientific-name {
+  margin: 0 0 0.6rem;
+  font-style: italic;
+  color: var(--journal-muted);
+}
+
+.notebook-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+}
+
+.kind-line {
+  margin: 0;
+  color: var(--journal-ink-soft);
+  font-weight: 700;
+}
+
+.notebook-facts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.notebook-facts div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.notebook-facts dt {
+  color: var(--journal-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.notebook-facts dd {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+
+.notebook-profile {
+  margin: 0 0 0.7rem;
+  line-height: 1.45;
+}
+
+.notebook-card-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.notebook-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.4rem;
+  border: 1px solid var(--journal-border);
+  border-radius: var(--journal-radius);
+  background: var(--journal-paper-bright);
+  color: inherit;
+  text-align: left;
+}
+
+.notebook-card-name {
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-silhouette,
+  .scene-silhouette:hover,
+  .scene-silhouette:focus-visible {
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (max-width: 1023px) {
+  .scene-plate {
+    min-height: 18rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .scene-silhouette {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+}
+
+@media (max-width: 456px) {
+  .notebook-card-list {
+    grid-template-columns: 1fr;
+  }
+}

@@ -26,6 +26,26 @@ describe('game data', () => {
     expect(normalizeGameAnimal({ id: 13, endemicTo: 'Madagascar' })?.endemicTo).toBe('Madagascar');
   });
 
+  it('keeps optional notebook facts from the animal list without changing game defaults', () => {
+    expect(normalizeGameAnimal({
+      id: 41,
+      family: 'Accipitridae',
+      profile: 'A canopy hunter.',
+      lengthMmMin: 860,
+      weightGramsMax: 9000,
+      activityPattern: 'Diurnal',
+    })).toMatchObject({
+      family: 'Accipitridae',
+      profile: 'A canopy hunter.',
+      lengthMmMin: 860,
+      weightGramsMax: 9000,
+      activityPattern: 'Diurnal',
+      activityPatternKnown: 'Diurnal',
+    });
+    expect(normalizeGameAnimal({ id: 42 })?.activityPatternKnown).toBeNull();
+    expect(normalizeGameAnimal({ id: 42 })?.activityPattern).toBe('Cathemeral');
+  });
+
   it('preserves API conservation status, maximum length and lazy thumbnail metadata', () => {
     expect(normalizeGameAnimal({
       id: 28,

@@ -29,6 +29,12 @@ const readStringList = (value: unknown): string[] | null => {
 const readEnum = <T extends string>(value: unknown, values: T[], fallback: T): T =>
   typeof value === 'string' && values.includes(value as T) ? (value as T) : fallback;
 
+const readNumber = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+const readKnownEnum = <T extends string>(value: unknown, values: T[]): T | null =>
+  typeof value === 'string' && values.includes(value as T) ? (value as T) : null;
+
 export function normalizeGameAnimal(value: unknown): GameAnimal | null {
   if (typeof value !== 'object' || value === null || !('id' in value)) {
     return null;
@@ -53,10 +59,22 @@ export function normalizeGameAnimal(value: unknown): GameAnimal | null {
     skittishness: readEnum(animal['skittishness'], skittishnessLevels, GAME_FACT_DEFAULTS.skittishness),
     handlingOk: typeof animal['handlingOk'] === 'boolean' ? animal['handlingOk'] : GAME_FACT_DEFAULTS.handlingOk,
     iucnStatus: readString(animal['iucnStatus']),
-    lengthMmMax: typeof animal['lengthMmMax'] === 'number' && Number.isFinite(animal['lengthMmMax']) ? animal['lengthMmMax'] : null,
+    lengthMmMax: readNumber(animal['lengthMmMax']),
     thumbnailUrl: readString(animal['thumbnailUrl']),
     isEndemic: typeof animal['isEndemic'] === 'boolean' ? animal['isEndemic'] : GAME_FACT_DEFAULTS.isEndemic,
     endemicTo: readString(animal['endemicTo']) ?? GAME_FACT_DEFAULTS.endemicTo,
+    family: readString(animal['family']),
+    profile: readString(animal['profile']),
+    lengthMmMin: readNumber(animal['lengthMmMin']),
+    weightGramsMin: readNumber(animal['weightGramsMin']),
+    weightGramsMax: readNumber(animal['weightGramsMax']),
+    lifespanMonthsMin: readNumber(animal['lifespanMonthsMin']),
+    lifespanMonthsMax: readNumber(animal['lifespanMonthsMax']),
+    heightMmMin: readNumber(animal['heightMmMin']),
+    heightMmMax: readNumber(animal['heightMmMax']),
+    wingspanMmMin: readNumber(animal['wingspanMmMin']),
+    wingspanMmMax: readNumber(animal['wingspanMmMax']),
+    activityPatternKnown: readKnownEnum(animal['activityPattern'], activityPatterns),
   };
 }
 

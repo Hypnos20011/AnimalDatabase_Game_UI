@@ -31,7 +31,8 @@
               "src/app/ui/institute-page/institute-page.css",
               "src/app/ui/field-day-page/field-day-page.css",
               "src/app/ui/archive-page/archive-page.css",
-              "src/app/ui/paper-reader/paper-reader.css"
+              "src/app/ui/paper-reader/paper-reader.css",
+              "src/app/ui/field-scenes-page/field-scenes-page.css"
             ]
           },
           "configurations": {
