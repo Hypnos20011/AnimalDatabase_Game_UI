@@ -289,6 +289,40 @@ describe('ui preferences', () => {
       tripLog: tripLogWithoutBudget,
     }));
     expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, budgetAtDeparture: '2400' },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { ...tripLog, startDay: '1' },
+    }));
+    expect(loadUiPrefs(storage).tripLog).toBeNull();
+  });
+
+  it('falls back to default hint and first-field-day flags when those values are not booleans', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, JSON.stringify(progressSave()));
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: 'yes',
+      firstFieldDayDone: 1,
+      tripLog: null,
+    }));
+
+    expect(loadUiPrefs(storage)).toEqual({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: false,
+      tripLog: null,
+    });
   });
 
   it('leaves onboarding in place when only the trip log is cleared', () => {
