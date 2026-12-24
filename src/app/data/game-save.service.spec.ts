@@ -686,4 +686,37 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a field day whose remaining hours, met animals, or pending encounter are invalid', () => {
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const invalidSaves = [
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, hoursRemaining: -1 } },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, animalsMet: [0] } },
+      },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: { ...fieldDay, expedition: { ...fieldDay.expedition!, pendingEncounter: { commonName: 'Chamois' } } },
+      },
+      {
+        ...createInitialSave(),
+        journey: { ...journey, currentLegIndex: -1 },
+      },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });

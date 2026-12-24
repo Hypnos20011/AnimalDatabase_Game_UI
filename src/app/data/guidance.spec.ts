@@ -201,6 +201,16 @@ describe('next-step guidance', () => {
     expect(unaffordable).toMatchObject({ id: 'M3', text: 'Galápagos Islands costs more than your funds. Try a closer field site.', actionLabel: null, target: null });
   });
 
+  it('uses packing-plan guidance on the map after a preset is chosen', () => {
+    const result = nextStep(input({
+      activeView: 'map',
+      selectedPreset: 'light',
+      plan: createPresetTripPlan(highlands, 'light'),
+    }));
+
+    expect(result).toMatchObject({ id: 'N2', text: 'Ready to go: food for 1 field day.', actionLabel: 'Depart' });
+  });
+
   it('uses N0 before a preset, N1 when unaffordable, and N2 when ready', () => {
     const noPreset = nextStep(input({
       activeView: 'plan',

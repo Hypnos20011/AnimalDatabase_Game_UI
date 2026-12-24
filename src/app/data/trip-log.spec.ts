@@ -87,5 +87,29 @@ describe('trip log fallback', () => {
 
     expect(animalsFromUnloggedReturn(save, journey, endDay)).toEqual([35]);
   });
+
+  it('uses the return-travel window when no field day was started', () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, [], 2, 0, 3),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const journey = createReturnJourney(camp, destination);
+    const endDay = 12;
+    const save = {
+      ...createInitialSave(),
+      day: endDay,
+      fieldNotes: {
+        '35': note(35, 7, 'scottish-highlands'),
+        '36': note(36, 6, 'scottish-highlands'),
+        '34': note(34, 12, 'scottish-highlands'),
+        '33': note(33, 8, 'amazon'),
+      },
+    };
+
+    expect(journey.expedition).toBeNull();
+    expect(animalsFromUnloggedReturn(save, journey, endDay).slice().sort((left, right) => left - right)).toEqual([34, 35]);
+  });
 });
 

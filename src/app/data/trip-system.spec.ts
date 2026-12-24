@@ -323,6 +323,49 @@ describe('journey system', () => {
     expect(journey.pendingEventId).toBe('calm');
   });
 
+  it('keeps destination and transport events on the matching journey legs', () => {
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon')!;
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos')!;
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const eventsForLeg = (destination: typeof amazon, transportType: string) => {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 80; seed += 1) {
+        let journey = createOutboundJourney(destination, [], 8, 2, seed, JOURNEY_EVENTS);
+        while (journey.stage === 'outbound') {
+          const leg = journey.legs[journey.currentLegIndex];
+          if (leg.transportType === transportType && journey.pendingEventId) {
+            seen.add(journey.pendingEventId);
+          }
+          const event = JOURNEY_EVENTS.find((item) => item.id === journey.pendingEventId)!;
+          journey = applyJourneyChoice(journey, event, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+          journey = continueJourney(journey, destination, JOURNEY_EVENTS).journey;
+        }
+      }
+      return seen;
+    };
+
+    const amazonRiver = eventsForLeg(amazon, 'river crossing');
+    const amazonFlight = eventsForLeg(amazon, 'flight');
+    const galapagosFerry = eventsForLeg(galapagos, 'flight + ferry');
+    const highlandsTrain = eventsForLeg(highlands, 'train');
+    const highlandsFlight = eventsForLeg(highlands, 'flight');
+
+    expect(amazonRiver.has('river-weather')).toBe(true);
+    expect(amazonRiver.has('seasick')).toBe(true);
+    expect(amazonRiver.has('lost-luggage')).toBe(false);
+    expect(amazonRiver.has('customs')).toBe(false);
+    expect(amazonFlight.has('river-weather')).toBe(false);
+    expect(amazonFlight.has('seasick')).toBe(false);
+    expect(amazonFlight.has('lost-luggage')).toBe(true);
+    expect(galapagosFerry.has('seasick')).toBe(true);
+    expect(galapagosFerry.has('customs')).toBe(true);
+    expect(galapagosFerry.has('river-weather')).toBe(false);
+    expect(highlandsTrain.has('train-platform')).toBe(true);
+    expect(highlandsTrain.has('lost-luggage')).toBe(false);
+    expect(highlandsFlight.has('train-platform')).toBe(false);
+    expect(highlandsFlight.has('customs')).toBe(false);
+  });
+
   it('keeps every journey reputation award explicit and limited to configured event choices', () => {
     const reputationChoices = JOURNEY_EVENTS.flatMap((event) => event.choices
       .filter((choice) => choice.effect.reputation !== undefined)
