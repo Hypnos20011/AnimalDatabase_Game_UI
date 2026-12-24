@@ -1261,4 +1261,31 @@ describe('game save persistence', () => {
       expect(readGameSave(storage)).toEqual(createInitialSave());
     });
   });
+
+  it('resets a save whose remaining journey legs, field-day resources, or trail labels are missing', () => {
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const { legs: _legs, ...journeyWithoutLegs } = journey;
+    const { energy: _energy, ...expeditionWithoutEnergy } = expedition;
+    const { batteries: _batteries, ...expeditionWithoutBatteries } = expedition;
+    const { label: _label, ...startWithoutLabel } = expedition.trail.startNode;
+    const { phase: _phase, ...startWithoutPhase } = expedition.trail.startNode;
+    const { connectsTo: _connectsTo, ...campWithoutLinks } = expedition.trail.backToCamp;
+    const invalidSaves = [
+      { ...createInitialSave(), journey: journeyWithoutLegs },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutEnergy } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutBatteries } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutLabel } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutPhase } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, backToCamp: campWithoutLinks } } } },
+    ];
+
+    invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
 });
