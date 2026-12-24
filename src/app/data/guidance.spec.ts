@@ -175,6 +175,20 @@ describe('next-step guidance', () => {
       text: 'Plan your next expedition. Chamois in the Scottish Highlands could still be fully documented.',
       target: { action: 'open-world-map', destinationId: highlands.id },
     });
+    const rankedNotes = nextStep(input({
+      save: saveWithNotes([
+        note(33, 'amazon', 'studied', 'studied'),
+        note(34, 'amazon', 'sighted', 'sighted'),
+        note(35, highlands.id, 'studied', 'studied'),
+      ], { day: 8, budget: Number.MAX_SAFE_INTEGER }),
+      animalRecords: [chamois, blueWhale, normalizeGameAnimal({ id: 35, commonName: 'Hoatzin' }) as GameAnimal],
+      knownVisitedDestinationIds: DESTINATIONS.map((destination) => destination.id),
+    }));
+    expect(rankedNotes).toMatchObject({
+      id: 'H4',
+      target: { action: 'open-world-map', destinationId: 'amazon' },
+    });
+    expect(rankedNotes?.text).toContain('in the Amazon Rainforest could still be fully documented.');
     expect(fallback).toMatchObject({ id: 'H4', text: 'Plan your next expedition. Pick any field site you can afford.' });
     expect(completeHistoryFallback).toMatchObject({ id: 'H4', text: 'Plan your next expedition. Pick any field site you can afford.' });
   });
@@ -274,6 +288,26 @@ describe('next-step guidance', () => {
     expect(outboundClear).toMatchObject({ id: 'J2', text: 'Continue to London.', actionLabel: 'Continue journey' });
     expect(returnEvent?.id).toBe('J1');
     expect(returnClear).toMatchObject({ id: 'J3', text: 'Head home to Vienna. Your field notes travel safely with you.', actionLabel: 'Continue journey' });
+  });
+
+  it('names the last outbound and return stops and hides hub planning guidance during a journey', () => {
+    const outbound = createOutboundJourney(highlands, [], 5, 0, 9);
+    const lastOutbound = nextStep(input({
+      activeView: 'journey',
+      save: { ...createInitialSave(), journey: { ...outbound, currentLegIndex: outbound.legs.length - 1, pendingEventId: null } },
+    }));
+    const returning = createReturnJourney(basecampJourney(1), highlands);
+    const lastReturn = nextStep(input({
+      activeView: 'journey',
+      save: { ...createInitialSave(), journey: { ...returning, currentLegIndex: returning.legs.length - 1, pendingEventId: null } },
+    }));
+    const journeySave = { ...createInitialSave(), journey: outbound };
+
+    expect(lastOutbound).toMatchObject({ id: 'J2', text: 'Continue to Scottish Highlands.', actionLabel: 'Arrive at base camp' });
+    expect(lastReturn).toMatchObject({ id: 'J3', actionLabel: 'Arrive in Vienna' });
+    expect(nextStep(input({ activeView: 'hub', save: journeySave }))).toBeNull();
+    expect(nextStep(input({ activeView: 'map', save: journeySave }))).toBeNull();
+    expect(nextStep(input({ activeView: 'plan', save: journeySave }))).toBeNull();
   });
 
   it('selects the correct base-camp state with or without new findings', () => {

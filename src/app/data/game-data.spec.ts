@@ -290,4 +290,29 @@ describe('game data', () => {
     if (!highlands) return;
     expect(animalsForDestination(animals, highlands).map((animal) => animal.id)).toEqual([35, 42]);
   });
+
+  it('matches Amazon animals by South American range and rainforest, forest, or freshwater habitat', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 51, commonName: 'Amazon forest animal', rangeAreas: ['South America'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 52, commonName: 'Amazon rainforest animal', rangeAreas: ['south america'], habitatTypes: ['tropical rainforest'] }),
+      normalizeGameAnimal({ id: 53, commonName: 'Amazon river animal', rangeAreas: ['South America'], habitatTypes: ['freshwater'] }),
+      normalizeGameAnimal({ id: 54, commonName: 'Worldwide forest animal', rangeAreas: ['worldwide'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 55, commonName: 'European forest animal', rangeAreas: ['Europe'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 56, commonName: 'Unranged forest animal', rangeAreas: [], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 57, commonName: 'Amazon ocean animal', rangeAreas: ['South America'], habitatTypes: ['ocean'] }),
+    ].filter((animal) => animal !== null);
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon');
+
+    expect(amazon).toBeDefined();
+    if (!amazon) return;
+    expect(animalsForDestination(animals, amazon).map((animal) => animal.id)).toEqual([51, 52, 53, 54]);
+  });
+
+  it('does not count animals without a range area at any destination', () => {
+    const unranged = normalizeGameAnimal({ id: 58, commonName: 'Unranged animal', rangeAreas: [], habitatTypes: ['forest', 'mountains', 'grassland'] });
+
+    expect(unranged).not.toBeNull();
+    if (!unranged) return;
+    expect(DESTINATIONS.every((destination) => animalsForDestination([unranged], destination).length === 0)).toBe(true);
+  });
 });
