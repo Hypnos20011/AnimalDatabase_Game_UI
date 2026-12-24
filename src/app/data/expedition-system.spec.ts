@@ -161,6 +161,8 @@ describe('destination animal selection', () => {
     expect(getAnimalSelectionWeight(animal(12, { iucnStatus: 'DD' })!, false)).toBe(100);
     expect(getAnimalSelectionWeight(animal(13, { iucnStatus: null })!, false)).toBe(EXPEDITION_CONFIG.selection.defaultIucnWeight);
     expect(getAnimalSelectionWeight(animal(14, { iucnStatus: 'Least Concernish' })!, false)).toBe(EXPEDITION_CONFIG.selection.defaultIucnWeight);
+    expect(getAnimalSelectionWeight(animal(15, { iucnStatus: ' Endangered ' })!, false)).toBe(25);
+    expect(getAnimalSelectionWeight(animal(16, { iucnStatus: ' cr ' })!, false)).toBe(10);
 
     const counts = new Map<number, number>();
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -817,6 +819,11 @@ describe('field-day resources', () => {
       ...withRain,
       expedition: { ...withRain.expedition!, hoursRemaining: 3 },
     }, 'press-on', 8).journey.expedition?.pendingWeather).toBeNull();
+    expect(getWeatherChoices('storm', 12)).toEqual([]);
+    expect(() => resolveWeatherChoice({
+      ...fieldDay,
+      expedition: { ...fieldDay.expedition!, pendingWeather: 'storm' },
+    }, 'shelter', 8)).toThrow('This weather choice is unavailable.');
   });
 
   it('ends the field day when a weather choice uses the last remaining hour', () => {

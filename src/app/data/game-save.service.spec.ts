@@ -1283,6 +1283,19 @@ describe('game save persistence', () => {
       { ...createInitialSave(), papers: null },
       { ...createInitialSave(), fieldNotes: 'notes' },
       { ...createInitialSave(), journey: 'trip' },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: [] } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, pendingEncounter: [] } } },
+      {
+        ...createInitialSave(),
+        day: 12,
+        journey: {
+          ...fieldDay,
+          expedition: {
+            ...expedition,
+            trail: { ...expedition.trail, rows: expedition.trail.rows.map((row, index) => index === 0 ? { ...row } : row) },
+          },
+        },
+      },
       {
         ...createInitialSave(),
         day: 12,

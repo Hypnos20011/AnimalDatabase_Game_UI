@@ -2780,4 +2780,85 @@ describe('App', () => {
       expect(compiled.querySelector('.trail-map-node.is-current')?.getAttribute('data-node-id')).toBe(startId);
     }
   });
+
+  it('drops the fresh-game Standard preset when a different destination is chosen', async () => {
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(2)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect((compiled.querySelector('#packing-preset-standard') as HTMLInputElement).checked).toBe(true);
+    expect(compiled.querySelector('.packing-extra-option[aria-label^="Remove Binoculars"]')).not.toBeNull();
+
+    revealExpeditionCard(compiled, fixture, 'australian-outback');
+    (compiled.querySelector('#expedition-card-australian-outback') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(Array.from(compiled.querySelectorAll('input[name="packing-preset"]'), (input) => (input as HTMLInputElement).checked))
+      .toEqual([false, false, false]);
+    expect(Array.from(compiled.querySelectorAll('.packing-extra-option'), (button) => button.getAttribute('aria-pressed')))
+      .toEqual(['false', 'false', 'false', 'false', 'false', 'false', 'false']);
+    expect(compiled.querySelector('.packing-total')).toBeNull();
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Australian Outback: from EUR 716 all-in for a short trip. Choose how long to stay.');
+  });
+
+  it('keeps the packed preset and extras when the current destination is chosen again', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 2 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    (compiled.querySelector('#expedition-card-scottish-highlands') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect((compiled.querySelector('#packing-preset-light') as HTMLInputElement).checked).toBe(true);
+    expect(compiled.querySelector('.packing-extra-option[aria-label^="Remove Binoculars"]')).not.toBeNull();
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('Light + Binoculars');
+  });
+
+  it('finds catalogue animals by common name and returns to the first page after a search', async () => {
+    const records = [1, 2, 3, 4, 5, 6].map((id) => ({
+      id: 200 + id,
+      commonName: `Field animal ${id}`,
+      scientificName: `Animalia testus ${id}`,
+      habitatTypes: ['forest'],
+      rangeAreas: ['europe'],
+      thumbnailUrl: `https://example.test/field-animal-${id}.jpg`,
+    }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      fieldNotes: Object.fromEntries(records.map((record) => [String(record.id), fieldNote(record.id, 'sighted')])),
+    }));
+    const fixture = await initializeApp(records as unknown as typeof animalRecords);
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(4);
+    (compiled.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 2');
+
+    const search = compiled.querySelector('.catalogue-search input') as HTMLInputElement;
+    search.value = 'Field animal';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.page-turner-label')?.textContent?.trim()).toBe('Page 1');
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(4);
+
+    search.value = 'Field animal 6';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
+    expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Field animal 6');
+  });
 });

@@ -112,5 +112,40 @@ describe('trip log fallback', () => {
 
     expect(animalsFromUnloggedReturn(save, journey, 6).slice().sort((left, right) => left - right)).toEqual([35, 37]);
   });
+
+  it('lists an animal once when it appears in both the return-window notes and animals met', () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, [], 2, 0, 3),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 8, 3, destination.habitatTypes);
+    const finished = {
+      ...fieldDay,
+      expedition: {
+        ...fieldDay.expedition!,
+        status: 'summary' as const,
+        animalsMet: [35],
+        summary: {
+          dayStarted: 8,
+          animalsMet: [35],
+          choicesMade: [],
+          researchPointsGained: 0,
+          resourcesUsed: { food: 1, energy: 0, batteries: 0 },
+          lastOutcome: null,
+          returnMessage: 'Back at camp.',
+        },
+      },
+    };
+    const journey = createReturnJourney(finished, destination);
+    const save = {
+      ...createInitialSave(),
+      day: 12,
+      fieldNotes: { '35': note(35, 8, 'scottish-highlands') },
+    };
+
+    expect(animalsFromUnloggedReturn(save, journey, 12)).toEqual([35]);
+  });
 });
 

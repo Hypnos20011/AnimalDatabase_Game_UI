@@ -33,6 +33,7 @@ describe('publishing rules', () => {
       expect(calculatePaperRewards([selection('sighted', status)], 0).grant).toBe(Math.round(40 * multiplier));
     });
     expect(calculatePaperRewards([selection('sighted', null)], 0).grant).toBe(40);
+    expect(calculatePaperRewards([{ note: note(1, 'sighted'), animal: null }], 0).grant).toBe(40);
     expect(calculatePaperRewards([selection('sighted', 'Endangered')], 0).grant)
       .toBe(calculatePaperRewards([selection('sighted', 'endangered')], 0).grant);
   });
