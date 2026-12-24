@@ -179,6 +179,15 @@ describe('ui preferences', () => {
 
     expect(loadUiPrefs(storage).tripLog).toEqual(tripLog);
 
+    const emptyAnimals = { ...tripLog, animalIds: [] };
+    storage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: emptyAnimals,
+    }));
+    expect(loadUiPrefs(storage).tripLog).toEqual(emptyAnimals);
+
     storage.setItem(UI_PREFS_KEY, JSON.stringify({
       onboardingDone: true,
       hintsCompact: false,
