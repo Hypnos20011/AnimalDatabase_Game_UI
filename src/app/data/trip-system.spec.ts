@@ -57,6 +57,26 @@ describe('trip planning', () => {
     ]);
   });
 
+  it('requires a Galápagos permit and at least one whole food ration', () => {
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos')!;
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+
+    expect(validateTripPlan(galapagos, {
+      gearIds: [],
+      ownedGearIds: [],
+      food: 1,
+      batteries: 0,
+      permitSelected: false,
+    }, 5000).errors).toContain('This destination requires a permit before departure.');
+    expect(validateTripPlan(highlands, {
+      gearIds: [],
+      ownedGearIds: [],
+      food: 0.5,
+      batteries: 0,
+      permitSelected: false,
+    }, 2400).errors).toContain('Pack at least one food ration before departure.');
+  });
+
   it('does not charge negative supplies and floors fractional ration counts', () => {
     expect(calculateTripTotal(DESTINATIONS[0], {
       gearIds: [],
