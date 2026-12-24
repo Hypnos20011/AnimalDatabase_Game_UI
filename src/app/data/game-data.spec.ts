@@ -328,4 +328,20 @@ describe('game data', () => {
     if (!galapagos) return;
     expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([71, 73]);
   });
+
+  it('matches Borneo animals by Southeast Asian range and rainforest, forest, wetland, or freshwater habitat', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 61, commonName: 'Borneo wetland animal', rangeAreas: ['Southeast Asia'], habitatTypes: ['wetland'] }),
+      normalizeGameAnimal({ id: 62, commonName: 'Borneo river animal', rangeAreas: ['southeast asia'], habitatTypes: ['freshwater'] }),
+      normalizeGameAnimal({ id: 63, commonName: 'Borneo rainforest animal', rangeAreas: ['Southeast Asia'], habitatTypes: ['tropical rainforest'] }),
+      normalizeGameAnimal({ id: 64, commonName: 'Worldwide wetland animal', rangeAreas: ['worldwide'], habitatTypes: ['wetland'] }),
+      normalizeGameAnimal({ id: 65, commonName: 'Asian wetland animal', rangeAreas: ['Asia'], habitatTypes: ['wetland'] }),
+      normalizeGameAnimal({ id: 66, commonName: 'Borneo ocean animal', rangeAreas: ['Southeast Asia'], habitatTypes: ['ocean'] }),
+    ].filter((animal) => animal !== null);
+    const borneo = DESTINATIONS.find((destination) => destination.id === 'borneo');
+
+    expect(borneo).toBeDefined();
+    if (!borneo) return;
+    expect(animalsForDestination(animals, borneo).map((animal) => animal.id)).toEqual([61, 62, 63, 64]);
+  });
 });
