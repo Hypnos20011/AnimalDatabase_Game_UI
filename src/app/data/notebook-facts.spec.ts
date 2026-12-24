@@ -245,4 +245,21 @@ describe('notebook facts', () => {
       { label: 'Weight', value: '999 g to 1 kg' },
     ]);
   });
+
+  it('formats a 1.0 kg weight from 1001 g and a 3-year lifespan from 36 months', () => {
+    const animal = normalizeGameAnimal({
+      id: 22,
+      commonName: 'Just over a kilogram',
+      weightGramsMin: 1001,
+      lifespanMonthsMin: 36,
+      lifespanMonthsMax: 36,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Weight', value: '1.0 kg' },
+      { label: 'Lifespan', value: '3 years' },
+    ]);
+  });
 });
