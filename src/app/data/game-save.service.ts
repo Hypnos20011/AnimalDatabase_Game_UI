@@ -169,16 +169,27 @@ const isResearchPaper = (value: unknown): value is ResearchPaper => {
     && Array.isArray(animals)
     && animals.length >= PUBLISHING_CONFIG.paperSize.minimum
     && animals.length <= PUBLISHING_CONFIG.paperSize.maximum
-    && animals.every((animal) => typeof animal === 'object' && animal !== null
-      && typeof (animal as Record<string, unknown>)['animalId'] === 'number'
-      && Number.isSafeInteger((animal as Record<string, unknown>)['animalId'])
-      && ((animal as Record<string, unknown>)['animalId'] as number) > 0
-      && isResearchLevel((animal as Record<string, unknown>)['level']))
+    && animals.every((animal) => {
+      if (typeof animal !== 'object' || animal === null) return false;
+      const published = animal as Record<string, unknown>;
+      const methods = published['methods'];
+      return typeof published['animalId'] === 'number'
+        && Number.isSafeInteger(published['animalId'])
+        && (published['animalId'] as number) > 0
+        && isResearchLevel(published['level'])
+        && (published['destinationId'] === undefined || typeof published['destinationId'] === 'string')
+        && (methods === undefined || (Array.isArray(methods) && methods.every((method) => typeof method === 'string')))
+        && (published['points'] === undefined || isValidResource(published['points']))
+        && (published['firstDayMet'] === undefined || (typeof published['firstDayMet'] === 'number'
+          && Number.isSafeInteger(published['firstDayMet'])
+          && published['firstDayMet'] >= 1));
+    })
     && new Set(animals.map((animal) => (animal as Record<string, unknown>)['animalId'])).size === animals.length
     && isValidResource(paper['grant'])
     && Number.isSafeInteger(paper['grant'])
     && isValidResource(paper['reputation'])
-    && Number.isSafeInteger(paper['reputation']);
+    && Number.isSafeInteger(paper['reputation'])
+    && (paper['acceptanceText'] === undefined || typeof paper['acceptanceText'] === 'string');
 };
 
 const isGameSave = (value: unknown, allowMissingVisitedNodeIds = false): value is GameSave => {

@@ -1,0 +1,186 @@
+      <section class="page-section hub-page journal-page journal-page-left">
+        <app-page-turner [page]="shownHubPage()" [pageCount]="hubPageCount()" (pageChange)="hubPageChange.emit($event)">
+        @if (shownHubPage() === 1) {
+        <div class="section-head">
+          <div class="section-head-copy">
+            <span class="kicker">Research Expeditions · Field journal</span>
+            <h1>The Institute</h1>
+            <p class="page-subtitle">A world of remarkable wildlife is waiting to be understood.</p>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <app-resource-tab icon="#icon-budget" label="Available funds" [value]="budgetLabel()"></app-resource-tab>
+          <app-resource-tab icon="#icon-reputation" label="Reputation" [value]="formatCount(save().reputation, 'reputation point', 'reputation points')"></app-resource-tab>
+          <app-resource-tab icon="#icon-calendar" label="Current day" [value]="formatCount(save().day, 'day')"></app-resource-tab>
+        </div>
+
+        @if (journalPhotos().length === 0) {
+          <app-handwritten-note text="A fresh page" tone="terracotta"></app-handwritten-note>
+        } @else {
+          <div class="journal-photo-row">
+            @for (photo of journalPhotos(); track photo.id; let index = $index) {
+              <app-taped-photo [src]="photo.src" [alt]="photo.alt" [caption]="photo.caption" [label]="photo.label" [tilt]="index === 0 ? 'left' : 'right'"></app-taped-photo>
+            }
+          </div>
+        }
+        @if (paperResult(); as result) {
+          <app-ink-stamp title="Paper accepted" [detail]="paperStampDetail(result.text, result.paper.grant)" ink="red" shape="round"></app-ink-stamp>
+        }
+        @if (recentPages().length > 0) {
+          <app-section-label text="Recent pages"></app-section-label>
+          <ul class="recent-pages">
+            @for (page of recentPages(); track page.text) {
+              <li>
+                @if (page.paperId) {
+                  <button class="recent-page-link" type="button" (click)="openPaper.emit(page.paperId)">{{ page.text }}</button>
+                } @else {
+                  {{ page.text }}
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (baseStipendAvailable()) {
+          <article class="paper-locked-card base-stipend-card" aria-labelledby="base-stipend-title">
+            <span class="kicker">Institute support</span>
+            <h2 id="base-stipend-title">Base stipend</h2>
+            <p>Your funds do not cover another expedition and no new findings are left to publish. The institute offers a base stipend to bring your funds up to EUR {{ baseStipendConfig.targetBudget }}. It takes {{ baseStipendConfig.days }} days.</p>
+            <button id="base-stipend-button" class="btn" [class.btn-primary]="nextStep?.id === 'H3'" [class.btn-secondary]="nextStep?.id !== 'H3'" type="button" aria-label="Accept base stipend" (click)="acceptBaseStipend()">Accept base stipend</button>
+          </article>
+        }
+        @if (baseStipendReceived()) {
+          <article id="base-stipend-confirmation" class="paper-result-card base-stipend-confirmation" aria-live="polite" tabindex="-1">
+            <p>Base stipend received: funds brought up to EUR {{ baseStipendConfig.targetBudget }}.</p>
+          </article>
+        }
+
+        @if (currentTrip() && !(canWritePaper() && hasAnyFieldNotes())) {
+          <section class="paper-locked-card">
+            <span class="kicker">Papers are written in Vienna</span>
+            <h2>Return to the institute to publish</h2>
+            <p>Your unpublished field notes remain safe. Finish your current journey before writing a paper.</p>
+          </section>
+        }
+
+        <article class="briefing-card">
+          <span class="kicker">Institute briefing</span>
+          <h2>{{ instituteProgress().briefingHeading }}</h2>
+          <p>{{ instituteProgress().prompt }}</p>
+          <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
+        </article>
+        } @else {
+          <section class="paper-section publishing-desk" aria-labelledby="paper-section-title">
+            <div class="paper-section-heading">
+              <div>
+                <span class="kicker">Field notes to research papers</span>
+                <h2 id="paper-section-title" tabindex="-1">Write a paper</h2>
+                <p>Select new findings from {{ formatCount(publishingConfig.paperSize.minimum, 'animal') }} to {{ formatCount(publishingConfig.paperSize.maximum, 'animal') }}. Careful, patient research earns support for the next expedition. {{ researchLevelGuide() }}</p>
+              </div>
+              <span class="pill pill-sm">{{ formatCount(selectedPaperAnimalIds().length, 'animal') }} selected</span>
+            </div>
+
+            @if (paperResult(); as result) {
+              <article class="paper-result-card" aria-live="polite">
+                <span class="kicker">Paper accepted · Day {{ result.paper.day }}</span>
+                <h3>{{ result.text }}</h3>
+                <p>Grant received: <strong>{{ money(result.paper.grant) }}</strong> · Reputation earned: <strong>+{{ result.paper.reputation }}</strong></p>
+                <button class="btn btn-secondary" type="button" (click)="openPaper.emit(result.paper.id)">Read this paper</button>
+              </article>
+            }
+
+            @if (paperCandidates().length === 0) {
+              <div class="paper-empty-state">
+                <h3>No field notes are ready for a paper.</h3>
+                <p>Plan a trip on the world map and gather observations in the field.</p>
+              </div>
+            } @else {
+              <div class="paper-workspace">
+                <app-page-turner [page]="shownPaperPage()" [pageCount]="paperPageCount()" (pageChange)="setPaperPage($event)">
+                <div class="paper-animal-list" aria-label="Researched animals">
+                  @for (candidate of visiblePaperCandidates(); track candidate.note.animalId) {
+                    <label class="paper-animal-option" [class.is-unavailable]="!candidate.hasNewFindings">
+                      <input type="checkbox" [checked]="isPaperAnimalSelected(candidate.note.animalId)" [disabled]="!candidate.hasNewFindings || (!isPaperAnimalSelected(candidate.note.animalId) && selectedPaperAnimalIds().length >= publishingConfig.paperSize.maximum)" (change)="togglePaperAnimal(candidate.note.animalId, $any($event.target).checked)" />
+                      <span class="paper-animal-copy">
+                        @if (candidate.animal?.thumbnailUrl) { <img class="paper-note-photo" [src]="candidate.animal?.thumbnailUrl ?? ''" alt="" /> }
+                        <strong>{{ candidate.animal?.commonName ?? ('Animal #' + candidate.note.animalId) }}</strong>
+                        @if (candidate.animal?.scientificName) { <i>{{ candidate.animal?.scientificName }}</i> }
+                        <span><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(candidate.note.level) }}</span> · {{ formatCount(candidate.note.points, 'point') }}</span>
+                        @if (candidate.note.level !== 'fully documented') { <app-research-hint [encourage]="true"></app-research-hint> }
+                        <small>First met in {{ candidate.destination?.name ?? candidate.note.destinationId }} · Day {{ candidate.note.firstDayMet }}</small>
+                        <small>Methods: {{ candidate.note.methods.join(', ') }}</small>
+                        @if (candidate.hasNewFindings) {
+                          <small class="paper-availability">New findings ready to publish</small>
+                        } @else {
+                          <small class="paper-availability">{{ publishingConfig.noNewFindingsMessage }}</small>
+                        }
+                      </span>
+                    </label>
+                  }
+                </div>
+                </app-page-turner>
+
+                <aside class="paper-preview-card" aria-label="Paper reward preview">
+                  <span class="kicker">Before you publish</span>
+                  <h3>Research grant preview</h3>
+                  @if (paperRewardPreview(); as preview) {
+                    <div class="paper-preview-total"><span>Grant</span><strong>{{ money(preview.grant) }}</strong></div>
+                    <div class="paper-preview-total"><span>Reputation</span><strong>+{{ preview.reputation }}</strong></div>
+                    <small>Includes rarity and current reputation bonuses. Grant uses your reputation before this paper.</small>
+                  } @else {
+                    <p>Select at least one animal with new findings to preview the grant and reputation.</p>
+                  }
+                  <button class="btn stamp-button" [class.btn-primary]="nextStep?.id === 'H2'" [class.btn-secondary]="nextStep?.id !== 'H2'" [disabled]="!paperRewardPreview()" (click)="publishPaper()">Publish paper</button>
+                </aside>
+              </div>
+            }
+          </section>
+        }
+        </app-page-turner>
+      </section>
+      <section class="journal-page journal-page-right">
+        <app-section-label text="Where next?"></app-section-label>
+        <app-handwritten-note text="pick a field site" tone="terracotta"></app-handwritten-note>
+        <article class="map-feature">
+          <button type="button" class="map-feature-art journal-map" (click)="openMap.emit()">
+            <img src="assets/maps/world.svg" alt="World map showing research destinations" />
+            <span class="map-pin is-vienna" [style.left.%]="viennaLeft" [style.top.%]="viennaTop" aria-hidden="true"><span class="map-pin-label">Vienna</span></span>
+            @for (destination of destinations; track destination.id) {
+              @if (visitedDestinationIds().has(destination.id) || destination.id === suggestedCard()?.destination.id) {
+                <span class="map-pin" [class.is-suggested]="destination.id === suggestedCard()?.destination.id" [class.is-visited]="visitedDestinationIds().has(destination.id)" [style.left.%]="pinLeft(destination)" [style.top.%]="pinTop(destination)" aria-hidden="true">
+                  @if (visitedDestinationIds().has(destination.id)) { <span class="map-pin-label">{{ destination.name }}</span> }
+                </span>
+              }
+            }
+          </button>
+          <div class="feature-copy">
+            <div>
+              <h2>{{ instituteProgress().heading }}</h2>
+              <app-handwritten-note [text]="instituteProgress().body"></app-handwritten-note>
+            </div>
+            <button id="hub-map-action" class="btn" [class.btn-primary]="nextStep?.id === 'H1' || nextStep?.id === 'H4'" [class.btn-secondary]="nextStep?.id !== 'H1' && nextStep?.id !== 'H4'" (click)="openMap.emit()">Explore the world <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+          </div>
+        </article>
+        @if (suggestedCard(); as card) {
+          <app-taped-photo [src]="card.imageAnimal?.thumbnailUrl ?? ''" [alt]="card.imageAnimal?.commonName ?? card.destination.name" [caption]="card.imageAnimal?.commonName ?? card.wildlifeLabel" [label]="card.destination.name" tilt="right"></app-taped-photo>
+          <app-section-label text="At a glance"></app-section-label>
+          <div class="glance-row">
+            <app-index-card title="Travel" icon="#icon-budget" [cost]="money(card.destination.travelCost)"></app-index-card>
+            <app-index-card title="Permit" icon="#icon-reputation" [cost]="card.destination.permitPrice ? money(card.destination.permitPrice) : 'None'"></app-index-card>
+            <app-index-card title="Light preset" icon="#icon-calendar" [cost]="money(card.lightPrice)"></app-index-card>
+          </div>
+        }
+        @if (nextStep; as step) {
+          <app-next-step-bar variant="sticky" [step]="step" [compact]="hintsCompact" (stepAction)="nextStepAction.emit($event)"></app-next-step-bar>
+        }
+        <article class="catalogue-teaser">
+          <div class="teaser-copy">
+            <span class="kicker">Your records</span>
+            <h3>Animal catalogue</h3>
+            <p>{{ formatCount(catalogueEntryCount(), 'researched animal', 'researched animals') }}</p>
+            <p>Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}</p>
+          </div>
+          <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="openArchive.emit()"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
+        </article>
+      </section>

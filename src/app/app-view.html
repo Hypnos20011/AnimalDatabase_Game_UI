@@ -43,7 +43,7 @@
         <nav class="site-nav journal-tabs" aria-label="Main navigation">
           <button class="nav-link journal-tab journal-tab-institute" type="button" [class.is-active]="activeView() === 'hub' && shownHubPage() === 1" [attr.aria-current]="activeView() === 'hub' && shownHubPage() === 1 ? 'page' : null" (click)="showInstitute()"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11"></path><path d="M9 20v-6h6v6"></path></svg>Institute</button>
           <button class="nav-link journal-tab journal-tab-world" type="button" [class.is-active]="activeView() === 'map' || activeView() === 'plan'" [attr.aria-current]="activeView() === 'map' || activeView() === 'plan' ? 'page' : null" (click)="showView('map')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"></path></svg>World map</button>
-          <button class="nav-link journal-tab journal-tab-archive" type="button" [class.is-active]="activeView() === 'catalogue'" [attr.aria-current]="activeView() === 'catalogue' ? 'page' : null" (click)="showView('catalogue')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"></path><path d="M4 10h16M8 6v4"></path></svg>Archive</button>
+          <button class="nav-link journal-tab journal-tab-archive" type="button" [class.is-active]="activeView() === 'catalogue' || activeView() === 'paper'" [attr.aria-current]="activeView() === 'catalogue' || activeView() === 'paper' ? 'page' : null" (click)="showView('catalogue')"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"></path><path d="M4 10h16M8 6v4"></path></svg>Archive</button>
           <button class="nav-link journal-tab journal-tab-notes" type="button" [class.is-active]="fieldNotesCurrent()" [attr.aria-current]="fieldNotesCurrent() ? 'page' : null" (click)="showFieldNotes()"><svg class="journal-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"></path><path d="M15 3v5h5M9 13h6M9 17h4"></path></svg>Field notes</button>
           @if (currentTrip()?.stage === 'basecamp') { <button class="nav-link journal-tab journal-tab-field" type="button" [class.is-active]="activeView() === 'basecamp' || activeView() === 'expedition' || activeView() === 'field-summary'" (click)="showCurrentField()">{{ activeView() === 'field-summary' ? 'Day summary' : currentFieldDay()?.status === 'active' ? 'Field day' : 'Base camp' }}</button> }
           <app-settings-menu
@@ -57,183 +57,16 @@
       <p class="journal-date day-pill">Day {{ save().day }} · {{ journalPlace() }}</p>
       <main class="site-main journal-spread">
     @if (activeView() === 'hub') {
-      <section class="page-section hub-page journal-page journal-page-left">
-        <app-page-turner [page]="shownHubPage()" [pageCount]="hubPageCount()" (pageChange)="setHubPage($event)">
-        @if (shownHubPage() === 1) {
-        <div class="section-head">
-          <div class="section-head-copy">
-            <span class="kicker">Research Expeditions · Field journal</span>
-            <h1>The Institute</h1>
-            <p class="page-subtitle">A world of remarkable wildlife is waiting to be understood.</p>
-          </div>
-        </div>
-
-        <div class="stat-grid">
-          <app-resource-tab icon="#icon-budget" label="Available funds" [value]="budgetLabel()"></app-resource-tab>
-          <app-resource-tab icon="#icon-reputation" label="Reputation" [value]="formatCount(save().reputation, 'reputation point', 'reputation points')"></app-resource-tab>
-          <app-resource-tab icon="#icon-calendar" label="Current day" [value]="formatCount(save().day, 'day')"></app-resource-tab>
-        </div>
-
-        @if (journalPhotos().length === 0) {
-          <app-handwritten-note text="A fresh page" tone="terracotta"></app-handwritten-note>
-        } @else {
-          <div class="journal-photo-row">
-            @for (photo of journalPhotos(); track photo.id; let index = $index) {
-              <app-taped-photo [src]="photo.src" [alt]="photo.alt" [caption]="photo.caption" [label]="photo.label" [tilt]="index === 0 ? 'left' : 'right'"></app-taped-photo>
-            }
-          </div>
-        }
-        @if (paperResult(); as result) {
-          <app-ink-stamp title="Paper accepted" [detail]="paperStampDetail(result.text, result.paper.grant)" ink="red" shape="round"></app-ink-stamp>
-        }
-        @if (recentPages().length > 0) {
-          <app-section-label text="Recent pages"></app-section-label>
-          <ul class="recent-pages">
-            @for (page of recentPages(); track page.text) { <li>{{ page.text }}</li> }
-          </ul>
-        }
-
-        @if (baseStipendAvailable()) {
-          <article class="paper-locked-card base-stipend-card" aria-labelledby="base-stipend-title">
-            <span class="kicker">Institute support</span>
-            <h2 id="base-stipend-title">Base stipend</h2>
-            <p>Your funds do not cover another expedition and no new findings are left to publish. The institute offers a base stipend to bring your funds up to EUR {{ baseStipendConfig.targetBudget }}. It takes {{ baseStipendConfig.days }} days.</p>
-            <button id="base-stipend-button" class="btn" [class.btn-primary]="nextStep()?.id === 'H3'" [class.btn-secondary]="nextStep()?.id !== 'H3'" type="button" aria-label="Accept base stipend" (click)="acceptBaseStipend()">Accept base stipend</button>
-          </article>
-        }
-        @if (baseStipendReceived()) {
-          <article id="base-stipend-confirmation" class="paper-result-card base-stipend-confirmation" aria-live="polite" tabindex="-1">
-            <p>Base stipend received: funds brought up to EUR {{ baseStipendConfig.targetBudget }}.</p>
-          </article>
-        }
-
-        @if (currentTrip() && !(canWritePaper() && hasAnyFieldNotes())) {
-          <section class="paper-locked-card">
-            <span class="kicker">Papers are written in Vienna</span>
-            <h2>Return to the institute to publish</h2>
-            <p>Your unpublished field notes remain safe. Finish your current journey before writing a paper.</p>
-          </section>
-        }
-
-        <article class="briefing-card">
-          <span class="kicker">Institute briefing</span>
-          <h2>{{ instituteProgress().briefingHeading }}</h2>
-          <p>{{ instituteProgress().prompt }}</p>
-          <div class="briefing-footer"><span>Headquarters</span><strong>Vienna, Austria</strong></div>
-        </article>
-        } @else {
-          <section class="paper-section publishing-desk" aria-labelledby="paper-section-title">
-            <div class="paper-section-heading">
-              <div>
-                <span class="kicker">Field notes to research papers</span>
-                <h2 id="paper-section-title" tabindex="-1">Write a paper</h2>
-                <p>Select new findings from {{ formatCount(publishingConfig.paperSize.minimum, 'animal') }} to {{ formatCount(publishingConfig.paperSize.maximum, 'animal') }}. Careful, patient research earns support for the next expedition. {{ researchLevelGuide() }}</p>
-              </div>
-              <span class="pill pill-sm">{{ formatCount(selectedPaperAnimalIds().length, 'animal') }} selected</span>
-            </div>
-
-            @if (paperResult(); as result) {
-              <article class="paper-result-card" aria-live="polite">
-                <span class="kicker">Paper accepted · Day {{ result.paper.day }}</span>
-                <h3>{{ result.text }}</h3>
-                <p>Grant received: <strong>{{ money(result.paper.grant) }}</strong> · Reputation earned: <strong>+{{ result.paper.reputation }}</strong></p>
-              </article>
-            }
-
-            @if (paperCandidates().length === 0) {
-              <div class="paper-empty-state">
-                <h3>No field notes are ready for a paper.</h3>
-                <p>Plan a trip on the world map and gather observations in the field.</p>
-              </div>
-            } @else {
-              <div class="paper-workspace">
-                <app-page-turner [page]="shownPaperPage()" [pageCount]="paperPageCount()" (pageChange)="setPaperPage($event)">
-                <div class="paper-animal-list" aria-label="Researched animals">
-                  @for (candidate of visiblePaperCandidates(); track candidate.note.animalId) {
-                    <label class="paper-animal-option" [class.is-unavailable]="!candidate.hasNewFindings">
-                      <input type="checkbox" [checked]="isPaperAnimalSelected(candidate.note.animalId)" [disabled]="!candidate.hasNewFindings || (!isPaperAnimalSelected(candidate.note.animalId) && selectedPaperAnimalIds().length >= publishingConfig.paperSize.maximum)" (change)="togglePaperAnimal(candidate.note.animalId, $any($event.target).checked)" />
-                      <span class="paper-animal-copy">
-                        @if (candidate.animal?.thumbnailUrl) { <img class="paper-note-photo" [src]="candidate.animal?.thumbnailUrl ?? ''" alt="" /> }
-                        <strong>{{ candidate.animal?.commonName ?? ('Animal #' + candidate.note.animalId) }}</strong>
-                        @if (candidate.animal?.scientificName) { <i>{{ candidate.animal?.scientificName }}</i> }
-                        <span><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(candidate.note.level) }}</span> · {{ formatCount(candidate.note.points, 'point') }}</span>
-                        @if (candidate.note.level !== 'fully documented') { <app-research-hint [encourage]="true"></app-research-hint> }
-                        <small>First met in {{ candidate.destination?.name ?? candidate.note.destinationId }} · Day {{ candidate.note.firstDayMet }}</small>
-                        <small>Methods: {{ candidate.note.methods.join(', ') }}</small>
-                        @if (candidate.hasNewFindings) {
-                          <small class="paper-availability">New findings ready to publish</small>
-                        } @else {
-                          <small class="paper-availability">{{ publishingConfig.noNewFindingsMessage }}</small>
-                        }
-                      </span>
-                    </label>
-                  }
-                </div>
-                </app-page-turner>
-
-                <aside class="paper-preview-card" aria-label="Paper reward preview">
-                  <span class="kicker">Before you publish</span>
-                  <h3>Research grant preview</h3>
-                  @if (paperRewardPreview(); as preview) {
-                    <div class="paper-preview-total"><span>Grant</span><strong>{{ money(preview.grant) }}</strong></div>
-                    <div class="paper-preview-total"><span>Reputation</span><strong>+{{ preview.reputation }}</strong></div>
-                    <small>Includes rarity and current reputation bonuses. Grant uses your reputation before this paper.</small>
-                  } @else {
-                    <p>Select at least one animal with new findings to preview the grant and reputation.</p>
-                  }
-                  <button class="btn stamp-button" [class.btn-primary]="nextStep()?.id === 'H2'" [class.btn-secondary]="nextStep()?.id !== 'H2'" [disabled]="!paperRewardPreview()" (click)="publishPaper()">Publish paper</button>
-                </aside>
-              </div>
-            }
-          </section>
-        }
-        </app-page-turner>
-      </section>
-      <section class="journal-page journal-page-right">
-        <app-section-label text="Where next?"></app-section-label>
-        <app-handwritten-note text="pick a field site" tone="terracotta"></app-handwritten-note>
-        <article class="map-feature">
-          <button type="button" class="map-feature-art journal-map" (click)="showView('map')">
-            <img src="assets/maps/world.svg" alt="World map showing research destinations" />
-            <span class="map-pin is-vienna" [style.left.%]="viennaLeft" [style.top.%]="viennaTop" aria-hidden="true"><span class="map-pin-label">Vienna</span></span>
-            @for (destination of destinations; track destination.id) {
-              @if (visitedDestinationIds().has(destination.id) || destination.id === suggestedCard()?.destination.id) {
-                <span class="map-pin" [class.is-suggested]="destination.id === suggestedCard()?.destination.id" [class.is-visited]="visitedDestinationIds().has(destination.id)" [style.left.%]="pinLeft(destination)" [style.top.%]="pinTop(destination)" aria-hidden="true">
-                  @if (visitedDestinationIds().has(destination.id)) { <span class="map-pin-label">{{ destination.name }}</span> }
-                </span>
-              }
-            }
-          </button>
-          <div class="feature-copy">
-            <div>
-              <h2>{{ instituteProgress().heading }}</h2>
-              <app-handwritten-note [text]="instituteProgress().body"></app-handwritten-note>
-            </div>
-            <button id="hub-map-action" class="btn" [class.btn-primary]="nextStep()?.id === 'H1' || nextStep()?.id === 'H4'" [class.btn-secondary]="nextStep()?.id !== 'H1' && nextStep()?.id !== 'H4'" (click)="showView('map')">Explore the world <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-          </div>
-        </article>
-        @if (suggestedCard(); as card) {
-          <app-taped-photo [src]="card.imageAnimal?.thumbnailUrl ?? ''" [alt]="card.imageAnimal?.commonName ?? card.destination.name" [caption]="card.imageAnimal?.commonName ?? card.wildlifeLabel" [label]="card.destination.name" tilt="right"></app-taped-photo>
-          <app-section-label text="At a glance"></app-section-label>
-          <div class="glance-row">
-            <app-index-card title="Travel" icon="#icon-budget" [cost]="money(card.destination.travelCost)"></app-index-card>
-            <app-index-card title="Permit" icon="#icon-reputation" [cost]="card.destination.permitPrice ? money(card.destination.permitPrice) : 'None'"></app-index-card>
-            <app-index-card title="Light preset" icon="#icon-calendar" [cost]="money(card.lightPrice)"></app-index-card>
-          </div>
-        }
-        @if (nextStep(); as step) {
-          <app-next-step-bar variant="sticky" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
-        }
-        <article class="catalogue-teaser">
-          <div class="teaser-copy">
-            <span class="kicker">Your records</span>
-            <h3>Animal catalogue</h3>
-            <p>{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</p>
-            <p>Unpublished field notes: {{ formatCount(fieldNoteCount(), 'animal') }}</p>
-          </div>
-          <button class="btn btn-secondary btn-sm icon-button" aria-label="Open catalogue" (click)="showView('catalogue')"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-        </article>
-      </section>
+      <app-institute-page
+        [hubPage]="hubPage()"
+        [nextStep]="nextStep()"
+        [hintsCompact]="hintsCompact()"
+        (hubPageChange)="setHubPage($event)"
+        (openMap)="showView('map')"
+        (openArchive)="showView('catalogue')"
+        (openPaper)="openPaper($event)"
+        (nextStepAction)="handleNextStepAction($event)"
+      ></app-institute-page>
     } @else if (activeView() === 'map' || activeView() === 'plan') {
       <section class="journal-page journal-page-left page-section expedition-choice-page">
         <app-page-turner [page]="shownExpeditionPage()" [pageCount]="expeditionPageCount()" (pageChange)="setExpeditionPage($event)">
@@ -324,194 +157,12 @@
         </section>
       }
     } @else if (activeView() === 'expedition') {
-      @if (currentTrip(); as trip) {
-        @if (currentFieldDay(); as expedition) {
-          <div class="expedition-layout">
-            <section class="journal-page journal-page-left page-section expedition-page">
-              <div class="section-head">
-                <div class="section-head-copy">
-                  <span class="kicker">Trail notes</span>
-                  <h1 id="expedition-title" tabindex="-1">{{ tripDestination()?.name }}</h1>
-                  <p class="page-subtitle">{{ fieldPhaseLabel() }} · {{ formatCount(expedition.hoursRemaining, 'field hour') }} left · Day {{ save().day }}</p>
-                  <p class="page-subtitle field-hours-note">{{ fieldHoursNote() }}</p>
-                </div>
-                <app-ink-stamp title="Field day" [detail]="tripDestination()?.name ?? ''" ink="red" shape="round"></app-ink-stamp>
-              </div>
-              <svg class="trail-compass" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"></circle><path d="M24 6v8M24 34v8M6 24h8M34 24h8"></path><path d="M24 12l5 12-5 3-5-3 5-12Z"></path></svg>
-              <div class="trail-resource-tabs" aria-label="Field-day resources">
-                <app-resource-tab icon="#icon-time-sun" label="Daylight" [value]="daylightHoursLeft(expedition) + ' h'"></app-resource-tab>
-                <app-resource-tab icon="#icon-energy" label="Energy" [value]="'' + expedition.energy"></app-resource-tab>
-                <app-resource-tab icon="#icon-food" label="Food" [value]="'' + trip.food"></app-resource-tab>
-                <app-resource-tab icon="#icon-battery" label="Batteries" [value]="'' + expedition.batteries"></app-resource-tab>
-                <app-resource-tab icon="#icon-budget" label="Funds" [value]="budgetLabel()"></app-resource-tab>
-              </div>
-              <section id="trail-map-panel" class="trail-map-panel" aria-label="Expedition route map" tabindex="-1">
-                <div class="trail-map-toolbar">
-                  <button class="trail-map-legend-toggle" type="button" [attr.aria-expanded]="showTrailLegend()" (click)="toggleTrailLegend()">
-                    <svg class="trail-map-legend-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg>
-                    <span>Legend</span>
-                    <svg class="trail-map-legend-chevron" [class.is-open]="showTrailLegend()" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
-                  </button>
-                  <div class="trail-map-toolbar-copy"><span class="kicker">Connected trail</span><h2>Choose your next step</h2><p>The route continues upward from the trailhead.</p></div>
-                  <div class="field-time-badge" aria-label="Current field time">
-                    <svg class="field-time-icon" [class.is-warm]="currentFieldDayPart() !== 'night'" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="timeIconId()"></use></svg>
-                    <span><strong>{{ phaseLabel(currentFieldDayPart()) }}</strong><small>{{ daylightHoursLeft(expedition) }} h of daylight left</small></span>
-                  </div>
-                </div>
-                @if (showTrailLegend()) {
-                  <div class="trail-map-legend" aria-label="Trail map icon and route legend">
-                    <div class="trail-map-icon-legend" aria-label="Trail features">
-                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-animal"></use></svg>Animal nearby</span>
-                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-field-sign"></use></svg>Field sign</span>
-                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-rest"></use></svg>Rest spot</span>
-                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-weather"></use></svg>Weather</span>
-                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-rocky-ground"></use></svg>Rough ground</span>
-                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-quiet-spot"></use></svg>Quiet spot</span>
-                    </div>
-                    <div class="trail-map-state-legend" aria-label="Route states">
-                      <span><i class="legend-swatch is-walked"></i>Walked</span>
-                      <span><i class="legend-swatch is-current"></i>You are here</span>
-                      <span><i class="legend-swatch is-reachable"></i>Choose next</span>
-                      <span><i class="legend-swatch is-future"></i>Future trail</span>
-                      <span><i class="legend-swatch is-unreachable"></i>Out of reach</span>
-                    </div>
-                  </div>
-                }
-                @if (trailMapLayout(); as mapLayout) {
-                  <div class="trail-map-scroll">
-                    <svg class="trail-map-svg" width="420" [attr.height]="mapLayout.height" [attr.viewBox]="'0 0 420 ' + mapLayout.height" role="group" aria-labelledby="trail-map-title">
-                      <title id="trail-map-title">Expedition route from camp to the trailhead</title>
-                      <g class="trail-terrain" aria-hidden="true">
-                        <rect class="trail-ground" x="12" y="12" width="396" [attr.height]="mapLayout.height - 24" rx="18"></rect>
-                        @if (trailShowsHabitat('trees')) {
-                          @for (node of mapLayout.nodes; track node.node.id) {
-                            <g class="trail-tree" [attr.transform]="'translate(' + (node.x < 210 ? 28 : 392) + ' ' + node.y + ')'"><circle cx="0" cy="-8" r="9"></circle><circle cx="0" cy="2" r="7"></circle><path d="M-1 8v8"></path></g>
-                          }
-                        }
-                        @if (trailShowsHabitat('river')) {
-                          <path class="trail-river" [attr.d]="'M 36 28 C 80 ' + (mapLayout.height * 0.45) + ', 140 ' + (mapLayout.height * 0.62) + ', 70 ' + (mapLayout.height - 28)"></path>
-                        }
-                        @if (trailShowsHabitat('path')) {
-                          <path class="trail-path" [attr.d]="trailDecorPath(mapLayout)"></path>
-                        }
-                        @for (node of mapLayout.nodes; track node.node.id) {
-                          @if (node.node.type === 'return') {
-                            <g class="trail-camp" [attr.transform]="'translate(' + node.x + ' ' + (node.y - 42) + ')'"><path d="M-12 16 0 -4 12 16Z"></path><path d="M-4 16v-7h8v7"></path></g>
-                          }
-                        }
-                      </g>
-                      <g class="trail-map-edges" aria-hidden="true">
-                        @for (edge of mapLayout.edges; track edge.fromId + '-' + edge.toId) {
-                          <path class="trail-map-edge" [class.is-walked]="edge.state === 'walked'" [class.is-reachable]="edge.state === 'reachable'" [class.is-future]="edge.state === 'future'" [class.is-unreachable]="edge.state === 'unreachable'" [attr.d]="edge.path"></path>
-                        }
-                      </g>
-                      @for (node of mapLayout.nodes; track node.node.id) {
-                        <g class="trail-map-node" [attr.data-node-type]="node.node.type" [class.is-visited]="node.state === 'visited'" [class.is-current]="node.state === 'current'" [class.is-reachable]="node.state === 'reachable'" [class.is-future]="node.state === 'future'" [class.is-unreachable]="node.state === 'unreachable'" [attr.id]="'trail-map-node-' + node.node.id" [attr.data-node-id]="node.node.id" [attr.transform]="'translate(' + node.x + ' ' + node.y + ')'" [attr.role]="node.state === 'reachable' ? 'button' : 'img'" [attr.tabindex]="node.state === 'reachable' ? 0 : null" [attr.aria-current]="node.state === 'current' ? 'step' : null" [attr.aria-disabled]="node.state === 'reachable' ? 'false' : null" [attr.aria-label]="node.node.label + ': ' + (node.state === 'current' ? 'you are here' : node.state === 'reachable' ? 'choose next' : node.state === 'visited' ? 'walked' : node.state === 'future' ? 'future trail' : 'out of reach')" (click)="selectTrailMapNode(node)" (keydown)="handleTrailMapNodeKeydown($event, node)">
-                          <circle class="trail-map-node-halo" r="24"></circle>
-                          <circle class="trail-map-node-marker" r="19"></circle>
-                          <svg class="trail-map-node-icon" x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use class="trail-node-sketch" [attr.href]="trailIconId(node.node.type)" [attr.data-sketch]="node.node.type"></use></svg>
-                          <text class="trail-map-node-label" text-anchor="middle" y="43">@for (line of node.labelLines; track $index) { <tspan x="0" [attr.dy]="$index === 0 ? 0 : '1.1em'">{{ line }}</tspan> }</text>
-                          <text class="trail-map-node-status" text-anchor="middle" y="68">{{ node.state === 'current' ? 'You are here' : node.state === 'reachable' ? 'Choose next' : node.state === 'visited' ? 'Walked' : node.state === 'future' ? 'Future trail' : 'Out of reach' }}</text>
-                        </g>
-                      }
-                    </svg>
-                  </div>
-                }
-                <div class="trail-margin-notes">
-                  @for (note of trailMarginNotes(); track note) {
-                    <p class="trail-margin-note">{{ note }}</p>
-                  }
-                </div>
-              </section>
-              <div class="seen-today">
-                <p class="seen-today-label">Seen today</p>
-                @if (animalsSeenToday().length === 0) {
-                  <p class="seen-today-empty">Nothing seen yet today.</p>
-                } @else {
-                  <ul class="seen-today-list">
-                    @for (animal of animalsSeenToday(); track animal.id) {
-                      <li><app-taped-photo [src]="animal.src" [alt]="animal.name" [caption]="animal.name" tilt="none"></app-taped-photo></li>
-                    }
-                  </ul>
-                }
-              </div>
-            </section>
-            @if (!fieldPanelOpen()) {
-              <section class="journal-page journal-page-right">
-                @if (nextStep(); as step) {
-                  <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
-                }
-              </section>
-            }
-            <aside id="field-event-panel" class="expedition-side-panel journal-page journal-page-right" aria-label="Current field observation" tabindex="-1">
-              @if (fieldPanelOpen()) {
-                @if (nextStep(); as step) {
-                  <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
-                }
-              }
-              @if (expedition.pendingEncounter; as animal) {
-                <article class="field-event-card encounter-card">
-                  <div class="encounter-photo">
-                    <app-taped-photo [src]="animal.thumbnailUrl ?? ''" [alt]="animal.commonName" [caption]="encounterCaption()" tilt="left"></app-taped-photo>
-                  </div>
-                  <div class="encounter-body">
-                    <span class="kicker">Animal encounter · {{ phaseLabel(currentFieldDayPart()) }}</span>
-                    <h2>{{ animal.commonName }}</h2>
-                    <div class="encounter-stamps">
-                      @if (animal.dangerLevel === 'Venomous') { <app-ink-stamp title="Venomous" ink="red" shape="rect"></app-ink-stamp> }
-                      @if (animal.dangerLevel === 'Dangerous') { <app-ink-stamp title="Dangerous" ink="red" shape="rect"></app-ink-stamp> }
-                      @if (encounterResearchLabel(animal); as level) { <app-ink-stamp [title]="level" ink="navy" shape="rect"></app-ink-stamp> }
-                    </div>
-                    @if (animal.scientificName) { <p class="scientific-name"><i>{{ animal.scientificName }}</i></p> }
-                    <p class="encounter-scene">{{ animalHint(animal) }}</p>
-                    @if (encounterAnnotations(animal).length > 0) {
-                      <ul class="encounter-annotations">
-                        @for (note of encounterAnnotations(animal); track note) { <li>{{ note }}</li> }
-                      </ul>
-                    }
-                    <p class="field-choice-question">How do you want to observe it?</p>
-                    <div class="field-choice-list" role="group" aria-label="Choose an observation approach">
-                      @for (choice of encounterChoices(); track choice.id) {
-                        <button class="field-choice-card" [class.is-selected]="selectedEncounterChoice() === choice.id" [disabled]="!choice.enabled" [attr.aria-pressed]="selectedEncounterChoice() === choice.id" [attr.aria-describedby]="'encounter-cost-' + choice.id" (click)="selectEncounterChoice(choice.id)">
-                          <span class="choice-icon-box"><svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="encounterIconId(choice.id)"></use></svg></span>
-                          <span class="choice-copy"><strong>{{ choice.label }}</strong><small>{{ choice.reason ?? encounterChoiceDescription(choice.id) }}</small></span>
-                          <small class="choice-cost" [class.is-muted]="!choice.enabled" [id]="'encounter-cost-' + choice.id" [attr.aria-label]="encounterChoiceCostAriaLabel(choice.id)">@for (costLine of encounterChoiceCostLines(choice.id); track $index) { <span>{{ costLine }}</span> }</small>
-                        </button>
-                      }
-                    </div>
-                    <app-research-hint [line]="researchHint()"></app-research-hint>
-                    <button class="btn btn-primary encounter-confirm-button" appStampButton [disabled]="!selectedEncounterChoice()" (click)="observeSelectedEncounter()">Observe</button>
-                    <p class="encounter-outcome-note">Outcomes stay hidden until you decide.</p>
-                  </div>
-                </article>
-              }
-              @if (expedition.pendingWeather; as weather) {
-                <article class="field-event-card weather-card">
-                  <span class="kicker">Weather change</span>
-                  <h2>{{ weatherLabel(weather) }} along the trail</h2>
-                  <p>Choose how to respond to the conditions.</p>
-                  <div class="field-choice-list">
-                    @for (choice of weatherChoices(); track choice.id) {
-                      <div class="field-choice-item">
-                        <button class="btn btn-secondary" [disabled]="!choice.enabled" [attr.aria-describedby]="choice.reason ? 'weather-reason-' + choice.id : null" (click)="chooseWeatherAction(choice.id)">{{ choice.label }}</button>
-                        @if (choice.reason) { <small class="choice-disabled-reason" [id]="'weather-reason-' + choice.id">{{ choice.reason }}</small> }
-                      </div>
-                    }
-                  </div>
-                </article>
-              }
-              @if (expedition.lastOutcome; as outcome) {
-                <article class="field-outcome-card" aria-live="polite">
-                  <span class="kicker">Field notes updated</span>
-                  <p>{{ outcome.text }}</p>
-                  <strong>{{ fieldEffectLabel(outcome.effects) }}</strong>
-                  <app-research-hint [line]="researchHint()"></app-research-hint>
-                </article>
-              }
-            </aside>
-          </div>
-        }
-      }
+      <app-field-day-page
+        [nextStep]="nextStep()"
+        [hintsCompact]="hintsCompact()"
+        (nextStepAction)="handleNextStepAction($event)"
+        (fieldDayFinished)="showFieldSummary()"
+      ></app-field-day-page>
     } @else if (activeView() === 'field-summary') {
       @if (currentTrip(); as trip) {
         @if (trip.expedition?.summary; as summary) {
@@ -556,81 +207,18 @@
           <div class="basecamp-actions"><div class="start-field-day"><button id="start-field-day-button" class="btn" [class.btn-primary]="trip.food >= fieldDayFoodCost" [class.btn-secondary]="trip.food < fieldDayFoodCost" [class.stamp-button]="trip.food >= fieldDayFoodCost" [disabled]="trip.food < fieldDayFoodCost" (click)="startFieldDay()">Start field day · use {{ formatCount(fieldDayFoodCost, 'food ration') }}</button>@if (trip.food < fieldDayFoodCost) { <small class="choice-disabled-reason">No food left. Pack more rations before another field day.</small> }</div><button id="return-to-vienna-button" class="btn" [class.btn-primary]="trip.food < fieldDayFoodCost" [class.btn-secondary]="trip.food >= fieldDayFoodCost" [class.stamp-button]="trip.food < fieldDayFoodCost" (click)="returnToVienna()">Return to Vienna · {{ money(tripDestination()?.returnCost ?? 0) }} <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button></div>
         </section>
       }
+    } @else if (activeView() === 'paper') {
+      @if (openPaperReading(); as reading) {
+        <app-paper-reader [reading]="reading" (closed)="closePaper()"></app-paper-reader>
+      }
     } @else {
-      <div class="journal-page journal-page-span">
-        @if (nextStep(); as step) {
-          <app-next-step-bar variant="ribbon" [step]="step" [compact]="hintsCompact()" (stepAction)="handleNextStepAction($event)"></app-next-step-bar>
-        }
-      <section class="page-section catalogue-page">
-        <div class="section-head">
-          <div class="section-head-copy">
-            <span class="kicker">Your institute archive</span>
-            <h1>Animal catalogue</h1>
-            <p class="page-subtitle">A record of careful study, built from your field notes and published research. {{ researchLevelGuide() }}</p>
-          </div>
-          <span class="pill pill-sm archive-count">{{ formatCount(catalogueEntries().length, 'researched animal', 'researched animals') }}</span>
-        </div>
-
-        <div class="catalogue-summary-grid" aria-label="Research summary">
-          <article class="catalogue-summary-card"><span class="kicker">Sighted</span><strong>{{ formatCount(catalogueLevelCounts().sighted, 'animal') }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Studied</span><strong>{{ formatCount(catalogueLevelCounts().studied, 'animal') }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Fully documented</span><strong>{{ formatCount(catalogueLevelCounts().documented, 'animal') }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Papers published</span><strong>{{ formatCount(save().papers.length, 'paper') }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Grants earned</span><strong>{{ money(save().grantsEarned) }}</strong></article>
-          <article class="catalogue-summary-card"><span class="kicker">Reputation</span><strong>{{ formatCount(save().reputation, 'reputation point', 'reputation points') }}</strong></article>
-        </div>
-
-        @if (catalogueEntries().length === 0) {
-          <div class="empty-catalogue">
-            <span class="kicker">A fresh page</span>
-            <h2>Your research catalogue is waiting.</h2>
-            <p>Plan a trip on the world map, then observe animals in the field. Your research notes will be gathered here as your understanding grows.</p>
-            <button class="btn btn-primary stamp-button" (click)="showView('map')">Plan a trip on the world map <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></button>
-          </div>
-        } @else {
-          <div class="catalogue-filters" aria-label="Catalogue controls">
-            <label class="catalogue-search"><span>Search animals</span><input type="search" [value]="catalogueSearch()" (input)="setCatalogueSearch($any($event.target).value)" placeholder="Common or scientific name" /></label>
-            <label><span>Research level</span><select [value]="catalogueLevelFilter()" (change)="setCatalogueLevelFilter($any($event.target).value)"><option value="all">All levels</option><option value="sighted">Sighted</option><option value="studied">Studied</option><option value="fully documented">Fully documented</option></select></label>
-            <label><span>Publication</span><select [value]="cataloguePublicationFilter()" (change)="setCataloguePublicationFilter($any($event.target).value)"><option value="all">Published and unpublished</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label>
-            <label><span>Destination</span><select [value]="catalogueDestinationFilter()" (change)="setCatalogueDestinationFilter($any($event.target).value)"><option value="all">All destinations</option>@for (destination of destinations; track destination.id) { <option [value]="destination.id">{{ destination.name }}</option> }</select></label>
-            <label><span>Sort by</span><select [value]="catalogueSort()" (change)="setCatalogueSort($any($event.target).value)"><option value="name">Name</option><option value="recent">Most recently researched</option></select></label>
-          </div>
-
-          <app-page-turner [page]="shownCataloguePage()" [pageCount]="cataloguePageCount()" (pageChange)="setCataloguePage($event)">
-          @if (filteredCatalogueEntries().length === 0) {
-            <p class="catalogue-no-results">No researched animals match those controls. Try a different search or filter.</p>
-          } @else {
-            <div class="catalogue-animal-grid">
-              @for (entry of visibleCatalogueEntries(); track entry.note.animalId) {
-                <article class="catalogue-animal-card">
-                  <div class="catalogue-animal-heading">
-                    @if (entry.animal?.thumbnailUrl) {
-                      <img class="catalogue-thumbnail" [src]="entry.animal?.thumbnailUrl" [alt]="entry.animal?.commonName ?? ''" loading="lazy" />
-                    } @else {
-                      <div class="catalogue-thumbnail thumbnail-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-photo"></use></svg></div>
-                    }
-                    <div class="catalogue-animal-title">
-                      <h2>{{ catalogueAnimalName(entry) }}</h2>
-                      @if (entry.animal?.scientificName) { <p class="scientific-name"><i>{{ entry.animal?.scientificName }}</i></p> }
-                      <div class="catalogue-badges"><span class="pill pill-sm research-level-badge">{{ researchLevelLabel(entry.note.level) }}</span><span class="pill pill-sm">{{ isNotePublished(entry.note) ? 'Published' : 'Unpublished' }}</span></div>
-                      @if (entry.note.level !== 'fully documented') { <app-research-hint [encourage]="true"></app-research-hint> }
-                    </div>
-                  </div>
-                  <dl class="catalogue-animal-details">
-                    <div><dt>First met</dt><dd>{{ entry.destination?.name ?? entry.note.destinationId }} · Day {{ entry.note.firstDayMet }}</dd></div>
-                    <div><dt>Methods</dt><dd>{{ entry.note.methods.join(', ') }}</dd></div>
-                    <div><dt>Total research</dt><dd>{{ formatCount(entry.note.points, 'point') }}</dd></div>
-                    @if (entry.note.publishedLevel) { <div><dt>Published up to</dt><dd>{{ researchLevelLabel(entry.note.publishedLevel) }}</dd></div> }
-                  </dl>
-                  <a class="catalogue-animal-link" [href]="'https://unusualanimals.duckdns.org/animals/' + entry.note.animalId" target="_blank" rel="noopener noreferrer">View on Unusual Animals <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external-link"></use></svg></a>
-                </article>
-              }
-            </div>
-          }
-          </app-page-turner>
-        }
-      </section>
-      </div>
+      <app-archive-page
+        [nextStep]="nextStep()"
+        [hintsCompact]="hintsCompact()"
+        (openPaper)="openPaper($event)"
+        (openMap)="showView('map')"
+        (nextStepAction)="handleNextStepAction($event)"
+      ></app-archive-page>
     }
   </main>
       <a class="back-link journal-cover-link" href="/" aria-label="Back to Unusual Animals"><span class="back-link-full">Back to Unusual Animals</span><span class="back-link-mobile" aria-hidden="true">Back</span></a>
