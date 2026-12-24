@@ -449,6 +449,7 @@ describe('App', () => {
 
     expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
       budget: 2400 - expectedTotal,
+      ownedGearIds: ['binoculars'],
       journey: { destinationId: 'scottish-highlands', food: 3, batteries: 2, gearIds: ['binoculars'] },
     });
   });
@@ -580,6 +581,9 @@ describe('App', () => {
 
     expect(compiled.querySelector('.expedition-page')).not.toBeNull();
     expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null').journey.food).toBe(0);
+    const highlandsTrailNames = ['Heather slope', 'Rocky scree', 'Alpine meadow', 'Misty ridge', 'Forest edge', 'Shaded path', 'Mossy hollow', 'Fallen timber', 'Riverbank', 'Reed beds', 'Gravel bar', 'Backwater pool'];
+    const trailLabels = Array.from(compiled.querySelectorAll('.trail-map-node'), (node) => node.textContent ?? '');
+    expect(trailLabels.some((label) => highlandsTrailNames.some((name) => label.includes(name)))).toBe(true);
   });
 
   it('offers and accepts the institute base stipend when no findings remain', async () => {
@@ -2481,6 +2485,82 @@ describe('App', () => {
       expedition: { status: 'summary' },
     });
     expect((compiled.querySelector('#start-field-day-button') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('starts another field day after a summarized day and spends the remaining ration', async () => {
+    const destination = DESTINATIONS.find((item) => item.id === 'scottish-highlands')!;
+    const camp = {
+      ...createOutboundJourney(destination, ['headlamp'], 2, 2, 123),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const fieldDay = createFieldDay(camp, 8, 731, destination.habitatTypes);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 9,
+      journey: {
+        ...fieldDay,
+        expedition: {
+          ...fieldDay.expedition!,
+          status: 'summary' as const,
+          summary: {
+            dayStarted: 8,
+            animalsMet: [],
+            choicesMade: [],
+            researchPointsGained: 0,
+            resourcesUsed: { food: 1, energy: 4, batteries: 0 },
+            lastOutcome: null,
+            returnMessage: 'You return to camp with the day’s observations ready to record.',
+          },
+        },
+      },
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ onboardingDone: true, hintsCompact: false, firstFieldDayDone: true, tripLog: null }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.field-summary-page')).not.toBeNull();
+    (compiled.querySelector('#next-step-bar-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#start-field-day-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    expect(compiled.querySelector('.expedition-page')).not.toBeNull();
+    expect(saved.day).toBe(9);
+    expect(saved.journey).toMatchObject({
+      stage: 'basecamp',
+      food: 0,
+      expedition: { status: 'active', dayStarted: 9 },
+    });
+  });
+
+  it('keeps owned gear after the trip home is complete', async () => {
+    const journey = returningHome();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      day: 4,
+      budget: 2000,
+      ownedGearIds: ['binoculars'],
+      journey,
+    }));
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+      onboardingDone: true,
+      hintsCompact: false,
+      firstFieldDayDone: true,
+      tripLog: { destinationId: 'scottish-highlands', startDay: 1, budgetAtDeparture: 2400, animalIds: [], shown: false },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('#journey-continue-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')).toMatchObject({
+      ownedGearIds: ['binoculars'],
+      journey: null,
+    });
+    expect(compiled.querySelector('#trip-summary')).not.toBeNull();
   });
 
   it('advances the calendar when travel continues after a resolved journey event', async () => {

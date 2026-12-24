@@ -439,4 +439,24 @@ describe('game data', () => {
     expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([113, 115]);
     expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([114]);
   });
+
+  it('keeps mixed ocean and land animals off land paths and requires an ocean range at Galápagos', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 201, commonName: 'Amazon mixed animal', rangeAreas: ['South America'], habitatTypes: ['ocean', 'forest'] }),
+      normalizeGameAnimal({ id: 202, commonName: 'Highland mixed animal', rangeAreas: ['Europe'], habitatTypes: ['ocean', 'mountains'] }),
+      normalizeGameAnimal({ id: 203, commonName: 'South American ocean animal', rangeAreas: ['South America'], habitatTypes: ['ocean'] }),
+      normalizeGameAnimal({ id: 204, commonName: 'Pacific Ocean animal', rangeAreas: ['Pacific Ocean'], habitatTypes: ['ocean'] }),
+    ].filter((animal) => animal !== null);
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon');
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+
+    expect(amazon).toBeDefined();
+    expect(highlands).toBeDefined();
+    expect(galapagos).toBeDefined();
+    if (!amazon || !highlands || !galapagos) return;
+    expect(animalsForDestination(animals, amazon)).toEqual([]);
+    expect(animalsForDestination(animals, highlands)).toEqual([]);
+    expect(animalsForDestination(animals, galapagos).map((animal) => animal.id)).toEqual([204]);
+  });
 });

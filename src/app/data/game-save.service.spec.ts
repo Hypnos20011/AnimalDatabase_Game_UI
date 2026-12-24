@@ -27,6 +27,16 @@ class MemorySaveStorage implements SaveStorage {
   }
 }
 
+class UnwritableSaveStorage implements SaveStorage {
+  getItem(key: string): string | null {
+    return key === SAVE_KEY ? '{not valid json' : null;
+  }
+
+  setItem(): void {
+    throw new Error('quota');
+  }
+}
+
 describe('game save persistence', () => {
   it('creates and stores a fresh save when no save exists', () => {
     const storage = new MemorySaveStorage();
@@ -427,6 +437,13 @@ describe('game save persistence', () => {
 
     expect(readGameSave(storage)).toEqual(createInitialSave());
     expect(JSON.parse(storage.value ?? 'null')).toEqual(createInitialSave());
+  });
+
+  it('returns a fresh save when corrupt progress cannot be rewritten', () => {
+    const storage = new UnwritableSaveStorage();
+
+    expect(readGameSave(storage)).toEqual(createInitialSave());
+    expect(resetGameSave(storage)).toEqual(createInitialSave());
   });
 
   it('resets saves with an unsupported schema version', () => {
@@ -1154,6 +1171,91 @@ describe('game save persistence', () => {
     ];
 
     invalidSaves.forEach((save) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify(save);
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
+
+  it('resets a save whose remaining required trail, note, paper, or progress fields are missing', () => {
+    const validNote = {
+      animalId: 33,
+      points: 6,
+      level: 'studied' as const,
+      firstDayMet: 5,
+      lastResearchedDay: 7,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      publishedLevel: null,
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 4, 2, 357);
+    const baseCamp = { ...journey, stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 12, 731);
+    const expedition = fieldDay.expedition!;
+    const { schemaVersion: _schemaVersion, ...saveWithoutSchema } = createInitialSave();
+    const { stage: _stage, ...journeyWithoutStage } = journey;
+    const { destinationId: _destinationId, ...journeyWithoutDestination } = journey;
+    const { currentLegIndex: _currentLegIndex, ...journeyWithoutLegIndex } = journey;
+    const { status: _status, ...expeditionWithoutStatus } = expedition;
+    const { seed: _seed, ...expeditionWithoutSeed } = expedition;
+    const { randomState: _expeditionRandomState, ...expeditionWithoutRandomState } = expedition;
+    const { dayStarted: _dayStarted, ...expeditionWithoutDayStarted } = expedition;
+    const { currentNodeId: _currentNodeId, ...expeditionWithoutCurrentNode } = expedition;
+    const { currentRow: _currentRow, ...expeditionWithoutCurrentRow } = expedition;
+    const { quietSpotBonus: _quietSpotBonus, ...expeditionWithoutBonus } = expedition;
+    const { choicesMade: _choicesMade, ...expeditionWithoutChoices } = expedition;
+    const { animalsMet: _animalsMet, ...expeditionWithoutAnimalsMet } = expedition;
+    const { researchPointsGained: _researchPointsGained, ...expeditionWithoutResearch } = expedition;
+    const { rows: _rows, ...trailWithoutRows } = expedition.trail;
+    const { backToCamp: _backToCamp, ...trailWithoutCamp } = expedition.trail;
+    const { connectsTo: _connectsTo, ...startWithoutLinks } = expedition.trail.startNode;
+    const { animalId: _animalId, ...noteWithoutAnimalId } = validNote;
+    const { points: _points, ...noteWithoutPoints } = validNote;
+    const { level: _level, ...noteWithoutLevel } = validNote;
+    const { firstDayMet: _firstDayMet, ...noteWithoutFirstDay } = validNote;
+    const { destinationId: _noteDestinationId, ...noteWithoutDestination } = validNote;
+    const { methods: _methods, ...noteWithoutMethods } = validNote;
+    const remainingInvalidSaves = [
+      saveWithoutSchema,
+      { ...createInitialSave(), budget: '2400' },
+      { ...createInitialSave(), reputation: '0' },
+      { ...createInitialSave(), day: '1' },
+      { ...createInitialSave(), journey: journeyWithoutStage },
+      { ...createInitialSave(), journey: journeyWithoutDestination },
+      { ...createInitialSave(), journey: journeyWithoutLegIndex },
+      { ...createInitialSave(), journey: { ...journey, food: '4' } },
+      { ...createInitialSave(), journey: { ...journey, energy: '100' } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutStatus } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutSeed } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutRandomState } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutDayStarted } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutCurrentNode } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutCurrentRow } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutBonus } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutChoices } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutAnimalsMet } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: expeditionWithoutResearch } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { energy: 0, batteries: 0 } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { food: 1, batteries: 0 } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { food: 1, energy: 0 } } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: trailWithoutRows } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: trailWithoutCamp } } },
+      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, startNode: startWithoutLinks } } } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutAnimalId } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutPoints } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutLevel } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutFirstDay } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutDestination } },
+      { ...createInitialSave(), fieldNotes: { '33': noteWithoutMethods } },
+      { ...createInitialSave(), fieldNotes: { amazon: validNote } },
+      { ...createInitialSave(), papers: [{ day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' as const }] }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2 }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33 }] }] },
+      { ...createInitialSave(), papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ level: 'studied' as const }] }] },
+    ];
+
+    remainingInvalidSaves.forEach((save) => {
       const storage = new MemorySaveStorage();
       storage.value = JSON.stringify(save);
       expect(readGameSave(storage)).toEqual(createInitialSave());
