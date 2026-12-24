@@ -1732,8 +1732,7 @@ app-root .packing-preset-picker.is-locked .packing-depart-button {
 
 app-root .packing-preset-picker.is-locked .packing-preset-option,
 app-root .packing-preset-picker.is-locked .packing-preset-option.is-disabled,
-app-root .packing-preset-option.is-disabled,
-app-root .packing-extra-option:disabled {
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled {
   border-style: dashed;
   border-color: var(--journal-border-strong);
   background: var(--journal-paper-deep);
@@ -1745,18 +1744,18 @@ app-root .packing-extra-option:disabled {
 }
 
 app-root .packing-preset-picker.is-locked .packing-preset-option.is-selected,
-app-root .packing-preset-option.is-disabled.is-selected,
-app-root .packing-extra-option:disabled.is-selected {
+app-root .packing-preset-picker.is-locked .packing-preset-option.is-disabled.is-selected,
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled.is-selected {
   border-color: var(--journal-muted);
   box-shadow: none;
 }
 
 app-root .packing-preset-picker.is-locked .packing-preset-option:hover,
 app-root .packing-preset-picker.is-locked .packing-preset-option:active,
-app-root .packing-preset-option.is-disabled:hover,
-app-root .packing-preset-option.is-disabled:active,
-app-root .packing-extra-option:disabled:hover,
-app-root .packing-extra-option:disabled:active {
+app-root .packing-preset-picker.is-locked .packing-preset-option.is-disabled:hover,
+app-root .packing-preset-picker.is-locked .packing-preset-option.is-disabled:active,
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled:hover,
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled:active {
   border-color: var(--journal-border-strong);
   background: var(--journal-paper-deep);
   box-shadow: none;
@@ -1767,21 +1766,21 @@ app-root .packing-preset-picker.is-locked .packing-preset-option-copy strong,
 app-root .packing-preset-picker.is-locked .packing-preset-option-price strong,
 app-root .packing-preset-picker.is-locked .packing-extra-option,
 app-root .packing-preset-picker.is-locked .packing-extra-price,
-app-root .packing-extra-option:disabled,
-app-root .packing-extra-option:disabled .packing-extra-price {
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled,
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled .packing-extra-price {
   color: var(--journal-ink);
 }
 
 app-root .packing-preset-picker.is-locked .packing-preset-option-copy > span,
 app-root .packing-preset-picker.is-locked .packing-preset-option-price small,
 app-root .packing-preset-picker.is-locked .packing-extra-option small,
-app-root .packing-extra-option:disabled small {
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled small {
   color: var(--journal-muted);
 }
 
 app-root .packing-preset-picker.is-locked .packing-tins svg,
 app-root .packing-preset-picker.is-locked .packing-extra-icon,
-app-root .packing-extra-option:disabled .packing-extra-icon {
+app-root .packing-preset-picker.is-locked .packing-extra-option:disabled .packing-extra-icon {
   stroke: var(--journal-ink);
 }
 
@@ -1832,9 +1831,9 @@ button.btn.stamp-button:active:not(:disabled) {
   transform: rotate(-1deg);
 }
 
-app-root button.btn.packing-depart-button.stamp-button:disabled,
-app-root button.btn.btn-primary.packing-depart-button.stamp-button:disabled,
-app-root button.btn.btn-secondary.packing-depart-button.stamp-button:disabled {
+app-root .packing-preset-picker.is-locked button.btn.packing-depart-button.stamp-button:disabled,
+app-root .packing-preset-picker.is-locked button.btn.btn-primary.packing-depart-button.stamp-button:disabled,
+app-root .packing-preset-picker.is-locked button.btn.btn-secondary.packing-depart-button.stamp-button:disabled {
   opacity: 1;
   cursor: not-allowed;
   border: 1px dashed var(--journal-border-strong);
@@ -1844,8 +1843,8 @@ app-root button.btn.btn-secondary.packing-depart-button.stamp-button:disabled {
   transform: none;
 }
 
-app-root button.btn.packing-depart-button.stamp-button:disabled:hover,
-app-root button.btn.packing-depart-button.stamp-button:disabled:active {
+app-root .packing-preset-picker.is-locked button.btn.packing-depart-button.stamp-button:disabled:hover,
+app-root .packing-preset-picker.is-locked button.btn.packing-depart-button.stamp-button:disabled:active {
   background: var(--journal-paper-deep);
   color: var(--journal-ink);
   transform: none;
