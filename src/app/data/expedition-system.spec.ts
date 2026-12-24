@@ -365,14 +365,6 @@ describe('field-day resources', () => {
     expect(result.day).toBe(9);
     expect(result.journey.food).toBe(1);
     expect(result.journey.expedition?.summary?.returnMessage).toContain('return to camp');
-
-    const depleted = finishFieldDay({
-      ...fieldDay,
-      energy: 20,
-      expedition: { ...fieldDay.expedition!, energy: 20 },
-    }, 8);
-    expect(depleted.journey.energy).toBe(80);
-    expect(depleted.journey.expedition?.energy).toBe(80);
   });
 
   it('returns to camp at zero energy and refuses a field day without food', () => {

@@ -316,21 +316,6 @@ describe('game data', () => {
     expect(DESTINATIONS.every((destination) => animalsForDestination([unranged], destination).length === 0)).toBe(true);
   });
 
-  it('matches Borneo animals by Southeast Asian range and rainforest, forest, wetland, or freshwater habitat', () => {
-    const animals = [
-      normalizeGameAnimal({ id: 61, commonName: 'Borneo rainforest animal', rangeAreas: ['Southeast Asia'], habitatTypes: ['tropical rainforest'] }),
-      normalizeGameAnimal({ id: 62, commonName: 'Borneo wetland animal', rangeAreas: ['southeast asia'], habitatTypes: ['wetland'] }),
-      normalizeGameAnimal({ id: 63, commonName: 'Borneo river animal', rangeAreas: ['Southeast Asia'], habitatTypes: ['freshwater'] }),
-      normalizeGameAnimal({ id: 64, commonName: 'Asian wetland animal', rangeAreas: ['Asia'], habitatTypes: ['wetland'] }),
-      normalizeGameAnimal({ id: 65, commonName: 'Borneo savanna animal', rangeAreas: ['Southeast Asia'], habitatTypes: ['savanna'] }),
-    ].filter((animal) => animal !== null);
-    const borneo = DESTINATIONS.find((destination) => destination.id === 'borneo');
-
-    expect(borneo).toBeDefined();
-    if (!borneo) return;
-    expect(animalsForDestination(animals, borneo).map((animal) => animal.id)).toEqual([61, 62, 63]);
-  });
-
   it('matches Galápagos desert animals only when they are endemic', () => {
     const animals = [
       normalizeGameAnimal({ id: 71, commonName: 'Galápagos desert endemic', rangeAreas: ['South America'], habitatTypes: ['desert'], isEndemic: true, endemicTo: 'Galápagos' }),

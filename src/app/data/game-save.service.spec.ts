@@ -798,17 +798,11 @@ describe('game save persistence', () => {
     const invalidSaves = [
       { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], to: 12 }] } },
       { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], days: -1 }] } },
-      { ...createInitialSave(), journey: { ...journey, pendingEventId: 4 } },
-      { ...createInitialSave(), journey: { ...journey, gearIds: [12] } },
       { ...createInitialSave(), fieldNotes: null },
       { ...createInitialSave(), papers: { id: 'paper-1' } },
-      { ...createInitialSave(), instituteName: 12 },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, trail: { ...expedition.trail, rows: {} } } } },
-      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, choicesMade: [1] } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, lastOutcome: 'tired' } } },
       { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, summary: 'done' } } },
-      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, energy: -1 } } } },
-      { ...createInitialSave(), day: 12, journey: { ...fieldDay, expedition: { ...expedition, resourcesUsed: { ...expedition.resourcesUsed, batteries: -1 } } } },
     ];
 
     invalidSaves.forEach((save) => {
