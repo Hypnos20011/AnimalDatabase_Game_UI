@@ -9,7 +9,7 @@ import {
   writeGameSave,
 } from './game-save.service';
 import { DESTINATIONS, normalizeGameAnimal } from './game-data';
-import { createOutboundJourney } from './trip-system';
+import { applyJourneyChoice, createOutboundJourney } from './trip-system';
 import { createFieldDay } from './expedition-system';
 
 class MemorySaveStorage implements SaveStorage {
@@ -242,6 +242,78 @@ describe('game save persistence', () => {
     expect(migrated.journey?.expedition?.choicesMade).toEqual(['Handle with care']);
     expect(migrated.fieldNotes['33']?.methods).toEqual(['Handle with care']);
     expect(JSON.parse(storage.value ?? 'null').schemaVersion).toBe(5);
+  });
+
+  it('rewrites the previous handling label on a current schema save', () => {
+    const storage = new MemorySaveStorage();
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 3, 2, 357),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+    };
+    const journey = createFieldDay(baseCamp, 12, 731);
+    const expedition = journey.expedition!;
+    storage.value = JSON.stringify({
+      ...createInitialSave(),
+      day: 12,
+      journey: {
+        ...journey,
+        expedition: {
+          ...expedition,
+          choicesMade: ['Yoink it'],
+          summary: {
+            dayStarted: 12,
+            animalsMet: [33],
+            choicesMade: ['Yoink it'],
+            researchPointsGained: 3,
+            resourcesUsed: { food: 1, energy: 8, batteries: 0 },
+            lastOutcome: null,
+            returnMessage: 'You return to camp with the day’s observations ready to record.',
+          },
+        },
+      },
+      fieldNotes: {
+        '33': {
+          animalId: 33,
+          points: 3,
+          level: 'sighted',
+          firstDayMet: 12,
+          lastResearchedDay: 12,
+          destinationId: 'amazon',
+          methods: ['Yoink it'],
+          publishedLevel: null,
+        },
+      },
+    });
+
+    const migrated = readGameSave(storage);
+
+    expect(migrated.journey?.expedition?.choicesMade).toEqual(['Handle with care']);
+    expect(migrated.journey?.expedition?.summary?.choicesMade).toEqual(['Handle with care']);
+    expect(migrated.fieldNotes['33']?.methods).toEqual(['Handle with care']);
+    expect(JSON.parse(storage.value ?? 'null').fieldNotes['33'].methods).toEqual(['Handle with care']);
+  });
+
+  it('loads a current journey that predates lastEventId and keeps a saved last event', () => {
+    const storage = new MemorySaveStorage();
+    const started = createOutboundJourney(DESTINATIONS[0], ['headlamp'], 5, 2, 357);
+    const { lastEventId: _lastEventId, ...legacyJourney } = started;
+    storage.value = JSON.stringify({ ...createInitialSave(), journey: legacyJourney });
+
+    expect(readGameSave(storage).journey).toMatchObject({
+      pendingEventId: started.pendingEventId,
+      randomState: started.randomState,
+    });
+
+    const chosen = applyJourneyChoice(started, {
+      id: started.pendingEventId!,
+      title: 'Saved event',
+      description: 'A saved event.',
+      choices: [{ label: 'Continue', effect: {} }],
+    }, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+    writeGameSave(storage, { ...createInitialSave(), journey: chosen });
+
+    expect(readGameSave(storage).journey?.lastEventId).toBe(started.pendingEventId);
   });
 
   it('persists a pending event and random state so an in-progress trip resumes unchanged', () => {

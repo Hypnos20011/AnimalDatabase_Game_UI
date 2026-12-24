@@ -218,6 +218,36 @@ describe('journey system', () => {
     expect(seen.every((id, index) => index === 0 || id !== seen[index - 1])).toBe(true);
   });
 
+  it('still offers lost luggage on a flight and records the chosen event for the next leg', () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    const flightEvents = new Set<string>();
+    for (let seed = 1; seed <= 80; seed += 1) {
+      const journey = createOutboundJourney(highlands, [], 5, 2, seed, JOURNEY_EVENTS);
+      expect(journey.legs[0]?.transportType).toBe('flight');
+      if (journey.pendingEventId) flightEvents.add(journey.pendingEventId);
+    }
+    expect(flightEvents.has('lost-luggage')).toBe(true);
+
+    const started = createOutboundJourney(highlands, [], 5, 2, 3, JOURNEY_EVENTS);
+    const event = JOURNEY_EVENTS.find((item) => item.id === started.pendingEventId)!;
+    const chosen = applyJourneyChoice(started, event, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+    expect(chosen.lastEventId).toBe(event.id);
+
+    const { lastEventId: _lastEventId, ...legacyJourney } = chosen;
+    const continued = continueJourney(legacyJourney, highlands, JOURNEY_EVENTS).journey;
+    expect(continued.pendingEventId).toBeTruthy();
+  });
+
+  it('repeats the only eligible journey event when no alternative remains', () => {
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands')!;
+    let journey = createOutboundJourney(highlands, [], 5, 2, 3, [calmEvent]);
+    expect(journey.pendingEventId).toBe('calm');
+    journey = applyJourneyChoice(journey, calmEvent, 0, { budget: 2400, day: 1, reputation: 0 }).journey;
+    expect(journey.lastEventId).toBe('calm');
+    journey = continueJourney(journey, highlands, [calmEvent]).journey;
+    expect(journey.pendingEventId).toBe('calm');
+  });
+
   it('keeps every journey reputation award explicit and limited to configured event choices', () => {
     const reputationChoices = JOURNEY_EVENTS.flatMap((event) => event.choices
       .filter((choice) => choice.effect.reputation !== undefined)
