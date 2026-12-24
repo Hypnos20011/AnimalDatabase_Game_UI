@@ -213,4 +213,21 @@ describe('notebook facts', () => {
       { label: 'Lifespan', value: '23 months' },
     ]);
   });
+
+  it('formats a half-centimetre length and a 25-month lifespan', () => {
+    const animal = normalizeGameAnimal({
+      id: 18,
+      commonName: 'Tiny then older',
+      lengthMmMin: 5,
+      lifespanMonthsMin: 25,
+      lifespanMonthsMax: 25,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Length', value: '0.5 cm' },
+      { label: 'Lifespan', value: '2.1 years' },
+    ]);
+  });
 });
