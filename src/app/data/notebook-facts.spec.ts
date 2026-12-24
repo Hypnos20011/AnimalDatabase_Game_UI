@@ -132,4 +132,21 @@ describe('notebook facts', () => {
       { label: 'Lifespan', value: '1 month to 1 year' },
     ]);
   });
+
+  it('formats a single-sided measurement and a lifespan that is not a whole year', () => {
+    const animal = normalizeGameAnimal({
+      id: 14,
+      commonName: 'Short-lived moth',
+      lengthMmMin: 18,
+      lifespanMonthsMin: 18,
+      lifespanMonthsMax: 18,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Length', value: '1.8 cm' },
+      { label: 'Lifespan', value: '18 months' },
+    ]);
+  });
 });

@@ -58,6 +58,9 @@ describe('notebook persistence', () => {
 
     localStorage.setItem(NOTEBOOK_KEY, JSON.stringify([]));
     expect(readNotebook()).toEqual({ schemaVersion: 1, observations: [] });
+
+    localStorage.setItem(NOTEBOOK_KEY, JSON.stringify({ schemaVersion: 1 }));
+    expect(readNotebook()).toEqual({ schemaVersion: 1, observations: [] });
   });
 
   it('never writes rexp.save.v1 or rexp.ui.v1', () => {
