@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeGameAnimal, DESTINATIONS } from './game-data';
 import { FieldNote, ResearchLevel } from './game.models';
 import { PUBLISHING_CONFIG } from './publishing-data';
-import { calculatePaperRewards, canPublishAtInstitute, createPaperResultText, createPublishedPaper, describePaper, hasNewFindings, PaperSelection } from './publishing-system';
+import { calculatePaperRewards, canPublishAtInstitute, createPaperResultText, createPublishedPaper, describePaper, hasNewFindings, paperAnimalNames, PaperSelection } from './publishing-system';
 import { createOutboundJourney } from './trip-system';
 
 const note = (animalId: number, level: ResearchLevel, publishedLevel: ResearchLevel | null = null): FieldNote => ({
@@ -107,5 +107,71 @@ describe('publishing rules', () => {
     expect(reading.acceptanceText).toContain('day 7');
     expect(reading.findings[0].methods).toEqual(['Wait and observe']);
     expect(reading.findings[0].destinationName).toBe('Amazon Rainforest');
+  });
+
+  it('fills only the missing snapshot fields from the current field notes', () => {
+    const reading = describePaper(
+      { id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 1, level: 'studied', methods: ['Photograph'] }] },
+      { '1': note(1, 'fully documented', 'studied') },
+      [selection('studied').animal!],
+      DESTINATIONS,
+    );
+    expect(reading.findings[0]).toMatchObject({
+      methods: ['Photograph'],
+      destinationName: 'Amazon Rainforest',
+      points: 10,
+      firstDayMet: 2,
+    });
+  });
+
+  it('keeps a published paper readable when the animal record or notes are missing', () => {
+    const paper = {
+      id: 'paper-1',
+      day: 7,
+      grant: 100,
+      reputation: 2,
+      acceptanceText: 'Accepted by the Journal of Field Zoology.',
+      animals: [{ animalId: 99, level: 'sighted' as const, destinationId: 'lost-valley' }],
+    };
+    const reading = describePaper(paper, {}, [], DESTINATIONS);
+    expect(paperAnimalNames(paper, [])).toEqual(['Animal #99']);
+    expect(reading.title).toBe('Field notes on Animal #99');
+    expect(reading.acceptanceText).toBe('Accepted by the Journal of Field Zoology.');
+    expect(reading.findings[0]).toMatchObject({
+      commonName: 'Animal #99',
+      scientificName: null,
+      thumbnailUrl: null,
+      destinationName: 'lost-valley',
+      methods: [],
+      points: null,
+      firstDayMet: null,
+    });
+  });
+
+  it('lists every animal in a multi-animal paper title', () => {
+    const paper = createPublishedPaper(
+      [selection('sighted', 'Least Concern', null, 1), selection('studied', 'Least Concern', null, 2)],
+      1,
+      8,
+      160,
+      3,
+      'Accepted.',
+    );
+    const reading = describePaper(
+      paper,
+      { '1': note(1, 'sighted'), '2': note(2, 'studied') },
+      [selection('sighted').animal!, selection('studied', 'Least Concern', null, 2).animal!],
+      DESTINATIONS,
+    );
+    expect(paper.id).toBe('paper-2');
+    expect(reading.title).toBe('Field notes on Animal 1 and Animal 2');
+    expect(reading.findings.map((finding) => finding.commonName)).toEqual(['Animal 1', 'Animal 2']);
+  });
+
+  it('copies published methods so later note edits cannot rewrite the paper', () => {
+    const selected = selection('studied');
+    const published = createPublishedPaper([selected], 0, 4, 120, 2, 'Accepted.');
+    selected.note.methods.push('Photograph');
+    expect(published.animals[0].methods).toEqual(['Wait and observe']);
   });
 });

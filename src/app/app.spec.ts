@@ -763,7 +763,19 @@ describe('App', () => {
       budget: 2616,
       reputation: 100,
       grantsEarned: 216,
-      papers: [{ day: 1, grant: 216, reputation: 2, animals: [{ animalId: 33, level: 'studied' }] }],
+      papers: [{
+        day: 1,
+        grant: 216,
+        reputation: 2,
+        animals: [{
+          animalId: 33,
+          level: 'studied',
+          destinationId: 'amazon',
+          methods: ['Wait and observe', 'Field sign'],
+          points: 6,
+          firstDayMet: 5,
+        }],
+      }],
       fieldNotes: { '33': { publishedLevel: 'studied' } },
     });
     expect(compiled.querySelector('.paper-result-card')?.textContent).toContain('Bonin petrel');
@@ -778,6 +790,101 @@ describe('App', () => {
     (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(compiled.querySelector('.published-paper-link')?.textContent).toContain('Bonin petrel');
+  });
+
+  it('opens a published paper from recent pages and the archive, then returns to the archive', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{
+        id: 'paper-1',
+        day: 7,
+        grant: 100,
+        reputation: 2,
+        acceptanceText: 'Accepted by the Journal of Field Zoology.',
+        animals: [{ animalId: 33, level: 'studied', destinationId: 'amazon', methods: ['Wait and observe'], points: 6, firstDayMet: 5 }],
+      }],
+      fieldNotes: { '33': fieldNote(33, 'studied', 'studied') },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('.recent-page-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
+    expect(compiled.querySelector('.page-subtitle')?.textContent).toContain('Journal of Field Zoology');
+    (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.catalogue-page')).not.toBeNull();
+
+    (compiled.querySelector('.published-paper-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
+    (compiled.querySelector('.journal-tab-archive') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.catalogue-page')).not.toBeNull();
+    expect(compiled.querySelector('#paper-reader-title')).toBeNull();
+  });
+
+  it('keeps the findings recorded at publication after later research', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{
+        id: 'paper-1',
+        day: 7,
+        grant: 100,
+        reputation: 2,
+        animals: [{ animalId: 33, level: 'studied', destinationId: 'amazon', methods: ['Wait and observe'], points: 6, firstDayMet: 5 }],
+      }],
+      fieldNotes: {
+        '33': { ...fieldNote(33, 'fully documented', 'studied', 12, 'borneo'), methods: ['Photograph'], points: 12 },
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.published-paper-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const finding = compiled.querySelector('.paper-finding')?.textContent ?? '';
+    expect(finding).toContain('Studied');
+    expect(finding).toContain('Amazon Rainforest');
+    expect(finding).toContain('Wait and observe');
+    expect(finding).toContain('6 points');
+    expect(finding).not.toContain('Photograph');
+    expect(finding).not.toContain('Borneo');
+    expect(finding).not.toContain('Fully documented');
+  });
+
+  it('keeps archive filters after opening and closing a published paper', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ...createInitialSave(),
+      papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, animals: [{ animalId: 33, level: 'studied' }] }],
+      fieldNotes: {
+        '33': fieldNote(33, 'studied', 'studied', 12, 'amazon'),
+        '34': fieldNote(34, 'fully documented', 'fully documented', 10, 'east-african-savanna'),
+      },
+    }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (compiled.querySelector('.site-nav button:nth-of-type(3)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const destination = compiled.querySelectorAll('.catalogue-filters select')[2] as HTMLSelectElement;
+    destination.value = 'amazon';
+    destination.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
+    expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Bonin petrel');
+
+    (compiled.querySelector('.published-paper-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.catalogue-page')).not.toBeNull();
+    expect(compiled.querySelectorAll('.catalogue-animal-card')).toHaveLength(1);
+    expect(compiled.querySelector('.catalogue-animal-card h2')?.textContent).toContain('Bonin petrel');
   });
 
   it('clears the previous paper result when starting a new game', async () => {

@@ -319,15 +319,17 @@ describe('next-step guidance', () => {
     expect(noNodes).toMatchObject({ id: 'T5', text: 'No further trail points are reachable. Return to base camp.', actionLabel: 'Back to camp', target: { action: 'back-to-camp' } });
   });
 
-  it('shows D1 for a completed field day and null guidance in the catalogue', () => {
+  it('shows D1 for a completed field day and null guidance in the catalogue and paper reader', () => {
     const journey = finishSummary(basecampJourney(1));
     const summary = nextStep(input({ activeView: 'field-summary', save: { ...createInitialSave(), journey } }));
     const catalogue = nextStep(input({ activeView: 'catalogue' }));
+    const paper = nextStep(input({ activeView: 'paper' }));
     const summaryWithoutSavedJourney = nextStep(input({ activeView: 'field-summary' }));
 
     expect(summary).toMatchObject({ id: 'D1', text: 'Field day done. Continue to base camp to plan the next day.', actionLabel: 'Continue to base camp' });
     expect(summaryWithoutSavedJourney?.id).toBe('D1');
     expect(catalogue).toBeNull();
+    expect(paper).toBeNull();
   });
 
   it('sets stuck only for H3, N1, B2 and B3', () => {
