@@ -115,4 +115,27 @@ describe('animal API loading', () => {
     expect(api.loading()).toBe(false);
     expect(api.failed()).toBe(false);
   });
+
+  it('loads and normalizes animal details and returns null for an invalid detail payload', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const details = api.loadAnimalDetails(33);
+    http.expectOne('/api/animals/33').flush({ ...petrel, taxonomicClass: 'Aves' });
+    await expect(details).resolves.toMatchObject({ id: 33, commonName: 'Bonin petrel', kind: 'Aves' });
+
+    const invalid = api.loadAnimalDetails(34);
+    http.expectOne('/api/animals/34').flush({ commonName: 'Missing id' });
+    await expect(invalid).resolves.toBeNull();
+  });
+
+  it('loads animal images for a valid id', async () => {
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const images = [{ url: 'https://example.test/petrel.jpg' }];
+
+    const loading = api.loadAnimalImages(33);
+    http.expectOne('/api/animals/33/images').flush(images);
+    await expect(loading).resolves.toEqual(images);
+  });
 });

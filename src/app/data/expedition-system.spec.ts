@@ -4,8 +4,10 @@ import { EXPEDITION_CONFIG } from './expedition-data';
 import { JourneyState } from './game.models';
 import {
   createFieldDay,
+  currentDayPart,
   finishFieldDay,
   generateTrail,
+  getAnimalHint,
   getAnimalSelectionWeight,
   getEncounterChoices,
   getEncounterSuccessChance,
@@ -149,6 +151,7 @@ describe('destination animal selection', () => {
     expect(getAnimalSelectionWeight(common!, false)).toBeGreaterThan(getAnimalSelectionWeight(rare!, false));
     expect(getAnimalSelectionWeight(rare!, false)).toBe(10);
     expect(getAnimalSelectionWeight(lowercaseRare!, false)).toBe(10);
+    expect(getAnimalSelectionWeight(animal(4, { iucnStatus: 'CR' })!, false)).toBe(10);
 
     const counts = new Map<number, number>();
     for (let seed = 1; seed <= 400; seed += 1) {
@@ -176,6 +179,8 @@ describe('destination animal selection', () => {
     const first = selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [], false, 1).animal;
     const next = selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [first!.id], false, 1).animal;
     expect(next?.id).not.toBe(first?.id);
+    expect(selectEncounterAnimal([diurnal], 'morning', [], [], false, 1).fallback).toBe('field-sign');
+    expect([1, 4]).toContain(selectEncounterAnimal([diurnal, secondDiurnal], 'morning', [], [1, 4], false, 1).animal?.id);
   });
 
   it('falls back safely when the pool is empty and favors shy or rare animals at quiet spots', () => {
@@ -242,6 +247,17 @@ describe('encounter choice rules', () => {
     const leave = resolveEncounterChoice(animal(3)!, 'leave', context, 1);
     expect(leave).toMatchObject({ success: false, points: 0, effects: { reputation: 1 } });
     expect(Object.keys(leave.effects)).toEqual(['reputation']);
+    expect(() => resolveEncounterChoice(animal(8, { dangerLevel: 'Dangerous' })!, 'approach', context, 1))
+      .toThrow('Too risky to get close');
+  });
+
+  it('uses the most specific animal hint for danger, skittishness, and size', () => {
+    expect(getAnimalHint(animal(1, { dangerLevel: 'Dangerous', skittishness: 'High' })!))
+      .toBe(EXPEDITION_CONFIG.text.hints.dangerous);
+    expect(getAnimalHint(animal(2, { dangerLevel: 'Venomous' })!)).toBe(EXPEDITION_CONFIG.text.hints.venomous);
+    expect(getAnimalHint(animal(3, { skittishness: 'High' })!)).toBe(EXPEDITION_CONFIG.text.hints.skittish);
+    expect(getAnimalHint(animal(4, { lengthMmMax: 20 })!)).toBe(EXPEDITION_CONFIG.text.hints.tiny);
+    expect(getAnimalHint(animal(5)!)).toBe(EXPEDITION_CONFIG.text.hints.default);
   });
 
   it('uses the distant photo label for the encounter choice, saved method, and day-summary choice', () => {
@@ -555,5 +571,136 @@ describe('field-day resources', () => {
 
     expect(leave.reputationRemaining).toBe(100);
     expect(leave.effects.reputation).toBeUndefined();
+  });
+
+  it('starts another field day after the previous day is summarized', () => {
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const firstDay = createFieldDay(baseCamp, 8, 999);
+    const finished = finishFieldDay(firstDay, 8);
+    const secondDay = createFieldDay(finished.journey, finished.day, 1001);
+
+    expect(secondDay.food).toBe(0);
+    expect(secondDay.expedition?.status).toBe('active');
+    expect(secondDay.expedition?.dayStarted).toBe(9);
+    expect(secondDay.expedition?.seed).toBe(1001);
+  });
+
+  it('applies rest, quiet-spot, weather, encounter, and return-node outcomes on the trail', () => {
+    const first = animal(1, { activityPattern: 'Diurnal' })!;
+    const second = animal(2, { activityPattern: 'Diurnal' })!;
+    const baseCamp = {
+      ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21),
+      stage: 'basecamp' as const,
+      pendingEventId: null,
+      energy: 50,
+    };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const expedition = fieldDay.expedition!;
+    const firstNode = expedition.trail.rows[0][0];
+    const withNodeType = (type: 'rest' | 'quiet-spot' | 'weather' | 'encounter') => ({
+      ...fieldDay,
+      energy: 50,
+      expedition: {
+        ...expedition,
+        energy: 50,
+        trail: {
+          ...expedition.trail,
+          rows: expedition.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type } : node)),
+        },
+      },
+    });
+
+    const rested = enterTrailNode(withNodeType('rest'), firstNode.id, [], 8);
+    expect(rested.journey.energy).toBe(81);
+    expect(rested.journey.expedition?.lastOutcome?.text).toBe(EXPEDITION_CONFIG.text.outcomes.nodes.rest);
+
+    const quiet = enterTrailNode(withNodeType('quiet-spot'), firstNode.id, [], 8);
+    expect(quiet.journey.expedition?.quietSpotBonus).toBe(true);
+    expect(quiet.journey.expedition?.lastOutcome?.text).toBe(EXPEDITION_CONFIG.text.outcomes.nodes.quiet);
+
+    const weather = enterTrailNode(withNodeType('weather'), firstNode.id, [], 8);
+    expect(EXPEDITION_CONFIG.weather.types).toContain(weather.journey.expedition?.pendingWeather);
+    expect(() => enterTrailNode(weather.journey, expedition.trail.rows[1][0].id, [], 8))
+      .toThrow('The next trail node is not available.');
+
+    const encounter = enterTrailNode(withNodeType('encounter'), firstNode.id, [first, second], 8);
+    expect(encounter.journey.expedition?.pendingEncounter?.id).toBeGreaterThan(0);
+    expect(encounter.journey.expedition?.seenAnimalIds).toEqual([encounter.journey.expedition?.pendingEncounter?.id]);
+    expect(encounter.journey.expedition?.animalsMet).toEqual([encounter.journey.expedition?.pendingEncounter?.id]);
+
+    const lastRowNode = expedition.trail.rows.at(-1)![0];
+    const atCampApproach = {
+      ...fieldDay,
+      expedition: {
+        ...expedition,
+        currentNodeId: lastRowNode.id,
+        currentRow: lastRowNode.row,
+        visitedNodeIds: [...expedition.visitedNodeIds, lastRowNode.id],
+      },
+    };
+    const returned = enterTrailNode(atCampApproach, expedition.trail.backToCamp.id, [], 8);
+    expect(returned.journey.expedition?.status).toBe('summary');
+    expect(returned.day).toBe(9);
+  });
+
+  it('ends the field day when hours run out or dusk arrives without a headlamp', () => {
+    const unlitCamp = { ...createOutboundJourney(DESTINATIONS[0], [], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const litCamp = { ...unlitCamp, gearIds: ['headlamp'] };
+    const unlitDay = createFieldDay(unlitCamp, 8, 999);
+    const litDay = createFieldDay(litCamp, 8, 999);
+    const unlitNode = unlitDay.expedition!.trail.rows[0][0];
+    const litNode = litDay.expedition!.trail.rows[0][0];
+
+    const duskWithoutLamp = enterTrailNode({
+      ...unlitDay,
+      expedition: { ...unlitDay.expedition!, hoursRemaining: 3 },
+    }, unlitNode.id, [], 8);
+    expect(duskWithoutLamp.journey.expedition?.status).toBe('summary');
+    expect(duskWithoutLamp.day).toBe(9);
+
+    const lastHour = enterTrailNode({
+      ...litDay,
+      expedition: { ...litDay.expedition!, hoursRemaining: 1 },
+    }, litNode.id, [], 8);
+    expect(lastHour.journey.expedition?.status).toBe('summary');
+    expect(lastHour.day).toBe(9);
+  });
+
+  it('ends the field day when a mishap or encounter uses the last energy', () => {
+    const subject = animal(33)!;
+    const baseCamp = { ...createOutboundJourney(DESTINATIONS[0], ['headlamp'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null };
+    const fieldDay = createFieldDay(baseCamp, 8, 999);
+    const expedition = fieldDay.expedition!;
+    const firstNode = expedition.trail.rows[0][0];
+    const mishapDay = {
+      ...fieldDay,
+      energy: 10,
+      expedition: {
+        ...expedition,
+        energy: 10,
+        trail: {
+          ...expedition.trail,
+          rows: expedition.trail.rows.map((row) => row.map((node) => node.id === firstNode.id ? { ...node, type: 'mishap' as const } : node)),
+        },
+      },
+    };
+    const mishap = enterTrailNode(mishapDay, firstNode.id, [], 8);
+    expect(mishap.journey.expedition?.status).toBe('summary');
+    expect(mishap.day).toBe(9);
+
+    const exhaustedEncounter = resolveFieldEncounter({
+      ...fieldDay,
+      energy: 0,
+      expedition: { ...expedition, energy: 0, pendingEncounter: subject },
+    }, subject, 'leave', 8);
+    expect(exhaustedEncounter.transition.journey.expedition?.status).toBe('summary');
+    expect(exhaustedEncounter.transition.day).toBe(9);
+  });
+
+  it('maps remaining field hours onto morning, midday, dusk, and night', () => {
+    expect(currentDayPart(12)).toBe('morning');
+    expect(currentDayPart(9)).toBe('midday');
+    expect(currentDayPart(5)).toBe('dusk');
+    expect(currentDayPart(2)).toBe('night');
   });
 });
