@@ -3384,6 +3384,8 @@ describe('App', () => {
     expect(saved.journey.energy).toBe(expected.outcome.energyRemaining);
     expect(compiled.querySelector('.research-hint')).toBeNull();
     expect(compiled.querySelector('.field-outcome-card')).not.toBeNull();
+  });
+
   it('opens Field scenes from its tab and keeps the other journal tabs working', async () => {
     const records = [
       ...animalRecords,
