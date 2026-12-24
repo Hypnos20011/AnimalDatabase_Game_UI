@@ -344,4 +344,36 @@ describe('game data', () => {
     if (!borneo) return;
     expect(animalsForDestination(animals, borneo).map((animal) => animal.id)).toEqual([61, 62, 63, 64]);
   });
+
+  it('matches remaining land habitats and drops non-string range or habitat list items', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 81, commonName: 'Outback grassland animal', rangeAreas: ['Australia'], habitatTypes: ['grassland'] }),
+      normalizeGameAnimal({ id: 82, commonName: 'African grassland animal', rangeAreas: ['Africa'], habitatTypes: ['grassland'] }),
+      normalizeGameAnimal({ id: 83, commonName: 'Highland river animal', rangeAreas: ['Europe'], habitatTypes: ['freshwater'] }),
+      normalizeGameAnimal({ id: 84, commonName: 'Amazon river animal', rangeAreas: ['South America'], habitatTypes: ['freshwater'] }),
+      normalizeGameAnimal({ id: 85, commonName: 'Madagascar rainforest endemic', rangeAreas: ['Africa'], habitatTypes: ['tropical rainforest'], isEndemic: true, endemicTo: 'Madagascar' }),
+      normalizeGameAnimal({ id: 86, commonName: 'African rainforest animal', rangeAreas: ['Africa'], habitatTypes: ['tropical rainforest'] }),
+    ].filter((animal) => animal !== null);
+    const outback = DESTINATIONS.find((destination) => destination.id === 'australian-outback');
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
+    const madagascar = DESTINATIONS.find((destination) => destination.id === 'madagascar');
+    const cleaned = normalizeGameAnimal({
+      id: 87,
+      commonName: 'Cleaned record',
+      habitatTypes: ['forest', 12, '  ', 'mountains'],
+      rangeAreas: ['Europe', null, '  '],
+    });
+
+    expect(outback).toBeDefined();
+    expect(highlands).toBeDefined();
+    expect(madagascar).toBeDefined();
+    if (!outback || !highlands || !madagascar) return;
+    expect(animalsForDestination(animals, outback).map((animal) => animal.id)).toEqual([81]);
+    expect(animalsForDestination(animals, highlands).map((animal) => animal.id)).toEqual([83]);
+    expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([85]);
+    expect(cleaned).toMatchObject({
+      habitatTypes: ['forest', 'mountains'],
+      rangeAreas: ['Europe'],
+    });
+  });
 });

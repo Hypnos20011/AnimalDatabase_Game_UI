@@ -382,6 +382,11 @@ describe('journey system', () => {
     expect(highlandsTrain.has('lost-luggage')).toBe(false);
     expect(highlandsFlight.has('train-platform')).toBe(false);
     expect(highlandsFlight.has('customs')).toBe(false);
+
+    const reef = DESTINATIONS.find((destination) => destination.id === 'great-barrier-reef')!;
+    const reefEvents = eventsForLeg(reef, 'flight');
+    expect(reefEvents.has('customs')).toBe(true);
+    expect(amazonFlight.has('customs')).toBe(false);
   });
 
   it('clamps negative packed supplies and never spends food below zero while travelling', () => {

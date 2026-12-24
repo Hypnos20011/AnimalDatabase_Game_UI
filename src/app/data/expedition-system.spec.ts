@@ -210,6 +210,8 @@ describe('destination animal selection', () => {
     expect(selectEncounterAnimal([crepuscularA, crepuscularB], 'morning', [], [], false, 1).fallback).toBe('field-sign');
     expect(selectEncounterAnimal([crepuscularA, crepuscularB], 'midday', [], [], false, 1).fallback).toBe('field-sign');
     expect(selectEncounterAnimal([nocturnalA, nocturnalB], 'midday', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([nocturnalA, nocturnalB], 'dusk', [], [], false, 1).fallback).toBe('field-sign');
+    expect(selectEncounterAnimal([crepuscularA, crepuscularB], 'night', ['headlamp'], [], false, 1).fallback).toBe('field-sign');
   });
 
   it('matches dusk and night activity and keeps freshwater or deep-sea animals behind a snorkel', () => {
@@ -370,8 +372,27 @@ describe('encounter choice rules', () => {
     expect(exhausted.energyRemaining).toBe(0);
 
     expect(researchLevel(1)).toBe('sighted');
+    expect(researchLevel(3)).toBe('sighted');
     expect(researchLevel(4)).toBe('studied');
+    expect(researchLevel(7)).toBe('studied');
     expect(researchLevel(8)).toBe('fully documented');
+  });
+
+  it('spends handling energy and awards handling points on a successful careful examination', () => {
+    const harmless = animal(9, { handlingOk: true, dangerLevel: 'Harmless', skittishness: 'Low' })!;
+    let successState: number | null = null;
+    for (let randomState = 1; randomState <= 40 && successState === null; randomState += 1) {
+      if (resolveEncounterChoice(harmless, 'handle', context, randomState).success) {
+        successState = randomState;
+      }
+    }
+
+    expect(successState).not.toBeNull();
+    const handled = resolveEncounterChoice(harmless, 'handle', context, successState!);
+    expect(handled.success).toBe(true);
+    expect(handled.points).toBe(EXPEDITION_CONFIG.encounter.choicePoints.handle);
+    expect(handled.effects.energy).toBe(-EXPEDITION_CONFIG.energy.handlingCost);
+    expect(handled.energyRemaining).toBe(context.energy - EXPEDITION_CONFIG.energy.handlingCost);
   });
 });
 
@@ -581,6 +602,15 @@ describe('field-day resources', () => {
     expect(heatResult.journey.expedition?.lastOutcome?.effects.energy).toBe(-9);
     expect(getWeatherChoices('heat', 12, false).every((choice) => choice.enabled)).toBe(true);
     expect(getWeatherChoices('wind', 12, false).every((choice) => choice.enabled)).toBe(true);
+
+    const windCamp = { ...createOutboundJourney(DESTINATIONS[0], ['rain-gear'], 2, 1, 21), stage: 'basecamp' as const, pendingEventId: null } as JourneyState;
+    const windDay = createFieldDay(windCamp, 8, 999);
+    const windResult = resolveWeatherChoice({
+      ...windDay,
+      expedition: { ...windDay.expedition!, pendingWeather: 'wind' },
+    }, 'sheltered-route', 8);
+    expect(windResult.journey.energy).toBe(94);
+    expect(windResult.journey.expedition?.lastOutcome?.effects.energy).toBe(-6);
   });
 
   it('adds research into persistent field notes and upgrades the documentation level', () => {
