@@ -91,4 +91,28 @@ describe('animal API loading', () => {
     expect(() => api.loadAnimalDetails(0)).toThrow('Animal ID must be a positive integer.');
     expect(() => api.loadAnimalImages(1.5)).toThrow('Animal ID must be a positive integer.');
   });
+
+  it('falls back to the network when the session cache is not valid JSON', async () => {
+    sessionStorage.setItem(SESSION_CACHE_KEY, '{not valid json');
+    const api = TestBed.inject(AnimalApiService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loading = api.loadAnimalsOnce();
+    http.expectOne('/api/animals').flush([petrel]);
+    await loading;
+
+    expect(api.animals().map((animal) => animal.id)).toEqual([33]);
+    expect(api.failed()).toBe(false);
+  });
+
+  it('keeps valid cached animals and drops invalid cached records without calling the network', async () => {
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify([petrel, { commonName: 'Missing id' }, { id: 34, commonName: 'Blue whale' }]));
+    const api = TestBed.inject(AnimalApiService);
+
+    await api.loadAnimalsOnce();
+
+    expect(api.animals().map((animal) => animal.id)).toEqual([33, 34]);
+    expect(api.loading()).toBe(false);
+    expect(api.failed()).toBe(false);
+  });
 });

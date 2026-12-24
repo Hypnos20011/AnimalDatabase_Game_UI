@@ -9,6 +9,7 @@ import {
   createOutboundJourney,
   createReturnJourney,
   effectSummary,
+  seedFromString,
   travelDaysForDestination,
   validateTripPlan,
 } from './trip-system';
@@ -212,6 +213,36 @@ describe('journey system', () => {
 
     expect(() => createReturnJourney(outbound, destination, [calmEvent]))
       .toThrow('Return travel can only begin from base camp.');
+  });
+
+  it('clamps journey reputation at 100 so a later save load cannot wipe progress', () => {
+    const event: JourneyEvent = {
+      id: 'reputation-cap',
+      title: 'A useful introduction',
+      description: 'A researcher offers a recommendation.',
+      choices: [{ label: 'Accept', effect: { reputation: 5 } }],
+    };
+    const journey = createOutboundJourney(DESTINATIONS[0], [], 5, 2, 19, [event]);
+
+    expect(applyJourneyChoice(journey, event, 0, { budget: 500, day: 1, reputation: 98 }).totals.reputation).toBe(100);
+    expect(applyJourneyChoice(journey, event, 0, { budget: 500, day: 1, reputation: 100 }).totals.reputation).toBe(100);
+  });
+
+  it('refuses to continue travel from base camp or after the trip is complete', () => {
+    const destination = DESTINATIONS[0];
+    const outbound = createOutboundJourney(destination, [], 5, 2, 124, [calmEvent]);
+    const camp = { ...outbound, stage: 'basecamp' as const, pendingEventId: null };
+    const complete = { ...outbound, stage: 'complete' as const, pendingEventId: null };
+
+    expect(() => continueJourney(camp, destination, [calmEvent]))
+      .toThrow('Resolve the current event before continuing the journey.');
+    expect(() => continueJourney(complete, destination, [calmEvent]))
+      .toThrow('Resolve the current event before continuing the journey.');
+  });
+
+  it('builds the same departure seed from the same day, destination, and funds', () => {
+    expect(seedFromString('1:scottish-highlands:2400')).toBe(seedFromString('1:scottish-highlands:2400'));
+    expect(seedFromString('1:scottish-highlands:2400')).not.toBe(seedFromString('2:scottish-highlands:2400'));
   });
 
   it('defines twelve data-driven events with two or three choices each', () => {
