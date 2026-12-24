@@ -497,6 +497,28 @@ describe('game data', () => {
     expect(animalsForDestination(animals, madagascar).map((animal) => animal.id)).toEqual([305]);
   });
 
+  it('keeps animals with no habitats or unmatched continents out of every destination pool', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 401, commonName: 'Habitatless highland animal', rangeAreas: ['Europe'], habitatTypes: [] }),
+      normalizeGameAnimal({ id: 402, commonName: 'North American forest animal', rangeAreas: ['North America'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 403, commonName: 'Antarctic grassland animal', rangeAreas: ['Antarctica'], habitatTypes: ['grassland'] }),
+      normalizeGameAnimal({ id: 404, commonName: 'Worldwide highland forest animal', rangeAreas: ['worldwide'], habitatTypes: ['forest'] }),
+      normalizeGameAnimal({ id: 405, commonName: 'Galápagos wetland endemic', rangeAreas: ['South America'], habitatTypes: ['wetland'], isEndemic: true, endemicTo: 'Galápagos' }),
+    ].filter((animal) => animal !== null);
+    const highlands = DESTINATIONS.find((destination) => destination.id === 'scottish-highlands');
+    const amazon = DESTINATIONS.find((destination) => destination.id === 'amazon');
+    const galapagos = DESTINATIONS.find((destination) => destination.id === 'galapagos');
+
+    expect(highlands).toBeDefined();
+    expect(amazon).toBeDefined();
+    expect(galapagos).toBeDefined();
+    if (!highlands || !amazon || !galapagos) return;
+    expect(animalsForDestination(animals, highlands).map((animal) => animal.id)).toEqual([404]);
+    expect(animalsForDestination(animals, amazon).map((animal) => animal.id)).toEqual([404]);
+    expect(animalsForDestination(animals, galapagos)).toEqual([]);
+    expect(DESTINATIONS.every((destination) => animalsForDestination(animals.filter((animal) => animal.id !== 404), destination).length === 0)).toBe(true);
+  });
+
   it('matches padded range and habitat names after trimming and case folding', () => {
     const animal = normalizeGameAnimal({
       id: 304,

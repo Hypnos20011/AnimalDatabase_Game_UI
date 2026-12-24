@@ -2704,6 +2704,34 @@ describe('App', () => {
       .toContain('Snorkel: enable encounters with water-only animals.');
   });
 
+  it('clears packed extras and the packing preset when the destination changes', async () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...createInitialSave(), day: 2 }));
+    const fixture = await initializeApp();
+    const compiled = fixture.nativeElement as HTMLElement;
+    (Array.from(compiled.querySelectorAll('.site-nav button'))
+      .find((button) => button.textContent?.trim() === 'World map') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('#packing-preset-light') as HTMLInputElement).click();
+    fixture.detectChanges();
+    (compiled.querySelector('.packing-extra-option[aria-label^="Add Binoculars"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect((compiled.querySelector('#packing-preset-light') as HTMLInputElement).checked).toBe(true);
+    expect(compiled.querySelector('.packing-total')?.textContent).toContain('Light + Binoculars');
+
+    revealExpeditionCard(compiled, fixture, 'australian-outback');
+    (compiled.querySelector('#expedition-card-australian-outback') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect((compiled.querySelector('#packing-preset-light') as HTMLInputElement).checked).toBe(false);
+    expect((compiled.querySelector('#packing-preset-standard') as HTMLInputElement).checked).toBe(false);
+    expect(Array.from(compiled.querySelectorAll('.packing-extra-option'), (button) => button.getAttribute('aria-pressed')))
+      .toEqual(['false', 'false', 'false', 'false', 'false', 'false', 'false']);
+    expect(compiled.querySelector('.packing-total')).toBeNull();
+    expect(compiled.querySelector('.next-step-bar')?.textContent)
+      .toContain('Australian Outback: from EUR 716 all-in for a short trip. Choose how long to stay.');
+  });
+
   it('keeps Field notes on the return journey and locks the world map until Vienna', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),
