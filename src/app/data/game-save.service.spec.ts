@@ -53,6 +53,58 @@ describe('game save persistence', () => {
     expect(readGameSave(storage).papers).toEqual(saved.papers);
   });
 
+  it('loads a published paper that stored its finding snapshot and acceptance text', () => {
+    const storage = new MemorySaveStorage();
+    const saved = {
+      ...createInitialSave(),
+      papers: [{
+        id: 'paper-1',
+        day: 7,
+        grant: 100,
+        reputation: 2,
+        acceptanceText: 'Accepted by the Journal of Field Zoology.',
+        animals: [{
+          animalId: 33,
+          level: 'studied' as const,
+          destinationId: 'amazon',
+          methods: ['Wait and observe'],
+          points: 6,
+          firstDayMet: 5,
+        }],
+      }],
+    };
+    storage.value = JSON.stringify(saved);
+    expect(readGameSave(storage).papers).toEqual(saved.papers);
+  });
+
+  it('resets a save whose published paper snapshot fields are invalid', () => {
+    const validAnimal = {
+      animalId: 33,
+      level: 'studied' as const,
+      destinationId: 'amazon',
+      methods: ['Wait and observe'],
+      points: 6,
+      firstDayMet: 5,
+    };
+    const invalidPapers = [
+      { animals: [{ ...validAnimal, methods: 'Wait and observe' }] },
+      { animals: [{ ...validAnimal, methods: [1] }] },
+      { animals: [{ ...validAnimal, points: -1 }] },
+      { animals: [{ ...validAnimal, firstDayMet: 0 }] },
+      { animals: [{ ...validAnimal, destinationId: 12 }] },
+      { acceptanceText: 12, animals: [validAnimal] },
+    ];
+
+    invalidPapers.forEach((paperPatch) => {
+      const storage = new MemorySaveStorage();
+      storage.value = JSON.stringify({
+        ...createInitialSave(),
+        papers: [{ id: 'paper-1', day: 7, grant: 100, reputation: 2, ...paperPatch }],
+      });
+      expect(readGameSave(storage)).toEqual(createInitialSave());
+    });
+  });
+
   it('loads a schema version 5 save unchanged without stipend state', () => {
     const storage = new MemorySaveStorage();
     const saved = { ...createInitialSave(), budget: 90, day: 32 };
