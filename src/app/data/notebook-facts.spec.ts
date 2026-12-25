@@ -245,4 +245,23 @@ describe('notebook facts', () => {
       { label: 'Weight', value: '999 g to 1 kg' },
     ]);
   });
+
+  it('formats a 1.1 m length, a 1.1 kg weight, and an 11-month lifespan', () => {
+    const animal = normalizeGameAnimal({
+      id: 20,
+      commonName: 'Just over a metre',
+      lengthMmMin: 1100,
+      weightGramsMin: 1100,
+      lifespanMonthsMin: 11,
+      lifespanMonthsMax: 11,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Length', value: '1.1 m' },
+      { label: 'Weight', value: '1.1 kg' },
+      { label: 'Lifespan', value: '11 months' },
+    ]);
+  });
 });
