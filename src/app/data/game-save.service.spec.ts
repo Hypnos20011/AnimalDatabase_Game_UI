@@ -1609,6 +1609,8 @@ describe('game save persistence', () => {
           },
         },
       },
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], transportType: 12 }] } },
+      { ...createInitialSave(), journey: { ...journey, legs: [{ ...journey.legs[0], days: '1' }] } },
     ];
 
     invalidSaves.forEach((save) => {
