@@ -600,4 +600,17 @@ describe('game data', () => {
     expect(animalsForDestination([worldwideRiver], reef)).toEqual([]);
     expect(animalsForDestination([galapagosOceanRangeEndemic], galapagos)).toEqual([]);
   });
+
+  it('keeps unmatched African mountain and wetland animals out of the East African Savanna pool', () => {
+    const animals = [
+      normalizeGameAnimal({ id: 601, commonName: 'African mountain animal', rangeAreas: ['Africa'], habitatTypes: ['mountains'] }),
+      normalizeGameAnimal({ id: 602, commonName: 'African wetland animal', rangeAreas: ['Africa'], habitatTypes: ['wetland'] }),
+      normalizeGameAnimal({ id: 603, commonName: 'African savanna animal', rangeAreas: ['Africa'], habitatTypes: ['savanna'] }),
+    ].filter((animal) => animal !== null);
+    const savanna = DESTINATIONS.find((destination) => destination.id === 'east-african-savanna');
+
+    expect(savanna).toBeDefined();
+    if (!savanna) return;
+    expect(animalsForDestination(animals, savanna).map((animal) => animal.id)).toEqual([603]);
+  });
 });
