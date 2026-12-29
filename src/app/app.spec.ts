@@ -1060,6 +1060,8 @@ describe('App', () => {
     expect(compiled.querySelector('.page-subtitle')?.textContent).toContain('Journal of Field Zoology');
     const backToInstitute = compiled.querySelector('.paper-record-card button') as HTMLButtonElement;
     expect(backToInstitute.textContent).toBe('Back to the institute');
+    expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('.journal-tab-archive')?.getAttribute('aria-current')).toBeNull();
     backToInstitute.click();
     fixture.detectChanges();
     expect(compiled.querySelector('.hub-page')).not.toBeNull();
@@ -1072,6 +1074,7 @@ describe('App', () => {
     expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
     const backToArchive = compiled.querySelector('.paper-record-card button') as HTMLButtonElement;
     expect(backToArchive.textContent).toBe('Back to the archive');
+    expect(compiled.querySelector('.journal-tab-archive')?.getAttribute('aria-current')).toBe('page');
     backToArchive.click();
     fixture.detectChanges();
     expect(compiled.querySelector('.catalogue-page')).not.toBeNull();

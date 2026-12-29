@@ -163,8 +163,11 @@ export class App {
   });
   protected readonly hubPageCount = computed(() => this.canWritePaper() ? 2 : 1);
   protected readonly shownHubPage = computed(() => Math.min(Math.max(this.hubPage(), 1), this.hubPageCount()));
+  protected readonly openPaperId = signal<string | null>(null);
+  protected readonly paperOrigin = signal<'hub' | 'catalogue'>('catalogue');
+  protected readonly tabView = computed(() => this.activeView() === 'paper' ? this.paperOrigin() : this.activeView());
   protected readonly fieldNotesCurrent = computed(() => {
-    const view = this.activeView();
+    const view = this.tabView();
     return view === 'basecamp' || view === 'expedition' || view === 'field-summary' || view === 'journey'
       || (view === 'hub' && this.shownHubPage() === 2);
   });
@@ -176,8 +179,6 @@ export class App {
     }
     return this.destinations.find((destination) => destination.id === trip.destinationId)?.name ?? 'the field';
   });
-  protected readonly openPaperId = signal<string | null>(null);
-  protected readonly paperOrigin = signal<'hub' | 'catalogue'>('catalogue');
   protected readonly openPaperReading = computed<PaperReading | null>(() => {
     const paper = this.save().papers.find((item) => item.id === this.openPaperId());
     return paper ? describePaper(paper, this.save().fieldNotes, this.animals(), this.destinations) : null;
