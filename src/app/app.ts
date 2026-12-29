@@ -115,7 +115,7 @@ export class App {
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
   protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
-  protected readonly canWritePaper = computed(() => this.activeView() === 'hub' && canPublishAtInstitute(this.currentTrip()));
+  protected readonly canWritePaper = computed(() => this.tabView() === 'hub' && canPublishAtInstitute(this.currentTrip()));
   protected readonly suggestedDestination = computed(() => this.destinationSuggestion());
   protected readonly expeditionCards = computed<ExpeditionCardView[]>(() => {
     const save = this.save();
@@ -163,8 +163,11 @@ export class App {
   });
   protected readonly hubPageCount = computed(() => this.canWritePaper() ? 2 : 1);
   protected readonly shownHubPage = computed(() => Math.min(Math.max(this.hubPage(), 1), this.hubPageCount()));
+  protected readonly openPaperId = signal<string | null>(null);
+  protected readonly paperOrigin = signal<'hub' | 'catalogue'>('catalogue');
+  protected readonly tabView = computed(() => this.activeView() === 'paper' ? this.paperOrigin() : this.activeView());
   protected readonly fieldNotesCurrent = computed(() => {
-    const view = this.activeView();
+    const view = this.tabView();
     return view === 'basecamp' || view === 'expedition' || view === 'field-summary' || view === 'journey'
       || (view === 'hub' && this.shownHubPage() === 2);
   });
@@ -176,7 +179,6 @@ export class App {
     }
     return this.destinations.find((destination) => destination.id === trip.destinationId)?.name ?? 'the field';
   });
-  protected readonly openPaperId = signal<string | null>(null);
   protected readonly openPaperReading = computed<PaperReading | null>(() => {
     const paper = this.save().papers.find((item) => item.id === this.openPaperId());
     return paper ? describePaper(paper, this.save().fieldNotes, this.animals(), this.destinations) : null;
@@ -307,14 +309,14 @@ export class App {
   protected openPaper(paperId: string): void {
     if (!this.save().papers.some((paper) => paper.id === paperId)) return;
     this.openPaperId.set(paperId);
+    this.paperOrigin.set(this.activeView() === 'hub' ? 'hub' : 'catalogue');
     this.activeView.set('paper');
     this.scrollJournalToTop();
     this.focusAfterRender('paper-reader-title');
   }
 
   protected closePaper(): void {
-    this.openPaperId.set(null);
-    this.showView('catalogue');
+    this.showView(this.paperOrigin());
   }
 
   protected showView(view: 'hub' | 'map' | 'catalogue'): void {

@@ -1030,12 +1030,17 @@ describe('App', () => {
     expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.paper-finding')?.textContent).toContain('Wait and observe');
     expect(compiled.querySelector('.paper-finding img')?.getAttribute('src')).toBe('https://example.test/bonin-petrel.jpg');
+    expect(compiled.querySelector('.journal-tab-notes')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBeNull();
     (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#paper-section-title')).not.toBeNull();
+    (compiled.querySelector('.journal-tab-archive') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(compiled.querySelector('.published-paper-link')?.textContent).toContain('Bonin petrel');
   });
 
-  it('opens a published paper from recent pages and the archive, then returns to the archive', async () => {
+  it('opens a published paper from recent pages and the archive, then returns to where it was opened', async () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...createInitialSave(),
       papers: [{
@@ -1055,14 +1060,24 @@ describe('App', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.page-subtitle')?.textContent).toContain('Journal of Field Zoology');
-    (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
+    const backToInstitute = compiled.querySelector('.paper-record-card button') as HTMLButtonElement;
+    expect(backToInstitute.textContent).toBe('Back to the institute');
+    expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('.journal-tab-archive')?.getAttribute('aria-current')).toBeNull();
+    backToInstitute.click();
     fixture.detectChanges();
-    expect(compiled.querySelector('.catalogue-page')).not.toBeNull();
+    expect(compiled.querySelector('.hub-page')).not.toBeNull();
+    expect(compiled.querySelector('.catalogue-page')).toBeNull();
 
+    (compiled.querySelector('.journal-tab-archive') as HTMLButtonElement).click();
+    fixture.detectChanges();
     (compiled.querySelector('.published-paper-link') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
-    (compiled.querySelector('.journal-tab-archive') as HTMLButtonElement).click();
+    const backToArchive = compiled.querySelector('.paper-record-card button') as HTMLButtonElement;
+    expect(backToArchive.textContent).toBe('Back to the archive');
+    expect(compiled.querySelector('.journal-tab-archive')?.getAttribute('aria-current')).toBe('page');
+    backToArchive.click();
     fixture.detectChanges();
     expect(compiled.querySelector('.catalogue-page')).not.toBeNull();
     expect(compiled.querySelector('#paper-reader-title')).toBeNull();
