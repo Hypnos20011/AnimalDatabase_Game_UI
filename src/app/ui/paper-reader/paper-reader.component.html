@@ -31,6 +31,6 @@
             <h2>{{ formatCount(reading.findings.length, 'animal') }}</h2>
             <div class="paper-preview-total"><span>Grant</span><strong>{{ money(reading.paper.grant) }}</strong></div>
             <div class="paper-preview-total"><span>Reputation</span><strong>+{{ reading.paper.reputation }}</strong></div>
-            <button class="btn btn-secondary" type="button" (click)="closed.emit()">Back to the archive</button>
+            <button class="btn btn-secondary" type="button" (click)="closed.emit()">{{ backLabel }}</button>
           </article>
         </section>

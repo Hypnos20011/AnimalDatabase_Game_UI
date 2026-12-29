@@ -224,7 +224,7 @@
       }
     } @else if (activeView() === 'paper') {
       @if (openPaperReading(); as reading) {
-        <app-paper-reader [reading]="reading" (closed)="closePaper()"></app-paper-reader>
+        <app-paper-reader [reading]="reading" [backLabel]="paperOrigin() === 'hub' ? 'Back to the institute' : 'Back to the archive'" (closed)="closePaper()"></app-paper-reader>
       }
     } @else if (activeView() === 'scenes') {
       <app-field-scenes-page></app-field-scenes-page>

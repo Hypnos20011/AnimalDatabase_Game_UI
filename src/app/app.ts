@@ -177,6 +177,7 @@ export class App {
     return this.destinations.find((destination) => destination.id === trip.destinationId)?.name ?? 'the field';
   });
   protected readonly openPaperId = signal<string | null>(null);
+  protected readonly paperOrigin = signal<'hub' | 'catalogue'>('catalogue');
   protected readonly openPaperReading = computed<PaperReading | null>(() => {
     const paper = this.save().papers.find((item) => item.id === this.openPaperId());
     return paper ? describePaper(paper, this.save().fieldNotes, this.animals(), this.destinations) : null;
@@ -307,14 +308,14 @@ export class App {
   protected openPaper(paperId: string): void {
     if (!this.save().papers.some((paper) => paper.id === paperId)) return;
     this.openPaperId.set(paperId);
+    this.paperOrigin.set(this.activeView() === 'hub' ? 'hub' : 'catalogue');
     this.activeView.set('paper');
     this.scrollJournalToTop();
     this.focusAfterRender('paper-reader-title');
   }
 
   protected closePaper(): void {
-    this.openPaperId.set(null);
-    this.showView('catalogue');
+    this.showView(this.paperOrigin());
   }
 
   protected showView(view: 'hub' | 'map' | 'catalogue'): void {

@@ -12,6 +12,7 @@ import { TapedPhotoComponent } from '../journal/taped-photo.component';
 })
 export class PaperReaderComponent {
   @Input({ required: true }) reading!: PaperReading;
+  @Input({ required: true }) backLabel!: string;
   @Output() closed = new EventEmitter<void>();
 
   protected money(amount: number): string {
