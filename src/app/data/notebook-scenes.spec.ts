@@ -185,4 +185,14 @@ describe('notebook scenes', () => {
     expect(drawWalk([animal(5, ['desert'], 'bird')], desert, new Set())[0]?.spot.zone).toBe('sky');
     expect(drawWalk([animal(6, ['desert'], 'reptile')], desert, new Set())[0]?.spot.zone).toBe('rock');
   });
+
+  it('places remaining coral-reef and desert animals on their preferred hiding spots', () => {
+    expect(drawWalk([animal(1, ['coral reef'], 'bird')], reef, new Set())[0]?.spot.zone).toBe('open-water');
+    expect(drawWalk([animal(2, ['coral reef'], 'mammal')], reef, new Set())[0]?.spot.zone).toBe('open-water');
+    expect(drawWalk([animal(3, ['coral reef'], 'reptile')], reef, new Set())[0]?.spot.zone).toBe('sand');
+    expect(drawWalk([animal(4, ['coral reef'], 'amphibian')], reef, new Set())[0]?.spot.zone).toBe('sand');
+    expect(drawWalk([animal(5, ['desert'], 'amphibian')], desert, new Set())[0]?.spot.zone).toBe('burrow');
+    expect(drawWalk([animal(6, ['desert'], 'invertebrate')], desert, new Set())[0]?.spot.zone).toBe('bush');
+    expect(drawWalk([animal(7, ['desert'], 'fish')], desert, new Set())[0]?.spot.zone).toBe('ground');
+  });
 });

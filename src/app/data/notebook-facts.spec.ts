@@ -264,4 +264,21 @@ describe('notebook facts', () => {
       { label: 'Lifespan', value: '11 months' },
     ]);
   });
+
+  it('formats a 1.0 m length from 1001 mm and keeps a 13-month lifespan in months', () => {
+    const animal = normalizeGameAnimal({
+      id: 21,
+      commonName: 'Just over a metre',
+      lengthMmMin: 1001,
+      lifespanMonthsMin: 13,
+      lifespanMonthsMax: 13,
+    });
+
+    expect(animal).not.toBeNull();
+    if (!animal) return;
+    expect(notebookFacts(animal)).toEqual([
+      { label: 'Length', value: '1.0 m' },
+      { label: 'Lifespan', value: '13 months' },
+    ]);
+  });
 });
