@@ -1030,6 +1030,8 @@ describe('App', () => {
     expect(compiled.querySelector('#paper-reader-title')?.textContent).toContain('Bonin petrel');
     expect(compiled.querySelector('.paper-finding')?.textContent).toContain('Wait and observe');
     expect(compiled.querySelector('.paper-finding img')?.getAttribute('src')).toBe('https://example.test/bonin-petrel.jpg');
+    expect(compiled.querySelector('.journal-tab-notes')?.getAttribute('aria-current')).toBe('page');
+    expect(compiled.querySelector('.journal-tab-institute')?.getAttribute('aria-current')).toBeNull();
     (compiled.querySelector('.paper-record-card button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(compiled.querySelector('#paper-section-title')).not.toBeNull();

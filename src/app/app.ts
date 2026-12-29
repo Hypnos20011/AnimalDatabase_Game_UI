@@ -115,7 +115,7 @@ export class App {
   protected readonly currentTrip = computed(() => this.save().journey);
   protected readonly currentFieldDay = computed<FieldExpedition | null>(() => this.currentTrip()?.expedition ?? null);
   protected readonly fieldNoteCount = computed(() => Object.values(this.save().fieldNotes).filter(hasNewFindings).length);
-  protected readonly canWritePaper = computed(() => this.activeView() === 'hub' && canPublishAtInstitute(this.currentTrip()));
+  protected readonly canWritePaper = computed(() => this.tabView() === 'hub' && canPublishAtInstitute(this.currentTrip()));
   protected readonly suggestedDestination = computed(() => this.destinationSuggestion());
   protected readonly expeditionCards = computed<ExpeditionCardView[]>(() => {
     const save = this.save();
